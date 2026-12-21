@@ -41,7 +41,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -2402,7 +2402,7 @@ class NotesSidewaysTest {
     private fun inkOf(text: SemanticsNodeInteraction, word: String): DpRect {
         val box = bounds(text)
         val layouts = mutableListOf<TextLayoutResult>()
-        text.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val _ = text.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
         val layout = layouts.single()
         val density = layout.layoutInput.density
         val paint = Paint().apply {
@@ -2556,7 +2556,7 @@ class NotesSidewaysTest {
                 compose.change { each = phone; speaking = locale }
                 val (notes, corner) = listOf("notes", "corner").map { button ->
                     val layouts = mutableListOf<TextLayoutResult>()
-                    compose.onNode(hasText(word) and inside(button), useUnmergedTree = true).fetchSemanticsNode()
+                    val _ = compose.onNode(hasText(word) and inside(button), useUnmergedTree = true).fetchSemanticsNode()
                         .config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
                     layouts.single().drawnFontSize().value
                 }

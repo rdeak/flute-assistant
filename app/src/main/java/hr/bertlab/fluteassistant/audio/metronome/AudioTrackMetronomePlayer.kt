@@ -194,7 +194,7 @@ class AudioTrackMetronomePlayer @Inject constructor(
             audioManager.abandonAudioFocus(focusListener)
         }
         if (noisyReceiverRegistered) {
-            runCatching { context.unregisterReceiver(noisyReceiver) }
+            val _ = runCatching { context.unregisterReceiver(noisyReceiver) }
             noisyReceiverRegistered = false
         }
     }

@@ -29,7 +29,8 @@ val canSignRelease = releaseStoreFile?.exists() == true && releaseStorePassword 
 android {
     namespace = "hr.bertlab.fluteassistant"
     compileSdk {
-        version = release(37)
+        // Compose 1.13.1 (BOM 2026.12.00) asks for 37.1's APIs; targetSdk stays 37.
+        version = release(37) { minorApiLevel = 1 }
     }
 
     defaultConfig {
@@ -123,6 +124,17 @@ android {
     }
 }
 
+// Android Studio reads Kotlin with its own compiler (2.4.255-dev in 2026.2), where `val _ = ...` is still an experimental
+// feature, on by default from Kotlin 2.5, the catalog's. Only a sync hands it this flag, so the editor stops marking those lines
+// as errors; no build compiles with it, from Android Studio or the command line. Drop it once the IDE's Kotlin reaches 2.5.
+if (providers.systemProperty("idea.sync.active").orNull == "true") {
+    kotlin {
+        compilerOptions {
+            freeCompilerArgs.add("-XXLanguage:+UnnamedLocalVariables")
+        }
+    }
+}
+
 dependencies {
     // AndroidX core + Activity/Lifecycle
     implementation(libs.androidx.core.ktx)
@@ -155,6 +167,8 @@ dependencies {
     // Hilt
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+    // Hilt 2.61 brings kotlin-metadata-jvm 2.4, which refuses Kotlin 2.5 classes; drop this once a Hilt release brings 2.5.
+    ksp(libs.kotlin.metadata.jvm)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
 
     // Unit tests

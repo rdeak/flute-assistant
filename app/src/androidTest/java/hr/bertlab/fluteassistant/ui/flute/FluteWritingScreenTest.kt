@@ -18,7 +18,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -550,12 +550,12 @@ class FluteWritingScreenTest {
         // The staff on a little, then back until a step's middle stands 13.5 dp inside the right edge: its head stands there or
         // 5 dp further on (a signed step), on the card and inside half the knob's box (27 dp) of its edge.
         val scroll = compose.onNode(hasScrollAction() and hasContentDescription("Your tune,", substring = true))
-        scroll.performSemanticsAction(SemanticsActions.ScrollBy) { it(with(compose.density) { 100.dp.toPx() }, 0f) }
+        scroll.performSemanticsAction(SemanticsActions.ScrollBy) { val _ = it(with(compose.density) { 100.dp.toPx() }, 0f) }
         compose.waitForIdle()
         val near = row.right - (StaffGeometry.CORNER_BUTTON / 4).dp
         val at = names.indices.last { placed(names[it]) && middleX(step(names[it])) <= near }
         val back = middleX(step(names[at])) - near
-        scroll.performSemanticsAction(SemanticsActions.ScrollBy) { it(with(compose.density) { back.toPx() }, 0f) }
+        scroll.performSemanticsAction(SemanticsActions.ScrollBy) { val _ = it(with(compose.density) { back.toPx() }, 0f) }
         compose.waitForIdle()
         assertNear("the step's middle 13.5 dp in", near, middleX(step(names[at])), tolerance = 0.5f)
         // Chosen, the caret after it (hidden while it is chosen).
@@ -718,6 +718,9 @@ class FluteWritingScreenTest {
         val (at, x) = quarterCutAtTheEdge()
         compose.mainClock.autoAdvance = false
         tuneRow().performTouchInput { click(Offset(x.toPx(), height / 2f)) }
+        // What the tap changed is let through before the clock moves: on the JVM (Compose 1.13 under Robolectric) this test
+        // passed without it even with the tap's move animated, so it caught nothing there (2026-12-21).
+        compose.waitForIdle()
         compose.mainClock.advanceTimeBy(150)
         tuneRow().performTouchInput { click(Offset(x.toPx(), height / 2f)) }
         compose.mainClock.autoAdvance = true
@@ -776,6 +779,9 @@ class FluteWritingScreenTest {
         val (at, x) = barEndingQuarterCutAtTheEdge()
         compose.mainClock.autoAdvance = false
         tuneRow().performTouchInput { click(Offset(x.toPx(), height / 2f)) }
+        // What the tap changed is let through before the clock moves: on the JVM (Compose 1.13 under Robolectric) the second
+        // tap reached nothing without it; on the emulator the test passes either way (2026-12-21).
+        compose.waitForIdle()
         compose.mainClock.advanceTimeBy(150)
         tuneRow().performTouchInput { click(Offset(x.toPx(), height / 2f)) }
         compose.mainClock.autoAdvance = true
@@ -885,7 +891,7 @@ class FluteWritingScreenTest {
         assertNoMisses(misses)
         show(empty)
         val layouts = mutableListOf<TextLayoutResult>()
-        compose.onNodeWithText("G4", useUnmergedTree = true).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val _ = compose.onNodeWithText("G4", useUnmergedTree = true).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
         assertEquals("G4 at 22 sp", 22f, layouts.single().drawnFontSize().value, 0.05f)
     }
 

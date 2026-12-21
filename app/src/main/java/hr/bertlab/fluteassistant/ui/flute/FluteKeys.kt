@@ -463,7 +463,7 @@ private fun EraseKey(enabled: Boolean, chosen: Boolean, beforeCaret: Boolean, on
     ToolKey(
         label = label,
         pressed = pressed,
-        onActivate = { currentOnErase() },
+        onActivate = { val _ = currentOnErase() },
         enabled = enabled,
         modifier = modifier.then(
             if (enabled) {

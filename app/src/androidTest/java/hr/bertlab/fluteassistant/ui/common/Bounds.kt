@@ -142,7 +142,7 @@ fun assertTapAreasApart(case: String, these: Map<String, Rect>, those: Map<Strin
 fun SemanticsNodeInteractionsProvider.layoutOf(text: String): TextLayoutResult {
     val layouts = mutableListOf<TextLayoutResult>()
     onNodeWithText(text, useUnmergedTree = true)
-        .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { val _ = it(layouts) }
     return layouts.single()
 }
 

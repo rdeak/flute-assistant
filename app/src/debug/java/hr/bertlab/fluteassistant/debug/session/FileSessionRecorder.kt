@@ -429,7 +429,7 @@ class FileSessionRecorder(
                 logger.w(tag, "session.error", "message" to e.message, error = e)
                 session?.let { s ->
                     session = null
-                    runCatching { closeFiles(s) }
+                    val _ = runCatching { closeFiles(s) }
                 }
             }
         }

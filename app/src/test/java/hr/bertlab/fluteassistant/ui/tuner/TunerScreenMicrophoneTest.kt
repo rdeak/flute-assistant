@@ -7,7 +7,7 @@ import android.Manifest
 import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.core.app.ApplicationProvider
@@ -74,6 +74,7 @@ class TunerScreenMicrophoneTest {
         openTab()
         assertFalse(viewModel.state.value.isListening)
         compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED) // off to the phone's Settings
+        compose.waitForIdle() // the time spent there: the tab's collection ends before the screen comes back
         allowMicrophone()
         compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
         compose.waitForIdle()
@@ -95,6 +96,7 @@ class TunerScreenMicrophoneTest {
         allowMicrophone()
         openTab()
         compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        compose.waitForIdle() // the tab's collection ends on the composition's queue, which runs as the clock goes on
         assertFalse(viewModel.state.value.isListening)
         compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
         compose.waitForIdle()

@@ -124,7 +124,7 @@ internal class ToneStream(
      * note that then needs it (`load_failed`).
      */
     fun preload() {
-        Thread({ runCatching { samples.loadAll(steadyNotes) } }, "$threadName-load").apply { isDaemon = true }.start()
+        Thread({ val _ = runCatching { samples.loadAll(steadyNotes) } }, "$threadName-load").apply { isDaemon = true }.start()
     }
 
     /** Set by the first [preparePiano]: the piano's files are read once, or tried once. */

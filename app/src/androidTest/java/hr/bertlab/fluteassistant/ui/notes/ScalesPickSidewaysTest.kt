@@ -17,7 +17,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -371,7 +371,7 @@ class ScalesPickSidewaysTest {
     @Test
     fun scales_the_back_key_on_a_page_is_named_back_to_the_pictures_on_its_side_in_every_language() {
         scales.show()
-        inEveryLanguage(this::speak, recover = { resources -> runCatching { scales.pressOk(resources.getString(R.string.choose_notes_done)) } }) { _, resources ->
+        inEveryLanguage(this::speak, recover = { resources -> val _ = runCatching { scales.pressOk(resources.getString(R.string.choose_notes_done)) } }) { _, resources ->
             val toGame = resources.getString(R.string.back_to_game)
             val toPictures = resources.getString(R.string.back_to_pictures)
             compose.onNodeWithContentDescription(resources.getString(R.string.choose_scales)).performClick()

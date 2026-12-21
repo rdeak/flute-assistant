@@ -15,7 +15,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
@@ -131,7 +131,7 @@ class SharedActionsTest {
                 for (label in labels) {
                     val layouts = mutableListOf<TextLayoutResult>()
                     val node = compose.onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode()
-                    node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+                    val _ = node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
                     val layout = layouts.single()
                     assertEquals("$label should stay on one line", 1, layout.lineCount)
                     assertFalse("$label should shrink, not overflow", layout.hasVisualOverflow || layout.isLineEllipsized(0))

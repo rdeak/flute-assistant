@@ -84,7 +84,7 @@ internal class LowLatencyStream private constructor(
 
     /** Drops what is still queued and gives the track back. */
     fun close() {
-        runCatching {
+        val _ = runCatching {
             track.pause()
             track.flush()
             track.stop()

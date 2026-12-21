@@ -19,7 +19,16 @@ AGP 9 (9.5.3 in `gradle/libs.versions.toml`) uses built-in Kotlin: there is no `
 `build.gradle.kts` puts the Kotlin Gradle plugin on the buildscript classpath to raise AGP's
 bundled Kotlin to the catalog's `kotlin` version, and the Compose compiler plugin shares that
 same version ref; keep the two equal. KSP is the standalone 2.3.x line and runs for Hilt alone
-(Room went with the presets on 2026-11-09); Hilt must stay >= 2.59. `localeFilters` strips every
+(Room went with the presets on 2026-11-09); Hilt must stay >= 2.59. Since Kotlin 2.5.0 (2026-12-21) the KSP path also
+carries `kotlin-metadata-jvm` at the catalog's `kotlin` version: Hilt 2.61 brings 2.4 of it, which refuses Kotlin 2.5's
+classes (`hiltJavaCompile` fails, "maximum supported version is 2.4.0"); drop it once a Hilt release brings the matching one.
+`compileSdk` is 37.1 (`release(37) { minorApiLevel = 1 }`, the same day): Compose 1.13 asks for it, and `targetSdk` stays 37;
+the build fetches the platform itself, on CI too. Android Studio 2026.2 reads Kotlin with its own compiler, 2.4.255-dev, not the
+catalog's: it marks `val _ = ...` (an unused result set aside, on by default from Kotlin 2.5) as an experimental feature's error
+and shows none of 2.5's unused-result warnings. So `app/build.gradle.kts` hands `-XXLanguage:+UnnamedLocalVariables` to the
+compiler options only while Android Studio syncs (`idea.sync.active`): the editor learns the feature, and no build compiles with it
+(a build that did would print Kotlin's "unsafe internal compiler arguments" notice). The Gradle build is the judge; drop the flag
+once the IDE's Kotlin reaches 2.5. `localeFilters` strips every
 library locale except the app's six (en, hr, de, es, it, fr; four added on 2026-12-17): a language added to the app is
 added there and to `res/xml/locales_config.xml`.
 
@@ -33,13 +42,19 @@ the recording one. Details: the `sessions` skill.
 
 The screen tests in `app/src/androidTest` are also a source folder of the `test` source set
 (`sourceSets` in `app/build.gradle.kts`, since 2026-11-10), so `testDebugUnitTest` runs them on the
-JVM under Robolectric (4.17, with `robolectric.properties` in `app/src/test/resources`: native
+JVM under Robolectric (4.18.1, with `robolectric.properties` in `app/src/test/resources`: native
 graphics and the emulator's 411 x 914 dp window). That needs `unitTests.isIncludeAndroidResources`,
 the `--add-exports=java.base/jdk.internal.access=ALL-UNNAMED` JVM argument (Robolectric on Java
 17+) and Espresso 3.7 on the test classpath (the one the Compose rule brings calls
 `InputManager.getInstance()`, gone since API 34). A test class there needs
 `@RunWith(AndroidJUnit4::class)`, which picks Robolectric on the JVM and the device runner on the
-emulator. Android Studio lists a folder under one source set only, so it shows these files as
+emulator. The rules are Compose's v2 ones (`androidx.compose.ui.test.junit4.v2`, since 2026-12-21): effects run on a
+`StandardTestDispatcher`, queued until the clock moves, so a test that moves the activity's lifecycle or starts work waits
+with `compose.waitForIdle()` before it asserts (`TunerScreenMicrophoneTest`). With the clock paused (`autoAdvance = false`) a
+test that taps and then moves the clock lets the tap's work through with `waitForIdle()` first (the notes tests' `tapAt`, the
+quick second taps in `FluteWritingScreenTest` and `PianoWritingTest`): under Robolectric with Compose 1.13 a second tap
+otherwise reached nothing, or the test passed with the fault it guards put in, while the emulator passed either way; red-check
+such a test (put the fault in, see it fail). Android Studio lists a folder under one source set only, so it shows these files as
 instrumented tests; Gradle runs them both ways.
 
 The unit test task takes the website's tune library and scales as inputs (`site/public/musicxml`, `site/public/scales`,

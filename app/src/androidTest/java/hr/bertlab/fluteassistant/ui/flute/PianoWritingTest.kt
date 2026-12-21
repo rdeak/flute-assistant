@@ -35,7 +35,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -594,6 +594,9 @@ class PianoWritingTest {
         val (at, x) = barEndingQuarterCutAtTheEdge { show(it, width = 360, height = 602) }
         compose.mainClock.autoAdvance = false
         rowNode().performTouchInput { click(Offset(x.toPx(), height / 2f)) }
+        // What the tap changed is let through before the clock moves, as in the flute's same test (Compose 1.13 under
+        // Robolectric, 2026-12-21).
+        compose.waitForIdle()
         compose.mainClock.advanceTimeBy(150)
         rowNode().performTouchInput { click(Offset(x.toPx(), height / 2f)) }
         compose.mainClock.autoAdvance = true
@@ -714,6 +717,9 @@ class PianoWritingTest {
         val (at, x) = quarterCutAtTheEdge { show(it, width = 360, height = 602) }
         compose.mainClock.autoAdvance = false
         rowNode().performTouchInput { click(Offset(x.toPx(), height / 2f)) }
+        // What the tap changed is let through before the clock moves: on the JVM (Compose 1.13 under Robolectric) the second
+        // tap reached nothing without it; on the emulator the test passes either way (2026-12-21).
+        compose.waitForIdle()
         compose.mainClock.advanceTimeBy(150)
         assertTrue("the caret after it on the card", bounds(caret()).isInside(row()))
         rowNode().performTouchInput { click(Offset(x.toPx(), height / 2f)) }

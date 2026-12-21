@@ -29,7 +29,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -347,7 +347,7 @@ class SideRailTest {
             val words = tabWords(locale)
             val word = compose.onNodeWithText(words[0], useUnmergedTree = true)
             val layouts = mutableListOf<TextLayoutResult>()
-            word.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            word.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { val _ = it(layouts) }
             val baseline = with(word.fetchSemanticsNode().layoutInfo.density) { word.getUnclippedBoundsInRoot().top + layouts.single().getLineBaseline(0).toDp() }
             val top = emojiBox(words[1]).top - look.hop
             assertTrue("$height tall at $fontScale: the drum's line at the top of its hop starts at $top, ${words[0]}'s letters end at $baseline", top >= baseline)

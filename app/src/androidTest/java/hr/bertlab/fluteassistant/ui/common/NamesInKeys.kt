@@ -31,7 +31,7 @@ private val ROUNDING = 0.5.dp
  */
 fun TextLayoutResult.drawnFontSize(): TextUnit {
     val input = layoutInput
-    val measurer = TextMeasurer(input.fontFamilyResolver, input.density, input.layoutDirection)
+    val measurer = TextMeasurer(input.fontFamilyResolver, input.defaultLocaleList, input.density, input.layoutDirection)
     val drawn = multiParagraph.maxIntrinsicWidth
     var size = input.style.fontSize.value
     while (size > 1f) {

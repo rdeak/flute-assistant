@@ -24,7 +24,7 @@ private val NOTE_NAME = Regex("[A-Ha-h][1-6]")
  */
 fun assertWhole(case: String, node: SemanticsNodeInteraction, textScale: Float = 1f) {
     val layouts = mutableListOf<TextLayoutResult>()
-    node.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+    val _ = node.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
     val layout = layouts.single()
     val text = layout.layoutInput.text.text
     // Not `hasVisualOverflow`: for a plain `Text` this action hands back a paragraph as wide as the room

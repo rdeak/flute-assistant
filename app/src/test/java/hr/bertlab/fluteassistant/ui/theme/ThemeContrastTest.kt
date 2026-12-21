@@ -85,8 +85,8 @@ class ThemeContrastTest {
         // The user, 2026-12-01: "ring A" (spec 2026-12-01-speed-ring-and-off-keys-design.md); a pastel rainbow before.
         assertEquals(listOf(0xFFD9E8FF, 0xFFC1D8FF, 0xFFA6C6FF, 0xFF88B1F7, 0xFF6A9AEC).map { Color(it) }, LightFluteColors.tempoBands)
         assertEquals(listOf(0xFF34406E, 0xFF3B4B82, 0xFF435796, 0xFF4B63AA, 0xFF5470BE).map { Color(it) }, DarkFluteColors.tempoBands)
-        LightFluteColors.tempoBands.zipWithNext { slow, fast -> assertTrue("by day deeper as it gets faster", fast.luminance() < slow.luminance()) }
-        DarkFluteColors.tempoBands.zipWithNext { slow, fast -> assertTrue("at night brighter as it gets faster", fast.luminance() > slow.luminance()) }
+        LightFluteColors.tempoBands.zipWithNext().forEach { (slow, fast) -> assertTrue("by day deeper as it gets faster", fast.luminance() < slow.luminance()) }
+        DarkFluteColors.tempoBands.zipWithNext().forEach { (slow, fast) -> assertTrue("at night brighter as it gets faster", fast.luminance() > slow.luminance()) }
     }
 
     @Test

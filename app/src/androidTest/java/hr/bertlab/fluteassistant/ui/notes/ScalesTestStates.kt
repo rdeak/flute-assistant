@@ -173,7 +173,7 @@ internal fun assertClearOfTheRoundEnds(
         }
         val layouts = mutableListOf<TextLayoutResult>()
         val semantics = node.fetchSemanticsNode()
-        semantics.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val _ = semantics.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
         val layout = layouts.single()
         with(semantics.layoutInfo.density) {
             val baseline = layout.getLineBaseline(0)
@@ -324,7 +324,7 @@ internal fun inEveryLanguage(
         val resources = resourcesIn(locale)
         runCatching { check(locale, resources) }.onFailure {
             misses += "${locale.language}: ${it.message ?: it}"
-            runCatching { recover(resources) }
+            val _ = runCatching { recover(resources) }
         }
     }
     assertTrue("${misses.size} of ${locales.size} languages missed:\n${misses.joinToString("\n")}", misses.isEmpty())

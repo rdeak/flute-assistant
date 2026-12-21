@@ -9,7 +9,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -64,7 +64,7 @@ class SharedWordSizeTest {
     /** [word]'s layouts: on the button at the shared size, then at half a sp more. */
     private fun layouts(word: String): List<TextLayoutResult> = compose.onAllNodesWithText(word, useUnmergedTree = true)
         .fetchSemanticsNodes()
-        .map { node -> mutableListOf<TextLayoutResult>().also { node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }.single() }
+        .map { node -> mutableListOf<TextLayoutResult>().also { val _ = node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }.single() }
 
     /** Whole, never split inside a word, on at most two lines, and no taller than the word's room in a button [height] tall. */
     private fun fits(layout: TextLayoutResult, height: Dp): Boolean {

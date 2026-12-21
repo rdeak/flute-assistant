@@ -26,7 +26,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -383,7 +383,7 @@ class MetronomeSidewaysTest {
     private fun assertWholeWord(word: String) {
         val layouts = mutableListOf<TextLayoutResult>()
         compose.onNodeWithText(word, useUnmergedTree = true)
-            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { val _ = it(layouts) }
         assertFalse("$word is cut short", layouts.single().hasVisualOverflow)
     }
 

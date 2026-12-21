@@ -57,7 +57,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -195,7 +195,7 @@ class NotesScreenTest {
      */
     private fun closePickAfterAMiss(resources: Resources) {
         val ok = resources.getString(R.string.choose_notes_done)
-        repeat(2) { runCatching { pressPickOk(ok) } }
+        repeat(2) { val _ = runCatching { pressPickOk(ok) } }
     }
 
     private fun show(initial: NotesRound, locale: Locale = Locale.ENGLISH, dark: Boolean = false) {
@@ -328,7 +328,7 @@ class NotesScreenTest {
     private fun layoutOf(word: String): TextLayoutResult {
         val layouts = mutableListOf<TextLayoutResult>()
         compose.onNodeWithText(word, useUnmergedTree = true)
-            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { val _ = it(layouts) }
         return layouts.single()
     }
 
@@ -5795,7 +5795,7 @@ class NotesScreenTest {
     private fun drawnAmazing(): Pair<Dp, Dp> {
         val node = compose.onNodeWithText("🏆 Amazing!", useUnmergedTree = true)
         val layouts = mutableListOf<TextLayoutResult>()
-        node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { val _ = it(layouts) }
         val layout = layouts.single()
         val box = node.getUnclippedBoundsInRoot()
         return with(node.fetchSemanticsNode().layoutInfo.density) { (box.left + layout.getLineLeft(0).toDp()) to (box.left + layout.getLineRight(0).toDp()) }
@@ -5823,7 +5823,7 @@ class NotesScreenTest {
             val pickWord = resources.getString(R.string.pick_notes)
             fun drawnWidths(): List<Float> = compose.onAllNodesWithText(pickWord, useUnmergedTree = true).fetchSemanticsNodes().map { node ->
                 val layouts = mutableListOf<TextLayoutResult>()
-                node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+                val _ = node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
                 layouts.single().let { it.getLineRight(0) - it.getLineLeft(0) }
             }
             compose.change { scale = 1f }

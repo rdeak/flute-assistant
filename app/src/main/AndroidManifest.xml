@@ -9,8 +9,13 @@
         android:required="false" />
 
     <!-- The metronome keeps running off screen as a media-playback foreground service that
-         shows a notification (POST_NOTIFICATIONS is requested at runtime on Android 13+). -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+         shows a notification (POST_NOTIFICATIONS is requested at runtime on Android 13+).
+         ForegroundServicesPolicy only reminds that Android 14+ wants the type declared here and in the Play Console:
+         the service below declares mediaPlayback and starts with it, and the Console's declaration is in
+         docs/release/play-console.md, "Foreground service permissions". -->
+    <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE"
+        tools:ignore="ForegroundServicesPolicy" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 

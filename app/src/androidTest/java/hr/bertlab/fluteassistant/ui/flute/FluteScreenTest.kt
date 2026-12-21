@@ -43,7 +43,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -470,7 +470,7 @@ class FluteScreenTest {
             for (label in listOf(R.string.flute_play, R.string.flute_your_turn).map { own.getString(it) }) {
                 val layouts = mutableListOf<TextLayoutResult>()
                 val node = compose.onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode()
-                node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+                val _ = node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
                 if (layouts.single().isLineEllipsized(0)) misses += "${locale.language}: the $label label should shrink to fit, not be cut short"
             }
         }
@@ -515,7 +515,7 @@ class FluteScreenTest {
                 val line = words(own)
                 compose.change { state.value = state.value.copy(listening = listening) }
                 val layouts = mutableListOf<TextLayoutResult>()
-                compose.onNodeWithText(line, useUnmergedTree = true).fetchSemanticsNode()
+                val _ = compose.onNodeWithText(line, useUnmergedTree = true).fetchSemanticsNode()
                     .config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
                 val layout = layouts.single()
                 if (layout.hasVisualOverflow) misses += "${locale.language}: \"$line\" runs past its box"
@@ -2294,7 +2294,7 @@ class FluteScreenTest {
     /** The color an on-screen name's text is drawn in, from its layout. */
     private fun nameColor(name: String): Color {
         val layouts = mutableListOf<TextLayoutResult>()
-        compose.onNodeWithText(name, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        compose.onNodeWithText(name, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { val _ = it(layouts) }
         return layouts.single().layoutInput.style.color
     }
 

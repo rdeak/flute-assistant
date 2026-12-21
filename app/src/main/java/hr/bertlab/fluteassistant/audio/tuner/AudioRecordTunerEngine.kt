@@ -115,7 +115,7 @@ class AudioRecordTunerEngine @Inject constructor(
                 )
             }
         } finally {
-            runCatching { record.stop() }
+            val _ = runCatching { record.stop() }
             record.release()
             tap.closed()
             logger.i(LogTags.TUNER, "mic.close", "frames" to frames)

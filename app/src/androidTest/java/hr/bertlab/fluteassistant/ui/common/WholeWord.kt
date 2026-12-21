@@ -37,7 +37,7 @@ private val ROUNDING = 1.dp
 fun SemanticsNodeInteractionsProvider.assertTabFits(tab: AppTab, word: String, case: String = "") {
     val node = onNodeWithText(word, useUnmergedTree = true).assertIsDisplayed()
     val layouts = mutableListOf<TextLayoutResult>()
-    node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+    node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { val _ = it(layouts) }
     assertFalse("$case$word is cut short", layouts.single().hasVisualOverflow)
     val cell = onNodeWithText(word).getUnclippedBoundsInRoot()
     val text = node.getUnclippedBoundsInRoot()
@@ -77,7 +77,7 @@ fun SemanticsNodeInteractionsProvider.assertTabsStandAlike(words: List<String>, 
         val pill = onNodeWithTag(tabPillTag(tab), useUnmergedTree = true).fetchSemanticsNode()
         val text = onNodeWithText(word, useUnmergedTree = true)
         val layouts = mutableListOf<TextLayoutResult>()
-        text.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        text.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { val _ = it(layouts) }
         val baseline = text.fetchSemanticsNode().positionInRoot.y + layouts.single().firstBaseline
         TabPlace(word, pill.positionInRoot.y - cell, pill.size.height.toFloat(), baseline - cell)
     }

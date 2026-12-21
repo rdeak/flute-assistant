@@ -19,7 +19,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -1498,7 +1498,7 @@ class FluteSidewaysTest {
         val before = bounds(page())
         assertTrue("the card $before reaches past the window's $window before the scroll", before.bottom > window + SLACK)
         // To the scroll's end, as a finger would take it.
-        compose.onNode(hasScrollAction() and hasTestTag(FIRST_SCREEN_TAG)).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 10_000f) }
+        compose.onNode(hasScrollAction() and hasTestTag(FIRST_SCREEN_TAG)).performSemanticsAction(SemanticsActions.ScrollBy) { val _ = it(0f, 10_000f) }
         val card = bounds(page())
         val inside = DpRect(card.left + 16.dp, card.top + 16.dp, card.right - 16.dp, card.bottom - 16.dp)
         val piano = bounds(compose.onNodeWithTag(PIANO_STAFF_TAG, useUnmergedTree = true))

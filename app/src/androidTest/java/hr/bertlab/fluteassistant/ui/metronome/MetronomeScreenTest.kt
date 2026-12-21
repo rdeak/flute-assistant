@@ -16,7 +16,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -106,7 +106,7 @@ class MetronomeScreenTest {
     fun assistive_technology_can_set_the_tempo_on_the_ring() {
         show(MetronomeUiState(config = MetronomeConfig(bpm = 120)))
         compose.onNodeWithContentDescription("Tempo ring, drag around it to change the speed")
-            .performSemanticsAction(SemanticsActions.SetProgress) { it(75f) }
+            .performSemanticsAction(SemanticsActions.SetProgress) { val _ = it(75f) }
         assertEquals(75, chosenBpm)
     }
 
