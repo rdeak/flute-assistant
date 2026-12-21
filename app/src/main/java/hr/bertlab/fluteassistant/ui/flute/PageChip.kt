@@ -10,7 +10,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * The page's round chip about the drawing's middle (the piano's ▴ and ▾, a chosen part's ✕): a [PageGeometry.CHIP] dp circle
- * in [fill] with a [PageGeometry.CHIP_RING] dp ring in [ring] inside its edge. Each chip gives its own ring's colour and
+ * in [fill] with a [PageGeometry.CHIP_RING] dp ring in [ring] inside its edge. Each chip gives its own ring's color and
  * draws its sign over it. One drawing since 2026-12-19: the ▴▾ was a background and a border until then and the ✕ two
  * circles, the same size and ring built two ways.
  */

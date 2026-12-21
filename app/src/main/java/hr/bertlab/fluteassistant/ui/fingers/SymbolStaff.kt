@@ -30,7 +30,7 @@ internal object SymbolStaff {
     const val CLEF_LEFT = 1f
 
     /**
-     * The note's centre from the staff's end, and the room between a sign and the note, in line gaps: 0.55, so a sign
+     * The note's center from the staff's end, and the room between a sign and the note, in line gaps: 0.55, so a sign
      * stands left of the note's ledger lines ([LEDGER_HALF]) with air, as an engraver puts it (0.3 until the final
      * review of 2026-11-24, when the ledger line ran into the sign on seven black notes).
      */
@@ -58,7 +58,7 @@ internal object SymbolStaff {
     /** Where [place] stands (`NoteSpelling.placeOf`: c1 = 0, e1 = 2, f2 = 10, c4 = 21): two places to a line gap. */
     fun yOf(place: Int, bottomLine: Float, gap: Float): Float = staffY(place, bottomLine, gap)
 
-    /** The note's centre across a staff [width] wide. */
+    /** The note's center across a staff [width] wide. */
     fun noteX(width: Float, gap: Float): Float = width - NOTE_FROM_END * gap
 
     /** Where a sign's right side stands: [SIGN_CLEAR] clear of the note's left. */

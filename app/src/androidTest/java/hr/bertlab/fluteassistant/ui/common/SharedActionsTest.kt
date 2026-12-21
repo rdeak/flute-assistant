@@ -148,7 +148,7 @@ class SharedActionsTest {
     }
 
     @Test
-    fun a_stacked_big_button_centres_its_word_under_the_icon() {
+    fun a_stacked_big_button_centers_its_word_under_the_icon() {
         compose.setContent {
             LocaleProvider(Locale.ENGLISH) {
                 Column {
@@ -168,10 +168,10 @@ class SharedActionsTest {
         val besideWord = compose.onNodeWithText("Beside", useUnmergedTree = true).getBoundsInRoot()
         val stackedButton = compose.onNodeWithText("Stacked").getBoundsInRoot()
         val stackedWord = compose.onNodeWithText("Stacked", useUnmergedTree = true).getBoundsInRoot()
-        val besideCentre = (besideWord.left + besideWord.right) / 2
-        val stackedCentre = (stackedWord.left + stackedWord.right) / 2
-        assertTrue("beside its icon the word sits right of the middle: $besideWord in $besideButton", besideCentre > (besideButton.left + besideButton.right) / 2 + 8.dp)
-        assertTrue("under its icon the word is centred: $stackedWord in $stackedButton", kotlin.math.abs((stackedCentre - (stackedButton.left + stackedButton.right) / 2).value) <= 1.5f)
+        val besideCenter = (besideWord.left + besideWord.right) / 2
+        val stackedCenter = (stackedWord.left + stackedWord.right) / 2
+        assertTrue("beside its icon the word sits right of the middle: $besideWord in $besideButton", besideCenter > (besideButton.left + besideButton.right) / 2 + 8.dp)
+        assertTrue("under its icon the word is centered: $stackedWord in $stackedButton", kotlin.math.abs((stackedCenter - (stackedButton.left + stackedButton.right) / 2).value) <= 1.5f)
         assertEquals("both buttons keep the big-button height", besideButton.height, stackedButton.height)
         assertTrue("the word stands below the top half, under the icon", stackedWord.top > stackedButton.top + stackedButton.height / 2)
     }

@@ -45,7 +45,7 @@ import java.util.Locale
 /**
  * The debug build's record of every "Your turn" run, one folder per run under `root/sessions/`
  * named by the run's local start time (`2026-11-05_18-32-10`, `_2` for a second run in the
- * same second), the newest [KEEP] kept: `audio.wav`, the samples the engine analysed ([WavWriter],
+ * same second), the newest [KEEP] kept: `audio.wav`, the samples the engine analyzed ([WavWriter],
  * mono 32-bit float at the microphone's rate, from the first hop after it opened); `frames.csv`,
  * one row per frame the view model processed, [BEAT_HEADER] naming the columns; and `session.log`,
  * the run's header (the facts, every rule, the pulse, the tune) followed by every log line the

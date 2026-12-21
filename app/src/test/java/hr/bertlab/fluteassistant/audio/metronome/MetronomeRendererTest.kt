@@ -56,7 +56,7 @@ class MetronomeRendererTest {
 
     @Test
     fun `the clicks keep the loudness the volume control left them at`() {
-        // The accent is synthesised to a 0.9 peak and played at the fixed 0.8 gain; a plain beat at 0.7 of that.
+        // The accent is synthesized to a 0.9 peak and played at the fixed 0.8 gain; a plain beat at 0.7 of that.
         val (_, audio) = renderSeconds(MetronomeConfig(bpm = 120), sampleRate)
         assertEquals(0.72f, audio.take(24_000).maxOf { abs(it) }, 0.001f)
         assertEquals(0.504f, audio.drop(24_000).maxOf { abs(it) }, 0.001f)

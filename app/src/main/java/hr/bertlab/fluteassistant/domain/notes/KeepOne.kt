@@ -6,7 +6,7 @@ package hr.bertlab.fluteassistant.domain.notes
 /**
  * This set with [item] switched, as a picker switches it: added, or taken out unless it is the last one left, which
  * stays on (the set itself is given back then). The notes picker's notes ([StaffNotes.toggled]), and the things and the
- * forms the scales game practises ([ScaleChoice]).
+ * forms the scales game practices ([ScaleChoice]).
  */
 internal fun <T> Set<T>.toggledKeepingOne(item: T): Set<T> = when {
     item !in this -> this + item

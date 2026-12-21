@@ -20,11 +20,11 @@ The songbook (since 2026-11-04, spec `docs/superpowers/specs/2026-11-04-flute-so
 the user: "child needs to practice more than two tunes and dont want to type notes over again when
 tune changes"): the flute keeps six tunes at once, so a child types each school tune in once and
 afterwards only switches between them. A `Book` (`domain/flute/Songbook.kt`) is a tune (the same
-`List<TuneItem>`, the same `MAX_NOTES` cap, sanitised on load) with its own bpm and time signature,
+`List<TuneItem>`, the same `MAX_NOTES` cap, sanitized on load) with its own bpm and time signature,
 a `Shelf` is the six books and the index of the open one, and the books sit in six fixed places,
 each with a fixed mark that never changes, so a child learns "my school tune is 3": since 2026-12-12 its
 number, 1 to 6 (`slotNumber`, drawn by `SlotNumber` in `Shelf.kt`; the next paragraph). Until then each had a
-sweet, `Sweet` (`Shelf.kt`), 🍭 🍪 🧁 🍩 🍦 🍬 in that order, six that share no shape or colour (the user asked for
+sweet, `Sweet` (`Shelf.kt`), 🍭 🍪 🧁 🍩 🍦 🍬 in that order, six that share no shape or color (the user asked for
 "dedicated number of slots, eg 6 with pictures", then "sweets and cookies"; the six were chosen in the 2026-11-04
 brainstorm and approved by the user), so a child who cannot read yet would learn "my school tune is the cookie". There are no names, no typing, no choice of
 mark, no built-in songs, no delete button, no more than six places and no save step: every change
@@ -40,8 +40,8 @@ Krafna, Sladoled and Bombon (`book_*`).
 2026-12-10, which the user had not picked then). Drawn on the app as #1 to #6 and as 1 to 6, the user picked B, a bare
 figure: the tab's # stood over the key signature's ♯, and a child learning sharps reads it as one. The number stands where
 the sweet stood, at the size the sweet had in each place (the tab's 28 dp, the Load line's 24, a cover's `coverMarkSize`),
-its text `SLOT_NUMBER_FONT` (1.1) times that, bold, in the app's font and the text's colour, and on the open tile in
-`InkOnFill`, as the chosen colour at night is as light as the text (`by_night_the_open_tiles_number_is_in_the_ink`). It is
+its text `SLOT_NUMBER_FONT` (1.1) times that, bold, in the app's font and the text's color, and on the open tile in
+`InkOnFill`, as the chosen color at night is as light as the text (`by_night_the_open_tiles_number_is_in_the_ink`). It is
 silent: what it marks says the slot's name. The slots' number is the third number a main screen shows at the user's word
 (root CLAUDE.md, "Kid-friendly UI constraint"); the books' files, their order and the open book are as they were, so the
 cookie's tune is book 2's.
@@ -107,12 +107,12 @@ spine and 12 at the edge), `StaffGeometry.CORNER_BUTTON` (54 dp) wide with its p
 cover 48) and `BOOK_BUTTON_HEIGHT` (64 dp) tall, with the knob's 5 dp shadow, the open book's sweet
 at 26 dp (in dp, as on the shelf, so a large font scale cannot push it off the cover) and no label
 (the tune is on the staff beside it; five note bubbles would be 5 dp dots at this size). The cover is
-the chosen colour (`FluteColors.chosen`, sky by day and light at night), as the open book's is on the shelf, so the
+the chosen color (`FluteColors.chosen`, sky by day and light at night), as the open book's is on the shelf, so the
 child sees on the staff the very book they picked; it sits under the speed knob one corner up: the
 knob says how fast, the book under it says which tune. Until 2026-12-01 it was `Sun`, the knob's yellow twin. It replaced a round white button the same
 day (white then because it was "not chosen"; the user's "same book" overrode that). It stands at
 the staff's bottom left, under the clef, beside the names row, at
-`StaffGeometry.bookButtonTop`: centred on the names' pills (`NAMES_TOP + PILL_HEIGHT / 2`), in the
+`StaffGeometry.bookButtonTop`: centered on the names' pills (`NAMES_TOP + PILL_HEIGHT / 2`), in the
 column left of `NOTES_CLIP` (57 dp) that is empty from under the clef (`CLEF_BOTTOM`, 166.9 dp since 2026-11-24, the
 music font's clef's foot; 167 for the drawn clef's hook before) down to the bottom of the marks row
 (`TOTAL_HEIGHT`, 257 dp), so nothing moves and nothing is covered (`StaffGeometryTest` checks it at
@@ -147,7 +147,7 @@ reader hears "Book 3, tap to choose another" (`flute_slot_button`; "Book: Cupcak
 the ▾ say nothing. A tap is `openSlots()`, as the book button's was. While a tune
 runs it stays where it stands, faded and doing nothing, as the knob beside it (since stage 3, when Play and Listen to me came
 onto the first screen; the running screen kept the book button until then); it has no shadow to keep, as part of the page.
-Since stage 6 (2026-12-11) it has a second half, 📂, split from the number's by a thin line in the border colour, the two
+Since stage 6 (2026-12-11) it has a second half, 📂, split from the number's by a thin line in the border color, the two
 the mockup's 160 dp, each half a button to the touch and to a screen reader: 📂 opens the Load drawer (`DESIGN.md`, "Load").
 
 The slot drawer (`SlotDrawer`, `SlotDrawer.kt`, since 2026-12-10; the shelf screen, `TuneShelf`, before, which took the
@@ -164,12 +164,12 @@ the drawing the book button shared): a cover square at the spine and round
 at the edge that opens (`BookLook.shape`), a dark spine down its left edge, page edges (thin lines on
 paper) showing past its right edge, the number large in the middle and under it a white label with
 the tune's first notes (`Book.coverNotes`, up to five, rests and breaths skipped) as `NoteBubble`s in their letters'
-colours, at their full 22 dp and as many as the tile has room for (`coverNotesThatFit`), so every label is the same size:
+colors, at their full 22 dp and as many as the tile has room for (`coverNotesThatFit`), so every label is the same size:
 three on a 412 dp phone, two at 360 (since 2026-12-10, the final review of stage 2: the shelf's wide books held five, and
 five squeezed onto a drawer tile were 9 to 13 dp across, their letters too small to read). A name that cannot stand
 inside its 22 dp circle even at the bubble's 8 dp floor (fixed do's "Sol³", "Do♯⁴") widens its bubble into a pill at the
 label's full 11 dp, and the label shows the first notes that fit (two of three in Spanish on a 412 dp phone); where not
-even the first fits (a one-bubble label, 640 and 595 on its side), that bubble shows its colour alone (`coverMarks`,
+even the first fits (a one-bubble label, 640 and 595 on its side), that bubble shows its color alone (`coverMarks`,
 since 2026-12-17, the user's yes). English, Croatian and German names, sharps too ("C♯⁵", "cis²"), stand inside their
 circles on every tested phone, as before. The open book's cover is `FluteColors.chosen` (`Sun` until 2026-12-01),
 the others `colors.raised`, and dark mode follows `FluteColors` as every other card. An empty book

@@ -71,7 +71,7 @@ class PianoLitTest {
         val lit = card.lit(0)!!
         val half = MusicSymbols.REST_QUARTER_WIDTH * card.lines.gap * 0.9f / 2
         assertNull("no head", lit.reach)
-        assertEquals("one rest, a quarter's glyph centred on its place", listOf(-half..half), lit.rests.map { it.reach })
+        assertEquals("one rest, a quarter's glyph centered on its place", listOf(-half..half), lit.rests.map { it.reach })
         assertEquals(card.times.x(PianoTime(0)), lit.rests.single().at, 0.001f)
         assertEquals(StaffGeometry.BEAT_WIDTH, lit.roomRight - lit.roomLeft, 0.001f)
         assertEquals("from over the upper staff to under the lower", card.lines.upper - 1.5f * card.lines.gap, lit.down.start, 0.001f)
@@ -125,7 +125,7 @@ class PianoLitTest {
     fun `the rectangle is never narrower than its heads`() {
         val heads = 6f..18f
         assertEquals("no heads: the room", 3f..9f, PianoGeometry.litAcross(3f, 9f, null))
-        assertEquals("a room narrower than the heads gives way to them, centred on them", heads, PianoGeometry.litAcross(0f, 7f, heads))
+        assertEquals("a room narrower than the heads gives way to them, centered on them", heads, PianoGeometry.litAcross(0f, 7f, heads))
         assertEquals("a room that holds them stands", 0f..30f, PianoGeometry.litAcross(0f, 30f, heads))
         assertEquals("a room wide enough that leaves some out is stretched", 6f..25f, PianoGeometry.litAcross(8f, 25f, heads))
         assertEquals("on either side", -2f..18f, PianoGeometry.litAcross(-2f, 12f, heads))

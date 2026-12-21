@@ -42,7 +42,7 @@ internal object PartGeometry {
     /** How fast the row scrolls on then, in dp a second on screen. */
     const val EDGE_SPEED = 320f
 
-    /** The veil over the steps before the part through the count-in of Play or Listen to me: the card's colour at this. */
+    /** The veil over the steps before the part through the count-in of Play or Listen to me: the card's color at this. */
     const val VEIL = 0.82f
 
     /**
@@ -154,7 +154,7 @@ internal object PartGeometry {
 
     /**
      * Which way the row scrolls on while a finger choosing a part stands at [x] on a row shown from [left] (its clip) to [right]
-     * (all dp across): -1, back towards the tune's start, within [EDGE_ZONE] of its left or past it; 1, on, within it of its
+     * (all dp across): -1, back toward the tune's start, within [EDGE_ZONE] of its left or past it; 1, on, within it of its
      * right or past it; else 0.
      */
     fun edge(x: Float, left: Float, right: Float): Int = when {

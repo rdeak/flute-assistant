@@ -68,7 +68,7 @@ private const val BAND_RADIUS = 120f / DESIGN_SIZE
 private const val BAND_WIDTH = 34f / DESIGN_SIZE
 private const val INNER_EDGE = 103f / DESIGN_SIZE
 private const val OUTER_EDGE = 137f / DESIGN_SIZE
-private const val CENTRE_RADIUS = 94f / DESIGN_SIZE
+private const val CENTER_RADIUS = 94f / DESIGN_SIZE
 private const val KNOB_SIZE = 68f / DESIGN_SIZE
 
 /** Degrees left blank between two bands. */
@@ -150,12 +150,12 @@ fun TempoDial(
 
         // The animals on the bands; the current band's rides on the knob instead.
         TempoBand.entries.forEach { each ->
-            val centre = pointOnRing(side, START_ANGLE + SWEEP_ANGLE * (each.ordinal + 0.5f) / TempoBand.entries.size)
+            val center = pointOnRing(side, START_ANGLE + SWEEP_ANGLE * (each.ordinal + 0.5f) / TempoBand.entries.size)
             val label = stringResource(each.labelRes())
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .offset(centre.x, centre.y)
+                    .offset(center.x, center.y)
                     .size(48.dp)
                     // No ripple: it filled the square tap box as a see-through rectangle, and the
                     // knob jumping to the band already shows the tap.
@@ -181,11 +181,11 @@ fun TempoDial(
         }
 
         val knob = side * KNOB_SIZE
-        val knobCentre = pointOnRing(side, START_ANGLE + SWEEP_ANGLE * dialFraction(bpm))
+        val knobCenter = pointOnRing(side, START_ANGLE + SWEEP_ANGLE * dialFraction(bpm))
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .offset(knobCentre.x, knobCentre.y)
+                .offset(knobCenter.x, knobCenter.y)
                 .size(knob)
                 .chunky(CircleShape, Sun, colors.outline, depth = 5.dp),
         ) {
@@ -221,10 +221,10 @@ private fun TempoNumber(bpm: Int, scale: Float, onClick: () -> Unit) {
     )
 }
 
-/** The five coloured bands between an inner and an outer ink line, closed at both ends. */
-private fun DrawScope.drawRing(bandColors: List<Color>, centreColor: Color, ink: Color) {
+/** The five colored bands between an inner and an outer ink line, closed at both ends. */
+private fun DrawScope.drawRing(bandColors: List<Color>, centerColor: Color, ink: Color) {
     val side = size.minDimension
-    drawCircle(centreColor, radius = side * CENTRE_RADIUS)
+    drawCircle(centerColor, radius = side * CENTER_RADIUS)
     val bandRadius = side * BAND_RADIUS
     val bandSweep = SWEEP_ANGLE / bandColors.size
     bandColors.forEachIndexed { index, color ->
@@ -255,8 +255,8 @@ private fun DrawScope.drawRing(bandColors: List<Color>, centreColor: Color, ink:
 }
 
 /**
- * Offset from the dial's centre to the point on the band circle at [angle] (0 = 3 o'clock),
- * for a child laid out centred in a dial [side] wide.
+ * Offset from the dial's center to the point on the band circle at [angle] (0 = 3 o'clock),
+ * for a child laid out centered in a dial [side] wide.
  */
 private fun pointOnRing(side: Dp, angle: Float): DpOffset {
     val radians = Math.toRadians(angle.toDouble())
@@ -264,7 +264,7 @@ private fun pointOnRing(side: Dp, angle: Float): DpOffset {
     return DpOffset(radius * cos(radians).toFloat(), radius * sin(radians).toFloat())
 }
 
-/** Angle in degrees of [point] around the centre of a [size]-sized box (0 = 3 o'clock). */
+/** Angle in degrees of [point] around the center of a [size]-sized box (0 = 3 o'clock). */
 private fun angleOf(point: Offset, size: IntSize): Float {
     val dx = point.x - size.width / 2f
     val dy = point.y - size.height / 2f

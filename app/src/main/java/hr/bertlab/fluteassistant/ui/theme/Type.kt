@@ -15,7 +15,7 @@ import hr.bertlab.fluteassistant.R
  * Nunito, rounded and friendly, bundled as three static weights (the variable font would
  * render extra-light below Android 8). The canvas was drawn in Fredoka, which has no č, ć
  * or đ; Nunito is the canvas's own fallback and covers every Croatian letter.
- * Licence: docs/licenses/Nunito-OFL.txt.
+ * License: docs/licenses/Nunito-OFL.txt.
  */
 val Nunito = FontFamily(
     Font(R.font.nunito_medium, FontWeight.Medium),

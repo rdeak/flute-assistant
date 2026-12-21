@@ -144,7 +144,7 @@ class ScalesGatePictures {
 
     @Composable
     private fun Screen(scales: ScaleUiState) {
-        // As the app's Scaffold is: the page's colour under the theme's text, so the line's words are light at night.
+        // As the app's Scaffold is: the page's color under the theme's text, so the line's words are light at night.
         Surface(color = FluteTheme.colors.page, contentColor = FluteTheme.colors.text, modifier = Modifier.fillMaxSize()) {
             NotesContent(
                 state = asking().copy(game = NotesGame.SCALES),

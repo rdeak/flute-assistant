@@ -58,7 +58,7 @@ class FingeringGeometryTest {
         assertEquals(Spot(22.5f, 46f, 15f, 12f, shape = Shape.LEFT_HALF), keys.getValue(THUMB_B_FLAT))
         assertEquals(Spot(37.5f, 46f, 15f, 12f, shape = Shape.RIGHT_HALF), keys.getValue(THUMB))
         val first = keys.getValue(L1)
-        assertEquals("the halves meet on L1's centre line", first.x, keys.getValue(THUMB_B_FLAT).x + 7.5f, 0f)
+        assertEquals("the halves meet on L1's center line", first.x, keys.getValue(THUMB_B_FLAT).x + 7.5f, 0f)
         val thumb = keys.getValue(THUMB)
         assertTrue("the thumb key's top is under L1's bottom", thumb.y - thumb.height / 2 > first.y + first.height / 2)
         assertEquals("B flat is drawn first, so B's ink wins the edge they share", listOf(THUMB_B_FLAT, THUMB), keys.keys.take(2))
@@ -124,7 +124,7 @@ class FingeringGeometryTest {
 
     /**
      * [spot] as points round its edge, a point every quarter unit: an oval; a rectangle with corners of radius 0.42 of
-     * its shorter side; or half an oval, whose curve is half an ellipse of radii (width, height / 2) centred on the middle
+     * its shorter side; or half an oval, whose curve is half an ellipse of radii (width, height / 2) centered on the middle
      * of its straight edge (the box's right side for [Shape.LEFT_HALF], its left side for [Shape.RIGHT_HALF]). Then turned.
      */
     private fun outline(spot: Spot, points: Int = 400): List<Pair<Float, Float>> {

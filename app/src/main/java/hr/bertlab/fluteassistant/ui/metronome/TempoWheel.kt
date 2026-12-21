@@ -29,7 +29,7 @@ private val RowHeight = 56.dp
 
 /**
  * A [ValueWheel] of the ring's tempos, one beat per notch: the chosen tempo big on a yellow
- * pill in the middle, the neighbours small and faded, reported as it changes so the ring and
+ * pill in the middle, the neighbors small and faded, reported as it changes so the ring and
  * a running metronome follow live. Tapping the middle calls [onClose], the caller's cue to
  * show the plain number again.
  */
@@ -56,10 +56,10 @@ fun TempoWheel(
             onSelectedIndexChange = { onBpmChange(minBpm + it) },
             label = { (minBpm + it).toString() },
             description = stringResource(R.string.tempo_wheel),
-            onCentreClick = onClose,
+            onCenterClick = onClose,
             itemHeight = RowHeight,
-            centreStyle = MaterialTheme.typography.displayLarge.copy(fontSize = 48.sp, lineHeight = 56.sp),
-            centreColor = InkOnFill,
+            centerStyle = MaterialTheme.typography.displayLarge.copy(fontSize = 48.sp, lineHeight = 56.sp),
+            centerColor = InkOnFill,
         )
     }
 }

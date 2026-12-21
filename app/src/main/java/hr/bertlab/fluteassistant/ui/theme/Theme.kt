@@ -15,7 +15,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 
 private val LocalFluteColors = staticCompositionLocalOf { LightFluteColors }
 
-/** The app's own colour tokens, which Material's colour scheme has no names for. */
+/** The app's own color tokens, which Material's color scheme has no names for. */
 object FluteTheme {
     val colors: FluteColors
         @Composable
@@ -25,7 +25,7 @@ object FluteTheme {
 
 /*
  * Material's scheme is derived from the same tokens so the few Material pieces left (the
- * snackbar, ripples, the default text colour) match the hand-drawn ones.
+ * snackbar, ripples, the default text color) match the hand-drawn ones.
  */
 internal fun FluteColors.toColorScheme(dark: Boolean): ColorScheme {
     val base = if (dark) darkColorScheme() else lightColorScheme()

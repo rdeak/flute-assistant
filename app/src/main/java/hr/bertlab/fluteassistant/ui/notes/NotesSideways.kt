@@ -172,7 +172,7 @@ private fun BackAndPlaces(back: @Composable () -> Unit, places: @Composable () -
 
 /**
  * The panel, the staff's card and the column: the bubble on the left, where a right hand will not
- * cover it, the staff in the middle with its note column (or the phrase's columns) in the centre and
+ * cover it, the staff in the middle with its note column (or the phrase's columns) in the center and
  * room on the right for the sliding finger, and the ⬅️ over the ten places over Pick on the right.
  */
 @Composable

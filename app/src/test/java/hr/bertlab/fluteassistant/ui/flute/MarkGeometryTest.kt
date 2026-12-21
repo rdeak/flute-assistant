@@ -87,9 +87,9 @@ class MarkGeometryTest {
             val floor = StaffGeometry.NAMES_TOP + under - MarkGeometry.NAMES_AIR
             val baseline = MarkGeometry.loudBaseline(under)
             for (item in tune) {
-                for ((articulation, centre) in MarkGeometry.underMarks(item)) {
-                    assertTrue("round $round, $articulation of $item: ${centre + MarkGeometry.markHeight(articulation) / 2} over $floor",
-                        centre + MarkGeometry.markHeight(articulation) / 2 <= floor + 0.001f)
+                for ((articulation, center) in MarkGeometry.underMarks(item)) {
+                    assertTrue("round $round, $articulation of $item: ${center + MarkGeometry.markHeight(articulation) / 2} over $floor",
+                        center + MarkGeometry.markHeight(articulation) / 2 <= floor + 0.001f)
                 }
                 val loud = item.marks.loudness ?: continue
                 assertTrue("round $round, $loud", baseline + MarkGeometry.loudDrop(loud) <= floor + 0.001f)
@@ -117,14 +117,14 @@ class MarkGeometryTest {
             // Staccato nearest the head, then tenuto, then accent.
             assertEquals(Articulation.entries.filter { it in shape }.sortedBy { listOf(STACCATO, TENUTO, ACCENT).indexOf(it) }, marks.map { it.first })
             var above = StaffGeometry.yOf(item.pitch.place) + StaffGeometry.HEAD_RY
-            for ((articulation, centre) in marks) {
+            for ((articulation, center) in marks) {
                 val half = MarkGeometry.markHeight(articulation) / 2
-                assertTrue("$midi $articulation under what is over it", centre - half >= above + MarkGeometry.MARKS_APART - 0.001f)
-                above = centre + half
+                assertTrue("$midi $articulation under what is over it", center - half >= above + MarkGeometry.MARKS_APART - 0.001f)
+                above = center + half
                 if (articulation == ACCENT) continue
                 for (line in staffLines) {
-                    val clear = centre + half <= line - StaffGeometry.LINE_WIDTH / 2 || centre - half >= line + StaffGeometry.LINE_WIDTH / 2
-                    assertTrue("$midi $shape: $articulation at $centre crosses the line at $line", clear)
+                    val clear = center + half <= line - StaffGeometry.LINE_WIDTH / 2 || center - half >= line + StaffGeometry.LINE_WIDTH / 2
+                    assertTrue("$midi $shape: $articulation at $center crosses the line at $line", clear)
                 }
             }
         }
@@ -134,9 +134,9 @@ class MarkGeometryTest {
     fun `an accent stands under the staff or under a lower head`() {
         for (midi in FluteRange.midiRange) {
             val item = note(midi, ACCENT)
-            val (articulation, centre) = MarkGeometry.underMarks(item).single()
+            val (articulation, center) = MarkGeometry.underMarks(item).single()
             assertEquals(ACCENT, articulation)
-            val top = centre - MarkGeometry.markHeight(ACCENT) / 2
+            val top = center - MarkGeometry.markHeight(ACCENT) / 2
             val head = StaffGeometry.yOf(item.pitch.place) + StaffGeometry.HEAD_RY + MarkGeometry.MARK_AIR
             assertEquals("$midi", maxOf(StaffGeometry.BOTTOM_LINE_Y + MarkGeometry.ACCENT_UNDER_STAFF, head), top, 0.001f)
         }

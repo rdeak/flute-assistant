@@ -29,7 +29,7 @@ import org.junit.Assert.assertTrue
 fun DpRect.isInside(outer: DpRect, slack: Dp = 1.dp): Boolean =
     left >= outer.left - slack && top >= outer.top - slack && right <= outer.right + slack && bottom <= outer.bottom + slack
 
-/** Test helper: whether a pixel read off the screen is this colour, give or take [tolerance] a channel (a capture is not exact). */
+/** Test helper: whether a pixel read off the screen is this color, give or take [tolerance] a channel (a capture is not exact). */
 fun Color.isNear(other: Color, tolerance: Float = 0.03f): Boolean =
     abs(red - other.red) < tolerance && abs(green - other.green) < tolerance && abs(blue - other.blue) < tolerance
 
@@ -49,7 +49,7 @@ fun height(node: SemanticsNodeInteraction): Dp = bounds(node).let { it.bottom - 
  * runs into the outline (the scales game's name button, 2026-12-04, whose second line ran into the curve at 360 dp). Measured to the
  * outline's inner edge, a circle [outline] smaller than the face's end, since 2026-12-07: the end's outer edge with the outline's width
  * added across reaches less far in near the curve's foot (13.2 dp against 15.1 at the name button's bars), so a bar that met the outline
- * there passed. A height in the outline's own band, top or bottom, reaches the end's centre.
+ * there passed. A height in the outline's own band, top or bottom, reaches the end's center.
  */
 fun DpRect.roundEndInset(y: Dp, outline: Dp = OutlineWidth): Dp {
     val radius = (bottom - top) / 2

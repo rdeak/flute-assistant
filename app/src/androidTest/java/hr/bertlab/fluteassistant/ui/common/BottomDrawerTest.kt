@@ -111,7 +111,7 @@ class BottomDrawerTest {
 
     /**
      * What it holds may change its height while it comes up (the slot drawer's tiles are measured in a second pass): it still
-     * comes up whole. The rise was keyed on the height until the final checks of Task 7, and a new height cancelled it with
+     * comes up whole. The rise was keyed on the height until the final checks of Task 7, and a new height canceled it with
      * the card still below the room.
      */
     @Test

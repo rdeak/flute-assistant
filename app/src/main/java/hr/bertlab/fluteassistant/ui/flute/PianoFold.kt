@@ -69,7 +69,7 @@ private val ChipInset = 10.dp
  *
  * At rest it is one button, "Show the piano": a tap [onOpen]s the piano, today's two staves, and never opens writing. In Play
  * its picture is the piano's nap key ([PartCorner], [onNap]) where the picture stood, the one thing in it that takes a tap, and
- * ▾'s room stays blank, so nothing moves when Play starts ([running]; [pianoAsleep] greys the key and fades the glimpse).
+ * ▾'s room stays blank, so nothing moves when Play starts ([running]; [pianoAsleep] grays the key and fades the glimpse).
  * Composed while [FluteUiState.pianoFolded]: at rest and in Play, never in Listen to me, which has no piano.
  */
 @Composable
@@ -180,7 +180,7 @@ internal fun PianoGlimpse(
 
 /**
  * ▾ (the piano folded, [open] false) or ▴ (open): the page's chip ([drawPageChip]), [CHIP] dp, in the card's fill with its ring
- * and the sign in the text's colour, the sign sized in dp. A picture: the caller gives the tap.
+ * and the sign in the text's color, the sign sized in dp. A picture: the caller gives the tap.
  */
 @Composable
 internal fun FoldChip(open: Boolean, modifier: Modifier = Modifier) {

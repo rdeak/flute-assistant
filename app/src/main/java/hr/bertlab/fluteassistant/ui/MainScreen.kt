@@ -64,11 +64,11 @@ import hr.bertlab.fluteassistant.ui.tuner.TunerViewModel
 
 /**
  * The five top-level destinations in tab bar order, each with the emoji that stands for it. The
- * flute comes first and is where the app opens: it is where a child practises (the songbook, Play,
+ * flute comes first and is where the app opens: it is where a child practices (the songbook, Play,
  * Your turn, the metronome behind the speed knob). The drum sits beside it, the tab its knob opens.
  * The fingering chart comes last (since 2026-11-17, a teacher's ask), so the four a child knew stay put.
  * [drawnBlack]: the phone draws the emoji black, so at night a tab that is not open draws it white
- * (`FluteColors.blackEmoji`, since 2026-12-04); the other four are in colour.
+ * (`FluteColors.blackEmoji`, since 2026-12-04); the other four are in color.
  */
 enum class AppTab(@StringRes val labelRes: Int, val emoji: String, val drawnBlack: Boolean = false) {
     FLUTE(R.string.tab_flute, "\uD83E\uDE88"), // flute
@@ -89,7 +89,7 @@ enum class AppTab(@StringRes val labelRes: Int, val emoji: String, val drawnBlac
  * ([TabRoute], [BackToTab]).
  *
  * The theme is applied here, from the child's stored choice ([ThemeViewModel]) or, before one is
- * made, the phone's night setting: as Compose state, so a tap on the moon changes the colours in
+ * made, the phone's night setting: as Compose state, so a tap on the moon changes the colors in
  * place and re-creates nothing. The phone's bar icons are told the same.
  *
  * On a phone on its side a [SideRail] stands in for both bars and the phone's own bars hide. The

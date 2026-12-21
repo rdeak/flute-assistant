@@ -9,12 +9,12 @@ import androidx.compose.ui.graphics.Color
 /*
  * A fixed, playful palette for a children's app, taken from the Claude Design canvas: white
  * cards on sky blue (light) or deep navy (dark), thick ink outlines, and bright fills that
- * mean the same thing everywhere (yellow = now, green = go, coral = stop, one colour per
- * note letter; what is chosen is `FluteColors.chosen` since 2026-12-01). Wallpaper-based dynamic colour is deliberately not used so the app looks the
+ * mean the same thing everywhere (yellow = now, green = go, coral = stop, one color per
+ * note letter; what is chosen is `FluteColors.chosen` since 2026-12-01). Wallpaper-based dynamic color is deliberately not used so the app looks the
  * same on every child's phone. Text on a bright fill is always [InkOnFill], in both themes.
  * A note on the flute's staff is the staff's ink, as paper prints it (since 2026-11-30), but the
- * current one, on the yellow rectangle ([FluteColors.litBand]), which is its letter's colour ([NoteLetterColors], Rainbow,
- * the name's own; since 2026-12-01, a stronger shade before): a letter's colour is its name's.
+ * current one, on the yellow rectangle ([FluteColors.litBand]), which is its letter's color ([NoteLetterColors], Rainbow,
+ * the name's own; since 2026-12-01, a stronger shade before): a letter's color is its name's.
  */
 
 // Bright fills, the same in both themes.
@@ -27,7 +27,7 @@ val InkOnFill = Color(0xFF1F2440)
 // text and icons on them pass contrast, unlike [InkOnFill] on the light [Go] and [Stop].
 val ActionGo = Color(0xFF0F7A3E)
 val ActionStop = Color(0xFFC62F2F)
-/** The flute's "Your turn", the button that makes the phone listen: a third deep action colour, blue. */
+/** The flute's "Your turn", the button that makes the phone listen: a third deep action color, blue. */
 val ActionListen = Color(0xFF1F5FBF)
 val OnAction = Color.White
 
@@ -42,14 +42,14 @@ val InTuneGreen = ActionGo
 val AppIconGold = Color(0xFFFFC857)
 
 /**
- * One colour per note letter (C red to B pink, the order of a rainbow), used for a note's
+ * One color per note letter (C red to B pink, the order of a rainbow), used for a note's
  * name wherever it appears: name bubbles, fingering keys, the notes game's staff, the flute
  * keys and the tune's name pills. The flute's staff draws its notes in ink, the current one in
- * this colour (above). The same in day and night.
+ * this color (above). The same in day and night.
  *
  * Rainbow since 2026-12-01 (the user's pick A of two, from the app's own pictures, after asking
- * for colours "plaful and enaging with good contrast on black and white"; spec
- * `2026-12-01-note-colours-rainbow-design.md`): the most saturated colour of each of the seven
+ * for colors "plaful and enaging with good contrast on black and white"; spec
+ * `2026-12-01-note-colors-rainbow-design.md`): the most saturated color of each of the seven
  * hues at a luminance of 0.27, so each reads at least 3.27 to 1 on the day's white card, 4.32 to
  * 1 on the night's, 3.03 to 1 beside the night's near-white staff lines, and its black name on it
  * 4.60 to 1 (`ThemeContrastTest`). No yellow that light-looking reads on white, so E is gold, and
@@ -74,7 +74,7 @@ data class FluteColors(
     val card: Color,
     /** A plain (white in light mode) button. */
     val raised: Color,
-    /** Quiet fills inside a card, such as the dial's centre and idle beat bubbles. */
+    /** Quiet fills inside a card, such as the dial's center and idle beat bubbles. */
     val track: Color,
     /** Thin borders of cards and of things that cannot be pressed. */
     val border: Color,
@@ -86,14 +86,14 @@ data class FluteColors(
     val staffSpace: Color,
     /**
      * The metronome ring's five speed bands, slowest first (the flute's speed panel shows the same ring): one sky blue that
-     * grows with the speed, lighter to deeper by day and darker to brighter at night, so "faster" reads without colour
+     * grows with the speed, lighter to deeper by day and darker to brighter at night, so "faster" reads without color
      * vision and the rainbow is the notes' alone (since 2026-12-01, the user's "ring A"; spec
      * `2026-12-01-speed-ring-and-off-keys-design.md`; a pastel rainbow before, blue to red, git `72de4ef5`).
      */
     val tempoBands: List<Color>,
     /**
-     * The current note on the flute's staff, one colour a letter, C to B: [NoteLetterColors] in both themes, the name's
-     * colour (the user, 2026-12-01: first 2.0.2's pastels, then Rainbow the same day; the stronger shades of 2026-11-30
+     * The current note on the flute's staff, one color a letter, C to B: [NoteLetterColors] in both themes, the name's
+     * color (the user, 2026-12-01: first 2.0.2's pastels, then Rainbow the same day; the stronger shades of 2026-11-30
      * before, git 6a2e839f).
      */
     val litNote: List<Color>,
@@ -102,7 +102,7 @@ data class FluteColors(
      * 2026-12-12, the user's pick A, where a yellow ring and a yellow pill outline were, and a band behind a held step
      * alone): solid, as the staff's lines are drawn again over it. By day the soft yellow the held band was, [Sun] at 0.35
      * on the white card, made solid. At night a dark gold, [Sun]'s hue darkened (the user's "looks good, go" to the
-     * analysis of 2026-12-12): the held band's [Sun] at 0.15 there was grey, the navy card taking its colour, and this gold
+     * analysis of 2026-12-12): the held band's [Sun] at 0.15 there was gray, the navy card taking its color, and this gold
      * keeps its numbers, Rainbow's letters 3.0 to 1 on it and 1.44 to 1 on the night card. A lighter gold reads less: every
      * letter is as light as the others, so a yellow light enough to look bright drops the playing note to 2.5 and under.
      * By day the letters read 2.90 (`ThemeContrastTest`).
@@ -112,7 +112,7 @@ data class FluteColors(
      * The pale tint of each letter, C to B, for a note not yet learned (the picker's and the summary's keys, Pick's pale
      * beads): a light, clean pastel of the letter's hue by day and a deep one at night, so each keeps its own hue (since
      * 2026-12-01, the user's "tints B"; spec `2026-12-01-tick-tints-chosen-design.md`). The 0.3 mix of the Rainbow
-     * colours into the card before went dusty by day, E beige, and purple-grey at night. A name on one is ink by day, the
+     * colors into the card before went dusty by day, E beige, and purple-gray at night. A name on one is ink by day, the
      * theme's text at night (`labelOn`).
      */
     val noteTints: List<Color>,

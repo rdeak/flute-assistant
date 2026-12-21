@@ -9,8 +9,7 @@ import hr.bertlab.fluteassistant.audio.LowLatencyStream
 import hr.bertlab.fluteassistant.audio.writeFully
 import hr.bertlab.fluteassistant.core.log.Logger
 import java.io.IOException
-import java.util.Queue
-import java.util.concurrent.ConcurrentLinkedQueue
+import kotlinx.coroutines.channels.Channel
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** Where a [ToneStream] plays: a streaming track on a phone ([TrackToneOutput]), a counter in the tests. */
@@ -27,7 +26,7 @@ internal interface ToneOutput {
     val capacityFrames: Int
 
     /** False when the system gave an output that cannot play. */
-    val isInitialised: Boolean
+    val isInitialized: Boolean
     val underruns: Int
 
     fun play()
@@ -45,7 +44,7 @@ internal class TrackToneOutput private constructor(private val stream: LowLatenc
     override val blockFrames: Int get() = stream.blockFrames
     override val bufferFrames: Int get() = stream.bufferFrames
     override val capacityFrames: Int get() = stream.capacityFrames
-    override val isInitialised: Boolean get() = stream.isInitialised
+    override val isInitialized: Boolean get() = stream.isInitialized
     override val underruns: Int get() = stream.track.underrunCount
 
     override fun play() = stream.track.play()
@@ -107,7 +106,7 @@ internal class ToneStream(
     private val idleCloseMs: Int? = null,
     private val steadyNotes: Boolean = false,
     private val piano: PianoSamples? = null,
-    private val newQueue: () -> Queue<ToneCommand> = { ConcurrentLinkedQueue() },
+    private val newQueue: () -> Channel<ToneCommand> = { Channel(Channel.UNLIMITED) },
     private val openOutput: () -> ToneOutput = TrackToneOutput::open,
 ) {
     // Guarded by synchronized(this). A thread is held here only while it is meant to run: close(),
@@ -162,7 +161,7 @@ internal class ToneStream(
     @Synchronized
     fun send(command: ToneCommand) {
         if (command.starts) open()
-        thread?.commands?.add(command) // no thread: an end of a sound where nothing sounds
+        thread?.commands?.trySend(command) // no thread: an end of a sound where nothing sounds
     }
 
     /** Silences the voice and releases the output; idempotent. */
@@ -174,9 +173,10 @@ internal class ToneStream(
     }
 
     /** A stream with nothing to play closes itself, unless something was asked of it meanwhile. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     @Synchronized
     private fun closeIfIdle(idle: RenderThread) {
-        if (thread !== idle || idle.commands.isNotEmpty()) return
+        if (thread !== idle || !idle.commands.isEmpty) return
         idle.running = false
         thread = null
     }
@@ -193,7 +193,7 @@ internal class ToneStream(
      * 2026-12-02): it sees that it still runs, the stream is closed, opened and sent a note, and only then does it
      * reach for the queue, plays the note on the output it is closing and hushes it.
      */
-    private inner class RenderThread(val commands: Queue<ToneCommand>) : Thread(threadName) {
+    private inner class RenderThread(val commands: Channel<ToneCommand>) : Thread(threadName) {
 
         @Volatile
         var running = true
@@ -208,7 +208,7 @@ internal class ToneStream(
                 samples.loadAll(steadyNotes) // read once for the app; a new thread finds them read
                 output = openOutput() // may throw on unsupported formats
                 val sampleRate = output.sampleRate
-                if (!output.isInitialised) {
+                if (!output.isInitialized) {
                     logger.w(tag, "$event.error", "reason" to "track_uninitialised", "rate" to sampleRate)
                     return
                 }

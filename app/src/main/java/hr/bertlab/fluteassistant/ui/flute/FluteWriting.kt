@@ -105,7 +105,7 @@ private val TopRowAir = 12.dp
  * at the row's end, over the keys; under it the card, which takes the width the keys leave, and beside it the keys' column
  * ([SidewaysGeometry.keysWidth], or a tablet's [TabletGeometry.sidewaysKeys]), as tall as the card: upright's rule on its
  * height (the letters 138 dp at 360 tall, 189 at 411). The staff is as large as the card's inside lets it, at most 1 or a
- * tablet's cap ([StaffGeometry.fit]), in its middle; the piano's stage is centred in it. The card is never less than
+ * tablet's cap ([StaffGeometry.fit]), in its middle; the piano's stage is centered in it. The card is never less than
  * [sidewaysLeastCard], 250 (the piano's block with its row's air, [PianoWritingGeometry.LEAST_BOX], in the card's padding; the
  * keys' least, 197, is less): under 333 dp tall the row, the card and the keys scroll together, so no key moves between 🪈
  * and 🎹.

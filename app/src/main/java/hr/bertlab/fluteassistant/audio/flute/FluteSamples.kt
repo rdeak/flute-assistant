@@ -215,7 +215,7 @@ class FluteNote(
 
     /**
      * How loud the room of [midi], one of [plays], is against this file's own: a room answers each note differently
-     * (FluidSynth's rings 8 dB louder after e2 than after f2), and a neighbour's room is this file's, a semitone off.
+     * (FluidSynth's rings 8 dB louder after e2 than after f2), and a neighbor's room is this file's, a semitone off.
      */
     fun roomGain(midi: Int): Float = roomGains[midi.coerceIn(plays) - plays.first]
 

@@ -77,7 +77,7 @@ class ReadingTrackerTest {
         tracker.reset()
         assertNull(tracker.reading)
         assertEquals(69, tracker.identifiedMidi)
-        // Afresh: the frames before the reset do not count towards the next lock.
+        // Afresh: the frames before the reset do not count toward the next lock.
         assertEquals(FrameDecision.UNSTEADY, hear(69, 1))
     }
 }

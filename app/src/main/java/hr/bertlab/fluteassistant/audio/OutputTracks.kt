@@ -49,7 +49,7 @@ internal class LowLatencyStream private constructor(
     val capacityFrames: Int,
 ) {
     /** False when the system gave a track that cannot play: [close] it and give up. */
-    val isInitialised: Boolean get() = track.state == AudioTrack.STATE_INITIALIZED
+    val isInitialized: Boolean get() = track.state == AudioTrack.STATE_INITIALIZED
 
     private val tuner = BufferTuner(blockFrames, capacityFrames)
 
@@ -58,7 +58,7 @@ internal class LowLatencyStream private constructor(
         private set
 
     init {
-        use(tuner.startFrames(learntFrames))
+        use(tuner.startFrames(learnedFrames))
     }
 
     /**
@@ -70,14 +70,14 @@ internal class LowLatencyStream private constructor(
         val wanted = tuner.afterWrite(track.underrunCount, bufferFrames)
         if (wanted != bufferFrames) {
             use(wanted)
-            learntFrames = maxOf(learntFrames, bufferFrames)
+            learnedFrames = maxOf(learnedFrames, bufferFrames)
         }
         return written
     }
 
     /** Asks the track to use [frames] of its buffer; a track that will not say what it then uses keeps what it has. */
     private fun use(frames: Int) {
-        if (!isInitialised || frames == bufferFrames) return
+        if (!isInitialized || frames == bufferFrames) return
         val got = runCatching { track.setBufferSizeInFrames(frames) }.getOrDefault(0)
         if (got > 0) bufferFrames = got
     }
@@ -98,7 +98,7 @@ internal class LowLatencyStream private constructor(
          * the flute's next opening are on the same phone. Kept while the app runs; 0 until one has grown.
          */
         @Volatile
-        internal var learntFrames = 0
+        internal var learnedFrames = 0
 
         /** Opens the track; throws a [RuntimeException] when the device refuses the format. */
         fun open(): LowLatencyStream {

@@ -57,7 +57,7 @@ import hr.bertlab.fluteassistant.domain.notes.HoldRules
 import hr.bertlab.fluteassistant.domain.notes.HoldState
 import hr.bertlab.fluteassistant.ui.common.NoteBubble
 import hr.bertlab.fluteassistant.ui.common.asTextSize
-import hr.bertlab.fluteassistant.ui.common.drawTextCentred
+import hr.bertlab.fluteassistant.ui.common.drawTextCentered
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.noteLabel
 import hr.bertlab.fluteassistant.ui.common.noteName
@@ -74,7 +74,7 @@ import kotlin.math.sin
  * What [HoldStage] draws now, after its motion; a test reads it ([BalloonDrawnKey]). [beats]: the balloon's size, in
  * beats. [pop]: 0 a balloon on its peg, to [POP_AT] swelling, then popped, its confetti falling until 1. [turn]: the
  * wobble of a drop, in degrees. [shake]: the tremble of a pushed note, in dp. [confetti]: the pop's confetti is drawn.
- * [lit]: the rings lit in the note's colour.
+ * [lit]: the rings lit in the note's color.
  */
 internal data class BalloonDrawn(val beats: Float, val pop: Float, val turn: Float, val shake: Float, val confetti: Boolean, val lit: Int) {
     /** Whether the balloon itself is drawn: until it pops. */
@@ -121,12 +121,12 @@ private fun fitBalloonName(name: AnnotatedString, beats: Float, scale: Float, me
 
 /**
  * Hold's card (spec "The screen, upright"), from its foot up: the peg; a dashed ring for each beat the balloon asks, the
- * last in ink, the size to fill; the rings she filled in the note's colour; the balloon in [noteColor] with an ink
+ * last in ink, the size to fill; the rings she filled in the note's color; the balloon in [noteColor] with an ink
  * outline and its name, growing with it; and the tuner's bubble for another note heard, beside it. The whole picture at
  * [scale] ([HoldGeometry]).
  *
  * Motion: while it grows the size follows the round, eased between frames so it does not step; full, it swells a
- * little and pops, and its confetti, in its colour, bursts out and falls over the let-go (the child's idea at her first
+ * little and pops, and its confetti, in its color, bursts out and falls over the let-go (the child's idea at her first
  * test, 2026-11-28: it rose out of the card with two ✨ until then); dropped, it shrinks to small with a wobble and never
  * pops; pushed, it trembles. With the phone's "remove animations" ([reduceMotion]) the size still follows the state, and
  * the rest jumps or is left out: a full balloon is gone at once, with no confetti.
@@ -188,7 +188,7 @@ private fun BalloonPicture(round: HoldState, scale: Float, motion: BalloonMotion
 
 /**
  * Hold's balloon standing still, the picture of Hold's tile on the notes tab's grid: [drawBalloon] as the card draws it
- * before a breath (the smallest, [HoldGeometry.RX0] by [HoldGeometry.RY0] at [STILL_SCALE]), in [midi]'s colour with
+ * before a breath (the smallest, [HoldGeometry.RX0] by [HoldGeometry.RY0] at [STILL_SCALE]), in [midi]'s color with
  * its letter alone, its knot, tie and string, and no peg, rings or motion. The knot stands [HoldGeometry.KNOT_RISE] over
  * the canvas's foot as in the card, and the whole is moved [STILL_DROP] down to stand in the middle of a 100 dp picture.
  * Makes no semantics: the tile hides its picture from a screen reader, and its word names the game.
@@ -211,7 +211,7 @@ internal fun BalloonStill(midi: Int, modifier: Modifier = Modifier) {
 /** The still balloon's scale: a body of 42 x 50 dp, as the grid's mockup drew it, and its knot, tie and string under it inside 100 dp. */
 private const val STILL_SCALE = 0.8f
 
-/** How far the still balloon is moved down in its picture: its body's top is 4 dp from the top and its string's end 14 from the foot of 100 dp, centred. */
+/** How far the still balloon is moved down in its picture: its body's top is 4 dp from the top and its string's end 14 from the foot of 100 dp, centered. */
 private const val STILL_DROP = 5f
 
 private val BubbleSize = 56.dp
@@ -219,8 +219,8 @@ private val BubbleFont = 22.dp
 private val BubbleGap = 8.dp
 
 /**
- * The balloon's colours: its [fill] (the note's), the [ink] outline round what is filled, the [line] of the outline to
- * fill, the string and the peg (the words' colour: ink by day, light at night, where ink on the night card all but
+ * The balloon's colors: its [fill] (the note's), the [ink] outline round what is filled, the [line] of the outline to
+ * fill, the string and the peg (the words' color: ink by day, light at night, where ink on the night card all but
  * vanished at Gate 1's render), and the pale [border] of the rings to come.
  */
 private class BalloonLook(val fill: Color, val ink: Color, val line: Color, val border: Color)
@@ -331,7 +331,7 @@ private fun DrawScope.drawPeg(look: BalloonLook) {
     drawCircle(look.line, 4.5.dp.toPx(), Offset(k.x, k.y + 32.dp.toPx()))
 }
 
-/** A dashed ring for each of [beats], the last in ink; the first [lit] in the note's colour. */
+/** A dashed ring for each of [beats], the last in ink; the first [lit] in the note's color. */
 private fun DrawScope.drawRings(beats: Int, lit: Int, scale: Float, look: BalloonLook) {
     val k = knot()
     for (beat in 1..beats) {
@@ -387,14 +387,14 @@ private fun DrawScope.drawBalloon(drawn: BalloonDrawn, scale: Float, name: Fitte
                 drawOval(Color.White.copy(alpha = 0.55f), Offset(shine.x - rx * 0.17f, shine.y - ry * 0.24f), Size(rx * 0.34f, ry * 0.48f))
             }
             val middle = Offset(k.x, k.y - ry)
-            if (name.shrunk == 1f) drawTextCentred(name.text, middle) else scale(name.shrunk, pivot = middle) { drawTextCentred(name.text, middle) }
+            if (name.shrunk == 1f) drawTextCentered(name.text, middle) else scale(name.shrunk, pivot = middle) { drawTextCentered(name.text, middle) }
         }
     }
 }
 
 /**
  * The pop of a full balloon of [beats], [pop] of the way through the let-go: a few ink strokes flash out round it, and
- * its confetti, in its colour, a paler tint and a few in ink, bursts out from its skin, falls a little and fades.
+ * its confetti, in its color, a paler tint and a few in ink, bursts out from its skin, falls a little and fades.
  */
 private fun DrawScope.drawConfetti(beats: Int, pop: Float, scale: Float, look: BalloonLook) {
     val k = knot()
@@ -424,16 +424,16 @@ private fun DrawScope.drawConfetti(beats: Int, pop: Float, scale: Float, look: B
     CONFETTI.forEachIndexed { i, (angle, reach) ->
         val a = Math.toRadians(angle.toDouble()).toFloat()
         val r = SKIN + (reach - SKIN) * out
-        val centre = Offset(middle.x + cos(a) * rx * r, middle.y + sin(a) * ry * r + fall)
+        val center = Offset(middle.x + cos(a) * rx * r, middle.y + sin(a) * ry * r + fall)
         val color = when (i % 4) {
             3 -> look.line
             1 -> pale
             else -> look.fill
         }
-        rotate(angle + SPIN * t * (if (i % 2 == 0) 1 else -1), pivot = centre) {
+        rotate(angle + SPIN * t * (if (i % 2 == 0) 1 else -1), pivot = center) {
             drawRoundRect(
                 color.copy(alpha = alpha),
-                Offset(centre.x - piece.width / 2, centre.y - piece.height / 2),
+                Offset(center.x - piece.width / 2, center.y - piece.height / 2),
                 piece,
                 CornerRadius(1.5.dp.toPx()),
             )

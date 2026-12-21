@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.TextUnit
  * How a tab's one line of words is set ([TabLine], [LineText]): the largest its words are and their floor in dp ([shrinkTo], as
  * every word that shrinks, since 2026-12-19: the line had its own steps until then, which drew a line that fits a quarter sp
  * under its size), how many lines it may take, how tall its box is (null where the caller's own modifier gives the line its room, as the refused file's does) and its
- * style. [centred]: its words sit in the middle of that box; more than one line does, as one line would at the top of it.
+ * style. [centered]: its words sit in the middle of that box; more than one line does, as one line would at the top of it.
  */
 class LineLook(
     val maxFont: TextUnit,
@@ -30,7 +30,7 @@ class LineLook(
     val maxLines: Int,
     val height: Dp?,
     val style: TextStyle,
-    val centred: Boolean = maxLines > 1,
+    val centered: Boolean = maxLines > 1,
 )
 
 /**
@@ -38,7 +38,7 @@ class LineLook(
  * tab's games had it as `GameLine` and the tuner's `StatusLine` was a copy of it): [shown] is drawn ([LineText]) and
  * [spoken], the same words as one plain string, is what a screen reader hears, each new line by itself and without its emoji
  * ([AnnouncedLine]), as it comes when [sayOnArrival], and the same words again each time [sayAgainFor] changes. The line
- * bounces in while it [bounces] ("That's it!", "Perfect!") and is in the error colour for an [error] (the microphone
+ * bounces in while it [bounces] ("That's it!", "Perfect!") and is in the error color for an [error] (the microphone
  * failed), else in [color]. It keeps its height always, so nothing jumps, shrinks to its floor before it cuts a word, and
  * where it may take more than one line it breaks between words and sits in the middle of its box ([look]).
  *
@@ -76,7 +76,7 @@ fun TabLine(
 
 /**
  * The words of a tab's one line as they are drawn, for a caller that keeps its own [AnnouncedLine] round them (the flute's
- * advice line, which is one line through a turn of the phone; the refused file's): centred across the line's width, in the box
+ * advice line, which is one line through a turn of the phone; the refused file's): centered across the line's width, in the box
  * [look] gives them, shrinking to their floor before a word is cut. [hidden] is [AnnouncedLine]'s, the last modifier on the
  * text; [tap] is the line's own pointer input, inside its box; [scale] draws it larger for a moment ([rememberBounce]).
  */
@@ -101,7 +101,7 @@ fun LineText(
             .then(if (look.height != null) Modifier.height(look.height) else Modifier)
             .then(tap)
             // Two lines sit in the middle of their box, as one line would at the top of it.
-            .then(if (look.centred) Modifier.wrapContentHeight(Alignment.CenterVertically) else Modifier)
+            .then(if (look.centered) Modifier.wrapContentHeight(Alignment.CenterVertically) else Modifier)
             .then(if (scale != null) Modifier.bounce(scale) else Modifier)
             .then(hidden),
     )

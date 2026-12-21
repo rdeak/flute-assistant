@@ -66,7 +66,7 @@ private const val STEM_WIDTH = 1.3f
  * flute's places at [scale], its notes after the flute's clip, its bar lines on the flute's; no key signature, so a black
  * note carries its own sign. In the staff's ink, a book's way: a hollow head for a half or longer, a flag under a quarter, a
  * stem down from the middle line up, no beams; the [lit] step, while the piano is [awake], on the lit rectangle ([PianoLit],
- * as the flute's playing note, since 2026-12-15) with its heads in their letters' colours. Asleep ([awake] false) it all
+ * as the flute's playing note, since 2026-12-15) with its heads in their letters' colors. Asleep ([awake] false) it all
  * fades and nothing is lit. A screen reader hears nothing of it. Laid along the flute's [row] as the page lays it out, the
  * page's own, [score]'s at [scale]. [tag] is what the tests find it by: the folded strip's glimpse has its own (since
  * 2026-12-17), so only the open piano's lines are found as them.
@@ -265,7 +265,7 @@ internal fun DrawScope.drawPianoLines(
 /**
  * [drawing]'s bar lines, rests, chords and ties right of [clip], the row's x = 0 at [zero] px and a dp at rest [perDp] px: only
  * what may be in view, found by a binary search, not every chord and rest of the tune each frame. The [lit] step's heads in
- * their letters' colours ([litColors]): on the lit rectangle, which the caller draws under the lines (Play's card since
+ * their letters' colors ([litColors]): on the lit rectangle, which the caller draws under the lines (Play's card since
  * 2026-12-15, the writing stage's too), with no ring round them.
  */
 internal fun DrawScope.drawPianoNotes(
@@ -427,8 +427,8 @@ internal class ChordShape(chord: PianoChord) {
 
 /**
  * How far [this] rest reaches either side of the x it is drawn at, [g] between lines, in dp as drawn: its glyph's own width
- * ([MusicSymbols], the font's advance, which [drawRest] centres it by) at [REST_SHARE] of the em, and a dotted one's dot
- * 0.9 [g] right of its centre. A whole and a half rest are the block's width, a quarter, an eighth and a sixteenth each their own.
+ * ([MusicSymbols], the font's advance, which [drawRest] centers it by) at [REST_SHARE] of the em, and a dotted one's dot
+ * 0.9 [g] right of its center. A whole and a half rest are the block's width, a quarter, an eighth and a sixteenth each their own.
  */
 private fun PianoRest.reach(g: Float): ClosedFloatingPointRange<Float> {
     val half = MusicSymbols.restWidthOf(value) * g * REST_SHARE / 2
@@ -460,9 +460,9 @@ private fun ChordShape.reach(g: Float): ClosedFloatingPointRange<Float> {
 private const val TREBLE_PLACES = 2
 
 /**
- * [shape]'s chord with its heads centred on [x], on the staff whose top line is [top], [g] between lines: ledger lines,
+ * [shape]'s chord with its heads centered on [x], on the staff whose top line is [top], [g] between lines: ledger lines,
  * the heads (a second's upper head beside the stem on its right, a lower one on its left with the stem down), a black
- * note's sign, the stem and a flag. With [lit], the heads and signs in the letters' colours, but for a head tied in.
+ * note's sign, the stem and a flag. With [lit], the heads and signs in the letters' colors, but for a head tied in.
  */
 private fun DrawScope.drawChord(paint: Paint, shape: ChordShape, x: Float, top: Float, g: Float, ink: Color, lit: List<Color>?) {
     val em = 4 * g
@@ -477,7 +477,7 @@ private fun DrawScope.drawChord(paint: Paint, shape: ChordShape, x: Float, top: 
     // Under the staff the lowest head's ledger lines, over it the highest's: a chord wholly on one side draws that side's once.
     if (low < 0) drawLedgerLinesBetween(ink, low + TREBLE_PLACES, left, right, LINE_WIDTH.dp.toPx()) { y(it - TREBLE_PLACES) }
     if (high > 8) drawLedgerLinesBetween(ink, high + TREBLE_PLACES, left, right, LINE_WIDTH.dp.toPx()) { y(it - TREBLE_PLACES) }
-    val one = lit?.let { colours -> notes.singleOrNull()?.takeIf { shape.struck[0] }?.let { colours[it.pitch.letter.ordinal] } } ?: ink
+    val one = lit?.let { colors -> notes.singleOrNull()?.takeIf { shape.struck[0] }?.let { colors[it.pitch.letter.ordinal] } } ?: ink
     if (shape.stem) {
         val stem = STEM_WIDTH.dp.toPx()
         val stemX = if (down) x - head / 2 + stem / 2 else x + head / 2 - stem / 2
@@ -491,16 +491,16 @@ private fun DrawScope.drawChord(paint: Paint, shape: ChordShape, x: Float, top: 
     }
     for ((i, note) in notes.withIndex()) {
         val struck = shape.struck[i]
-        val colour = lit?.takeIf { struck }?.get(note.pitch.letter.ordinal) ?: ink
+        val color = lit?.takeIf { struck }?.get(note.pitch.letter.ordinal) ?: ink
         val cx = x + shape.side[i] * head
         val cy = y(shape.places[i])
-        drawMusicSymbol(paint, shape.symbols[i], cx, cy, em * HEAD_SHARE, colour, Paint.Align.CENTER)
+        drawMusicSymbol(paint, shape.symbols[i], cx, cy, em * HEAD_SHARE, color, Paint.Align.CENTER)
         // No key signature on the piano's lines (the spec's "nothing to remember"): a black note carries its own sign.
         val alter = note.pitch.alter
         if (alter != 0 && struck) {
             val sign = if (alter > 0) Accidental.SHARP else Accidental.FLAT
             val signX = x + shape.leftmost * head - head / 2 - 0.2f * g - MusicSymbols.widthOf(sign) * g * SIGN_SHARE / 2
-            drawMusicSymbol(paint, MusicSymbols.of(sign), signX, cy, em * SIGN_SHARE, colour, Paint.Align.CENTER)
+            drawMusicSymbol(paint, MusicSymbols.of(sign), signX, cy, em * SIGN_SHARE, color, Paint.Align.CENTER)
         }
     }
 }

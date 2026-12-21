@@ -18,7 +18,7 @@ import hr.bertlab.fluteassistant.domain.score.Pitch as WrittenPitch
 
 /**
  * A "Your turn" session of the run that waited for each note (recorded until 2026-11-27) read back from its folder, as
- * far as [TickTargetTest] needs it: the [tune] it checked, the [audio] the engine analysed, the room [floor] it started
+ * far as [TickTargetTest] needs it: the [tune] it checked, the [audio] the engine analyzed, the room [floor] it started
  * with and where the tune started in its bar ([startAt], a pickup's place). That run, its frame table and the replay of
  * it went in Task 12 of 2026-11-27; the folders stay in `sessions/` as sound. A beat run's folder is [BeatSession]'s.
  */

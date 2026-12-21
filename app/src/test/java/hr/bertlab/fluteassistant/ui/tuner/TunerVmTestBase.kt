@@ -14,6 +14,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Before
 
@@ -30,20 +31,39 @@ abstract class TunerVmTestBase {
     protected val tonePlayer = FakeReferenceTonePlayer()
     protected val logger = FakeLogger()
 
+    protected var micJob: kotlinx.coroutines.Job? = null
+
     @Before
     fun setUp() = Dispatchers.setMain(dispatcher)
 
     @After
-    fun tearDown() = Dispatchers.resetMain()
+    fun tearDown() {
+        micJob?.cancel()
+        Dispatchers.resetMain()
+    }
 
     protected fun pitched(freq: Double, probability: Double = 0.97) = PitchFrame(freq, probability, level = 0.4f)
 
     /** A held note: enough agreeing frames for the tuner to trust it. */
     protected fun steady(freq: Double) = repeat(ListenRules.LOCK_FRAMES) { engine.frames.tryEmit(pitched(freq)) }
 
+    protected fun simulateUiVisible(vm: TunerViewModel) {
+        if (micJob?.isActive == true) {
+            micJob?.cancel()
+            dispatcher.scheduler.runCurrent()
+        }
+        micJob = kotlinx.coroutines.CoroutineScope(dispatcher).launch { vm.activeMicFlow.collect {} }
+    }
+
+    protected fun simulateUiHidden() {
+        micJob?.cancel()
+        micJob = null
+        dispatcher.scheduler.runCurrent()
+    }
+
     /** A model that may listen, listening. */
     protected fun listeningViewModel(): TunerViewModel = TunerViewModel(engine, settings, tonePlayer, logger).apply {
         onPermissionResult(true)
-        startListening()
+        simulateUiVisible(this)
     }
 }

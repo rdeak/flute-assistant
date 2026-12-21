@@ -16,7 +16,7 @@ What must not be broken:
   signature is `<key><fifths>`, a pickup the first measure, numbered 0 and `implicit="yes"`; a score with neither is
   written byte for byte as before.
 - Every file the writer makes is valid against the MusicXML 4.0 schema: `MusicXmlTest` checks it with the schema
-  files in `app/src/test/resources/musicxml/schema/` (test resources only, never in the app; their licence: the
+  files in `app/src/test/resources/musicxml/schema/` (test resources only, never in the app; their license: the
   `README.md` there).
 - Every score the writer makes reads back as it was (`MusicXmlTest`, random scores, keys and pickups). The books'
   reader is lenient: it skips what the app has no use for (a chord's lower notes, grace notes, values it has no

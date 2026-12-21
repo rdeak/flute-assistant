@@ -507,19 +507,19 @@ class PianoWritingGeometryTest {
     }
 
     /**
-     * The block is centred in its whole box, upright (the writing screen's 257, since 2026-12-10) and on its side (the writing
+     * The block is centered in its whole box, upright (the writing screen's 257, since 2026-12-10) and on its side (the writing
      * card's inside, since stage 5 of the redesign): the instrument tabs stand over the box in both (the 🪈 | 🎹 toggle stood in
-     * it on its side until then, and the block was centred under its shadow). The least box that holds the block with its
+     * it on its side until then, and the block was centered under its shadow). The least box that holds the block with its
      * row's air above and under it (the caret's and the lit rectangle's foot under the piano's pills; the yellow column's
      * reach until 2026-12-15) is [PianoWritingGeometry.LEAST_BOX], 218: the writing card on its side is never less.
      */
     @Test
-    fun `the block is centred in its box and its row inside it, upright and on its side`() {
+    fun `the block is centered in its box and its row inside it, upright and on its side`() {
         assertEquals(PianoWritingGeometry.BLOCK + 2 * PianoWritingGeometry.COLUMN_AIR, PianoWritingGeometry.LEAST_BOX, 0f)
         val boxes = listOf(StaffGeometry.TOTAL_HEIGHT) + (218..420).map { it.toFloat() }
         for (box in boxes) {
             val top = PianoWritingGeometry.blockTop(box)
-            assertEquals("box $box: centred", top, box - top - PianoWritingGeometry.BLOCK, 0.01f)
+            assertEquals("box $box: centered", top, box - top - PianoWritingGeometry.BLOCK, 0.01f)
             assertTrue("box $box: the row's top inside it", top - PianoWritingGeometry.COLUMN_AIR >= -0.01f)
             assertTrue("box $box: the row's bottom inside it", top + PianoWritingGeometry.BLOCK + PianoWritingGeometry.COLUMN_AIR <= box + 0.01f)
         }

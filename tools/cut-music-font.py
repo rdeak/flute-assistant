@@ -11,8 +11,8 @@ and, for the sixteenth's flag and rest, 2026-11-25-flute-sixteenths-design.md) a
 clef and an eighth's flag on a stem down (2026-12-08-flute-piano-design.md), eighteen, and, since 2026-12-09, the marks
 under and over a head (staccato, accent, tenuto below, the fermata above) and the loudness marks pp to ff
 (2026-12-09-flute-marks-and-dynamics-design.md), twenty-eight, so this keeps those and nothing else. A cut is a Modified Version under the OFL, and a Modified Version may
-not use a Reserved Font Name: the cut is renamed "Flute Assistant Music". Steinberg's copyright and the licence stay
-in the font's name table (name ID 0), and docs/licenses/Bravura-OFL.txt carries the licence beside the app.
+not use a Reserved Font Name: the cut is renamed "Flute Assistant Music". Steinberg's copyright and the license stay
+in the font's name table (name ID 0), and docs/licenses/Bravura-OFL.txt carries the license beside the app.
 
 Needs fontTools (pip install fonttools), in a throwaway virtual environment:
 
@@ -47,7 +47,7 @@ def cut(source: str, target: str) -> str:
         sys.exit(f"{source} is Bravura {version}; the app's sizes are {VERSION}'s: measure the new one first")
 
     options = subset.Options()
-    options.name_IDs = ["*"]  # keep the copyright, the licence and its URL
+    options.name_IDs = ["*"]  # keep the copyright, the license and its URL
     options.name_languages = ["*"]
     options.layout_features = []
     options.notdef_outline = True

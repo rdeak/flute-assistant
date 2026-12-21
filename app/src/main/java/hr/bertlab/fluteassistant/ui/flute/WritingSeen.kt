@@ -11,7 +11,7 @@ package hr.bertlab.fluteassistant.ui.flute
  *
  * A write is the content changed, or a key let go (while it was held only its head was followed, so the caret may stand past
  * the edge, and the release need not change the content); it waits to be looked at until [looked], so one a newer change
- * cancelled is looked at again. A chosen step holds the row: a key held on it changes the content under it, and the choice
+ * canceled is looked at again. A chosen step holds the row: a key held on it changes the content under it, and the choice
  * let go moves nothing. A tap is the caret or the choice changed while the content stayed and no key was held, before or now.
  */
 internal class WritingSeen<T> {

@@ -148,7 +148,7 @@ class HoldReplayTest {
     }
 
     private companion object {
-        /** Balloons of two beats: these rounds are about the recording, and two beats are quicker to synthesise. */
+        /** Balloons of two beats: these rounds are about the recording, and two beats are quicker to synthesize. */
         val TWO = HoldRules(beats = 2)
     }
 }

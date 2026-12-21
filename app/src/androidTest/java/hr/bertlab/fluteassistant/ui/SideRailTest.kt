@@ -233,7 +233,7 @@ class SideRailTest {
      */
     private fun emojiBox(word: String): DpRect = drawnBox(compose.onNodeWithText(word, useUnmergedTree = true).onSiblings()[0].onChildren()[0])
 
-    /** The box of a tab's pill as it is drawn, the chosen colour behind the open tab's emoji (2026-11-25; yellow until 2026-12-01). */
+    /** The box of a tab's pill as it is drawn, the chosen color behind the open tab's emoji (2026-11-25; yellow until 2026-12-01). */
     private fun pillBox(word: String): DpRect = drawnBox(compose.onNodeWithText(word, useUnmergedTree = true).onSiblings()[0])
 
     private fun drawnBox(interaction: SemanticsNodeInteraction): DpRect {
@@ -586,7 +586,7 @@ class SideRailTest {
     /**
      * The dialog has a window of its own, which neither the forced size nor the forced font scale
      * reaches, so this turns the real window and sets the phone's own text size: on an upright
-     * emulator the credits would fit and prove nothing, and since the licence and privacy lines
+     * emulator the credits would fit and prove nothing, and since the license and privacy lines
      * left them (2026-11-11) they fit a short window at normal text too. The largest text on a
      * phone on its side is the case the scroll is there for. Only a device has that setting.
      */

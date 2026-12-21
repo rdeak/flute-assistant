@@ -693,7 +693,7 @@ class FluteFirstScreenTest {
     }
 
     @Test
-    fun by_night_the_strips_plus_is_the_texts_colour() {
+    fun by_night_the_strips_plus_is_the_texts_color() {
         needsDevice()
         // Stage 5 (2026-12-11), the user: ""+" is still black on dark theme". The night theme inside LocaleProvider, which
         // brings its own (the pixel test traps).
@@ -725,7 +725,7 @@ class FluteFirstScreenTest {
                 if (abs(c.red - text.red) < 0.1f && abs(c.green - text.green) < 0.1f && abs(c.blue - text.blue) < 0.1f) lit++
             }
         }
-        assertTrue("the ＋'s pixels in the text's colour: $lit", lit >= 20)
+        assertTrue("the ＋'s pixels in the text's color: $lit", lit >= 20)
     }
 
     @Test

@@ -230,7 +230,7 @@ private const val DISC_WIDTH_SHARE = 0.38f
 /** The mockup's 96 for the 190 dp disc. */
 private const val DISC_EMOJI_SHARE = 96f / 190f
 
-/** The card's quieter actions: an outlined pill, not a big coloured one, its word on one line at the size that fits. */
+/** The card's quieter actions: an outlined pill, not a big colored one, its word on one line at the size that fits. */
 @Composable
 private fun QuietPill(text: String, emoji: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = FluteTheme.colors

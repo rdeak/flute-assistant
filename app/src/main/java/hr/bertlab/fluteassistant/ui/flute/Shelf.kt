@@ -66,7 +66,7 @@ private const val SLOT_NUMBER_FONT = 1.1f
 
 /**
  * The mark of slot [slot]: its number ([slotNumber], 1 to 6) in the app's font, bold, in [color] (the text's, or [InkOnFill] on
- * a bright fill: at night the chosen colour is as light as the text), at [SLOT_NUMBER_FONT] times [size], the room a sweet of
+ * a bright fill: at night the chosen color is as light as the text), at [SLOT_NUMBER_FONT] times [size], the room a sweet of
  * that size took, in dp, so large text grows nothing. Silent: its caller says [slotName].
  *
  * Since 2026-12-12 the slots are numbered, a bare figure with no #, where a sweet stood from 2026-11-04 (`SONGBOOK.md`,
@@ -234,10 +234,10 @@ internal fun coverNotesThatFit(labelWidth: Dp): Int =
  * One slot's book in the slot drawer ([SlotDrawer], since 2026-12-10; a book of the shelf before), drawn as a little book (`sweets-shelf-v2.html`): a cover with a dark
  * spine down its start edge and the page edges showing past its other edge, its [slot]'s number large in
  * the middle ([SlotNumber] at [coverMarkSize]: about a third of the cover's height; a sweet until 2026-12-12) and under it a label with the tune's first notes ([Book.coverNotes]) in their
- * letters' colours, or for a book with only a piano ([Book.pianoOnly], since 2026-12-10) the piano's picture. An empty book has its number whole, as every book, and a blank label with a dashed, pale
+ * letters' colors, or for a book with only a piano ([Book.pianoOnly], since 2026-12-10) the piano's picture. An empty book has its number whole, as every book, and a blank label with a dashed, pale
  * outline, the app's sign for an empty place (since 2026-11-10; its sweet was faded before, and faded is
  * what a button that cannot be pressed looks like, where an empty book is the one to tap for a new tune);
- * the [open] one's cover is the chosen colour (`FluteColors.chosen`, yellow until 2026-12-01), its number in [InkOnFill]. The book is one radio button whose description says it all ("Book 2, 3 notes"), so the number and the bubbles stay silent.
+ * the [open] one's cover is the chosen color (`FluteColors.chosen`, yellow until 2026-12-01), its number in [InkOnFill]. The book is one radio button whose description says it all ("Book 2, 3 notes"), so the number and the bubbles stay silent.
  */
 @Composable
 internal fun BookCover(
@@ -265,7 +265,7 @@ internal fun BookCover(
         BoxWithConstraints(
             Modifier
                 .fillMaxSize()
-                // Centred between the spine and the cover's outline at its other edge.
+                // Centered between the spine and the cover's outline at its other edge.
                 .padding(horizontal = LabelMargin)
                 .clearAndSetSemantics { },
         ) {
@@ -283,16 +283,16 @@ internal fun BookCover(
     }
 }
 
-/** A cover note's mark, for a test: its bubble, its pill or its colour alone ([coverMarks]). */
+/** A cover note's mark, for a test: its bubble, its pill or its color alone ([coverMarks]). */
 internal const val COVER_MARK_TAG = "cover_mark"
 
-/** How a cover's note stands on its label: [width] dp across (a bubble's size, or a pill's), [named] or its colour alone. */
+/** How a cover's note stands on its label: [width] dp across (a bubble's size, or a pill's), [named] or its color alone. */
 internal data class CoverMark(val width: Float, val named: Boolean)
 
 /**
  * The marks a label [room] dp across shows of its first notes, which need [needs] dp each (a [bubble]'s size where the name stands
  * inside the circle, more for a pill: `rememberNoteMarkWidths`): the first that fit, in order, [gap] apart; where not even the first
- * fits, that note's bubble with its colour alone (since 2026-12-17, four more languages, the user's yes: a 22 dp bubble holds no
+ * fits, that note's bubble with its color alone (since 2026-12-17, four more languages, the user's yes: a 22 dp bubble holds no
  * "Sol³", and the 18 dp label of a 640 dp phone on its side no pill).
  */
 internal fun coverMarks(needs: List<Float>, bubble: Float, room: Float, gap: Float): List<CoverMark> {

@@ -59,7 +59,7 @@ internal object MarkGeometry {
     const val HAIRPIN_END_AIR = 3f
     const val HAIRPIN_LEAD = 6f
 
-    /** A hairpin's stroke, and the least length it is drawn at: one with less room between its marks is drawn this long, centred. */
+    /** A hairpin's stroke, and the least length it is drawn at: one with less room between its marks is drawn this long, centered. */
     const val HAIRPIN_WIDTH = 1.6f
     const val HAIRPIN_LEAST = 8f
 

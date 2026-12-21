@@ -21,7 +21,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * Listen to me on the beat through the real detector (the emulator has no microphone): a synthesised flute laid on the
+ * Listen to me on the beat through the real detector (the emulator has no microphone): a synthesized flute laid on the
  * beat, with `ClickSynth`'s click mixed in where the child hears it at four times the flute's level, framed as the
  * engine frames the microphone with the clicks found as it finds them ([ListenPath.framesWithClicks]), and heard by the
  * [BeatRun] the app runs. The same playing without the tick is the measure of what the tick may cost.

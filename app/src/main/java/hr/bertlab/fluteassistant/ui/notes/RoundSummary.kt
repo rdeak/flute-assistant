@@ -49,7 +49,7 @@ import hr.bertlab.fluteassistant.ui.theme.ActionGo
 /**
  * What the round came to, in place of the staff, without a single number on screen and as one message
  * (since 2026-11-10, the user's pick "4C" of three drawn options): a hopping trophy (higher, with a
- * sparkle on each side, after a perfect round), the keys of the notes asked, large, their colour rising
+ * sparkle on each side, after a perfect round), the keys of the notes asked, large, their color rising
  * from where the round began to where it took them, and one big button to go again. The score is the row
  * of stars under the card, where the child watched it fill; the trophy says it to a screen reader.
  * Until then the card also held its own row of ten stars and three tiles (the best streak in flames, the
@@ -239,10 +239,10 @@ internal fun summaryKeySize(width: Dp, perRow: Int): DpSize {
 }
 
 /**
- * The notes asked this round as the picker draws them, in staff order, large and centred, in rows of up
+ * The notes asked this round as the picker draws them, in staff order, large and centered, in rows of up
  * to five ([summaryKeyRows]) sized from the width they are given ([summaryKeySize]): it is what the
  * round earned, how far each note is learned and which ones grew (those hop with a sparkle), and each
- * key's colour rises from where the round began ([NotesRound.startProgress]) to where it stands now.
+ * key's color rises from where the round began ([NotesRound.startProgress]) to where it stands now.
  * The keys are a picture, so the block is one accessible node that says "Your notes" and names the notes
  * that grew. Nothing is drawn when no note was asked. The rows do not clip, so a star or a sparkle can
  * hang over a key's corner; the block keeps [NoteKeyOverhang] of room above the first row for them, so they

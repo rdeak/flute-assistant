@@ -50,8 +50,10 @@ fun rememberMicrophonePermission(onAnswer: (granted: Boolean, canAskAgain: Boole
     var askedAt by rememberSaveable { mutableLongStateOf(0L) }
     fun explains() = activity?.let { ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.RECORD_AUDIO) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        // Double-check the permission to guard against testing edge-cases (e.g. Robolectric auto-returning true without granting).
+        val actualGranted = granted && ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         val canAskAgain = explains()?.let { phoneAsksAgain(explainBefore, it, SystemClock.elapsedRealtime() - askedAt) } ?: true
-        onAnswer(granted, canAskAgain)
+        onAnswer(actualGranted, canAskAgain)
     }
     return remember(launcher, context) {
         MicrophonePermission(

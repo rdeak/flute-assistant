@@ -25,7 +25,7 @@ public class IconGen {
     static final Color INK = new Color(0x2E2A44);
     /** The Android robot's green, from the brand guidelines. */
     static final Color GREEN = new Color(0x3DDC84);
-    /** The flute's seven dots, the app's note colours C to B: Rainbow since 2026-12-01 (NoteLetterColors). */
+    /** The flute's seven dots, the app's note colors C to B: Rainbow since 2026-12-01 (NoteLetterColors). */
     static final Color[] NOTES = {
         new Color(0xFF4C4C), new Color(0xE06E00), new Color(0xB08800), new Color(0x00A52C),
         new Color(0x009E9B), new Color(0xAB6EFF), new Color(0xFF39A8),
@@ -67,7 +67,7 @@ public class IconGen {
         body.moveTo(94, 248); body.lineTo(286, 248); body.lineTo(286, 370);
         body.quadTo(286, 426, 230, 426); body.lineTo(150, 426); body.quadTo(94, 426, 94, 370); body.closePath();
         fillAndOutline(g, body, GREEN);
-        // Antennas, 28 degrees off vertical, from 98 to 150 px out of the dome's centre (190,236).
+        // Antennas, 28 degrees off vertical, from 98 to 150 px out of the dome's center (190,236).
         antenna(g, 144, 149.5, 119.6, 103.6); antenna(g, 236, 149.5, 260.4, 103.6);
         // Head: a dome of radius 104 about (190,236).
         fillAndOutline(g, new Arc2D.Double(86, 132, 208, 208, 0, 180, Arc2D.CHORD), GREEN);

@@ -33,7 +33,7 @@ import kotlin.math.max
  * ([YinPitchDetector.forFlute]) on a sliding window.
  *
  * - Prefers the UNPROCESSED source (no AGC / noise suppression) when the device supports it,
- *   because automatic gain and suppression distort the signal a tuner wants to analyse; on a
+ *   because automatic gain and suppression distort the signal a tuner wants to analyze; on a
  *   phone without it, [FALLBACK_SOURCE].
  * - Analysis window: 4096 samples, advanced by 2048 per frame (~43 ms at 48 kHz).
  * - Runs on [Dispatchers.IO] (the reads block), which buffers the frames (64 deep) rather than
@@ -86,7 +86,7 @@ class AudioRecordTunerEngine @Inject constructor(
             var framesRead = 0L
             while (currentCoroutineContext().isActive) {
                 val read = record.read(chunk, 0, HOP_SIZE, AudioRecord.READ_BLOCKING)
-                // The collector may have cancelled during the read: that hop is nobody's, least of
+                // The collector may have canceled during the read: that hop is nobody's, least of
                 // all the tap's, where it would open the next run's recording (if one started
                 // within 43 ms) with a hop of this one.
                 if (!currentCoroutineContext().isActive) break

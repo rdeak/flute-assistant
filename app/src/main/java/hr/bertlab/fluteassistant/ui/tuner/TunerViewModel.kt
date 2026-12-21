@@ -9,7 +9,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import hr.bertlab.fluteassistant.audio.TONE_VOLUME
 import hr.bertlab.fluteassistant.audio.tuner.ReferenceTonePlayer
 import hr.bertlab.fluteassistant.audio.tuner.TunerEngine
-import hr.bertlab.fluteassistant.audio.tuner.listenIn
 import hr.bertlab.fluteassistant.core.log.LogTags
 import hr.bertlab.fluteassistant.core.log.Logger
 import hr.bertlab.fluteassistant.domain.listen.FixHold
@@ -26,14 +25,26 @@ import hr.bertlab.fluteassistant.domain.settings.SettingsStore
 import hr.bertlab.fluteassistant.domain.tuner.FluteRange
 import hr.bertlab.fluteassistant.domain.tuner.NoteMath
 import hr.bertlab.fluteassistant.domain.tuner.TunerMode
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * The tuner's wiring: feeds the microphone's [PitchFrame]s to the rules and mirrors what they say into a stable
@@ -61,13 +72,44 @@ class TunerViewModel @Inject constructor(
     )
     val state: StateFlow<TunerUiState> = _state.asStateFlow()
 
-    private var listenJob: Job? = null
     private var playJob: Job? = null
     private val readings = ReadingTracker()
     private val hearingTracker = HearingTracker()
     private val fixHold = FixHold()
     private val summary = FrameSummary()
     private var loggedReadingMidi: Int? = null
+
+    @OptIn(ExperimentalCoroutinesApi::class) // flatMapLatest
+    val activeMicFlow = _state.map { it.mic.granted }
+        .distinctUntilChanged()
+        .flatMapLatest { granted ->
+            if (granted) {
+                engine.pitchFrames()
+                    .onStart { _state.update { it.copy(isListening = true, micFailed = false) } }
+                    .onEach { onFrame(it) }
+                    .catch { e ->
+                        if (e !is Exception) throw e
+                        logger.w(LogTags.TUNER, "tuner.error", "message" to e.message, error = e)
+                        clearHearing()
+                        readings.reset()
+                        _state.update { it.copy(isListening = false, reading = null, micFailed = true) }
+                    }
+                    .onCompletion { cause ->
+                        if (cause != null) stopTone()
+                        clearHearing()
+                        readings.reset()
+                        _state.update { it.copy(isListening = false, reading = null) }
+                        if (summary.frames > 0) logSummary()
+                        logReadingIfChanged()
+                    }
+            } else {
+                emptyFlow()
+            }
+        }
+        .shareIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed()
+        )
 
     fun onPermissionRequested() {
         _state.update { it.copy(permissionRequested = true) }
@@ -88,34 +130,6 @@ class TunerViewModel @Inject constructor(
     private fun onMic(mic: MicAccess) {
         if (mic.granted != _state.value.mic.granted) logger.i(LogTags.TUNER, "tuner.permission", "granted" to mic.granted)
         _state.update { it.copy(mic = mic) }
-        if (!mic.granted) stopListening()
-    }
-
-    /** Opens the microphone. Safe to call repeatedly; no-op without permission. */
-    fun startListening() {
-        if (!_state.value.mic.granted || listenJob?.isActive == true) return
-        _state.update { it.copy(isListening = true, micFailed = false) }
-        listenJob = engine.listenIn(
-            viewModelScope,
-            onFrame = ::onFrame,
-            onEnd = { _state.update { it.copy(isListening = false) } },
-        ) { e ->
-            logger.w(LogTags.TUNER, "tuner.error", "message" to e.message, error = e)
-            clearHearing()
-            readings.reset()
-            _state.update { it.copy(isListening = false, reading = null, micFailed = true) }
-        }
-    }
-
-    fun stopListening() {
-        stopTone()
-        listenJob?.cancel()
-        listenJob = null
-        readings.reset()
-        clearHearing()
-        _state.update { it.copy(isListening = false, reading = null) }
-        if (summary.frames > 0) logSummary() // the last partial second, before the child left
-        logReadingIfChanged()
     }
 
     /** Chooses the note the gauge measures against; clamped to the flute's range and remembered. */
@@ -147,9 +161,9 @@ class TunerViewModel @Inject constructor(
         clearHearing()
         _state.update { it.copy(isPlayingReference = true, reading = null) }
         playJob = viewModelScope.launch {
-            delay(REFERENCE_TONE_MS.toLong())
+            delay(REFERENCE_TONE_MS.milliseconds)
             tonePlayer.stop() // a hush: a tenth of a second's fade, in place of the room
-            delay(REFERENCE_QUIET_MS.toLong())
+            delay(REFERENCE_QUIET_MS.milliseconds)
             readings.reset()
             clearHearing()
             _state.update { it.copy(isPlayingReference = false) }
@@ -282,7 +296,6 @@ class TunerViewModel @Inject constructor(
 
     override fun onCleared() {
         stopTone()
-        listenJob?.cancel()
     }
 
     companion object {
@@ -295,7 +308,7 @@ class TunerViewModel @Inject constructor(
          * listened, would have shown the note for up to 0.46 s after the hush (measured on every note, 2026-12-01);
          * twice that, for a phone whose sound is slower out. Until then (earlier that day) the note rang its room and
          * the tuner waited 1.5 s for it: on that phone the room was read for 2 s and more, e1's as e2 ("when I played
-         * e1 tuner complaines it e2"), though every note itself is read there as itself. `TonesAgainstTunerTest` holds
+         * e1 tuner complains it e2"), though every note itself is read there as itself. `TonesAgainstTunerTest` holds
          * both on a phone.
          */
         const val REFERENCE_QUIET_MS = 900

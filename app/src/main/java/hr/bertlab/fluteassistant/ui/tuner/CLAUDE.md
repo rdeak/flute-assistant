@@ -6,12 +6,12 @@ Loaded when working in this folder; moved here from the root CLAUDE.md on 2026-1
 (UNPROCESSED source when available and MIC when not, `DESIGN.md`, "The microphone's source"; 4096-sample window advanced by 2048, on Dispatchers.IO,
 whose channel buffers the frames rather than conflating them: since the night of 2026-11-04 the
 flute's "Your turn" counts frames, a gap being two in a row, and a busy main thread must delay a
-frame, never lose one; the tuner processes every frame too, cheaply) and cancelling releases it; it
+frame, never lose one; the tuner processes every frame too, cheaply) and canceling releases it; it
 throws `SecurityException` without RECORD_AUDIO. Its `WINDOW_SIZE` (4096) and `HOP_SIZE` (2048)
 are public: the replay of a recorded session frames audio with them (`ui/flute/DESIGN.md`,
 "Sessions"). It hands every hop to an `AudioTap` on its IO thread (`opened`, `samples`,
 `closed`): the debug build's session recorder, which keeps the samples of a "Your turn" run;
-the release build binds `AudioTap.None`. A hop whose blocking read the collector cancelled
+the release build binds `AudioTap.None`. A hop whose blocking read the collector canceled
 during is dropped before the tap (`AudioRecordTunerEngineTest`, on the emulator): the recorder
 may already be on the next run, and that run must not begin with a hop of this one. A frame's `level` and `minLevel` come from
 `FrameLevels` (pure Kotlin, shared with the tests that frame synthetic sound the engine's way):
@@ -62,14 +62,14 @@ holds the last reading for about 0.9 s of silence or unsteadiness before clearin
 `NoteMath.frequencyToNote` turns the median into a `NoteReading`. Two modes (`TunerMode`,
 remembered through `SettingsStore.saveTunerMode`, default `IDENTIFY`): `IDENTIFY` names the
 nearest note (`TunerUiState.identifiedMidi`: the reading's note, but a drift just past the halfway
-point to a neighbour, still within `ListenRules.NEAR_CENTS` of the old note, moves it only after
+point to a neighbor, still within `ListenRules.NEAR_CENTS` of the old note, moves it only after
 `ListenRules.SWITCH_FRAMES`, about 0.5 s, so it never flickers; the first note after silence
 and a clear step to another note move it at once) and measures against it; `TARGET` lets the
 child pick the note to play with the
 ‹ › half-step buttons of `TargetNote` (`FluteRange`: c1 to c4, MIDI 60 to 96, default a1 / A4, remembered through
 `SettingsStore.saveTargetNote` and clamped on load) and measures against it with
 `TunerUiState.centsOffTarget` (`NoteMath.centsBetween`), so a wrong note is pinned at an end of
-the pitch window instead of being relabelled. `TunerUiState.homeMidi` (the chosen or identified
+the pitch window instead of being relabeled. `TunerUiState.homeMidi` (the chosen or identified
 note) is the pitch window's home ring, `heardMidi` its sound bubble (the home note, or the other
 note or octave played in target mode) and `gaugeCents` (cents from `homeMidi`) what
 `PitchWindow` and the status line show; `TunerUiState.status` judges it against
@@ -96,7 +96,7 @@ joint, rolling) stays on it about 5 s after the sound stops, so the guide can st
 (`domain/listen`) counts `FixHold.HOLD_FRAMES` silent frames, the view model feeds it every frame and keeps the answer
 in `TunerUiState.heldFix`, so a turn keeps it (it was a timer inside the line's composable until the review of
 2026-11-18, and a turn dropped it). Other words, a new sound, the note playing, opening the guide and leaving the tab
-drop it at once. Unsteady frames count towards
+drop it at once. Unsteady frames count toward
 `HOLD_FRAMES` like silent ones. `noteLabel` follows the locale's octave convention
 (`bool/note_octaves_helmholtz`: scientific C4 in English, music-school c1 in Croatian).
 `TunerViewModel.playTargetNote` sounds the chosen note for two seconds through
@@ -114,7 +114,7 @@ two seconds after it falls silent). In the tuner the note does not ring its room
 (`stop()`, a tenth of a second's fade) and ignores microphone frames for `REFERENCE_QUIET_MS` (900) more, so
 `isPlayingReference` holds for 2.9 s from the tap: the line says "🔊 Listen" and a tap on the window is refused for
 that long. Do not let the tuner's note ring: for some hours of 2026-12-01 it did, with a wait of 1.5 s, and on the
-user's phone the tuner then showed e2 after its own e1 ("when I played e1 tuner complaines it e2"). The room rings out
+user's phone the tuner then showed e2 after its own e1 ("when I played e1 tuner complains it e2"). The room rings out
 of the speaker for 2 s and more, the phone's microphone turns itself up as a sound fades, and the tuner reads the
 tail as a note, e♭1's and e1's partly an octave up (a phone's speaker carries little of their lowest tone). The notes
 themselves are right: `TonesAgainstTunerTest` plays every one on a phone while the tuner's engine listens (every
@@ -182,10 +182,10 @@ the constants (`MIN_PROBABILITY`, `LOCK_FRAMES`, `LOCK_CENTS`, `SMOOTHING_WINDOW
 `SWITCH_FRAMES`, `NEAR_CENTS`, all in `domain/listen/ListenRules`) are referenced, never copied. The microphone card
 (`ui/common/MicrophonePermissionCard`) and the advice line (`ui/common/AdviceLine`) moved out of
 `TunerScreen` for the same reason; the tuner shows them unchanged. Each view model hears the frames through `TunerEngine.listenIn`
-(`audio/tuner/TunerEngine.kt`, since 2026-12-03: the frames in order, the flow's own end, and a failure, a cancelled job being
+(`audio/tuner/TunerEngine.kt`, since 2026-12-03: the frames in order, the flow's own end, and a failure, a canceled job being
 neither). Only the open tab holds the
 microphone, so the tuner, the flute and, since 2026-11-28, the notes tab's Hold (only while its balloon is on screen)
-never listen at once. Hold shows the same card and the same `FingeringDiagram`, and `quietKeys`, the pressed keys' grey,
+never listen at once. Hold shows the same card and the same `FingeringDiagram`, and `quietKeys`, the pressed keys' gray,
 moved to `ui/common/FingeringDiagram.kt` for it.
 
 Log events (tag `FA.Tuner`): `mic.open` (source, rate, buffer), `mic.close`, `tuner.permission`,
@@ -217,18 +217,18 @@ Moved here from the root CLAUDE.md on 2026-11-05.
 The tuner has the two mode pills on top ("Which?" / "Tune"), one line of words, then a stage, the card, with the
 pitch window (since 2026-10-24, replacing a face meter): a dashed home ring holding the note to play on a dotted
 up-down guide, and the child's sound as a bubble floating above it when too high and below when too
-low, with an arrow pointing home; another note shows as that note filled in its colour (a black note in its
+low, with an arrow pointing home; another note shows as that note filled in its color (a black note in its
 letter's, named as the whole app names it since 2026-11-16, E♭ and B♭ rather than D♯ and A♯, `NoteSpelling`), in tune the
 bubble fills, sits in the ring and gets a tick and sparkles, and in "Which?" silence the ring is
-grey with "…". In "Tune" the window sits between ‹ › (spec: `docs/superpowers/specs/2026-10-22-tuner-target-note-design.md`);
+gray with "…". In "Tune" the window sits between ‹ › (spec: `docs/superpowers/specs/2026-10-22-tuner-target-note-design.md`);
 in "Which?" their room stays empty, so the window keeps its size and place. Under it, the fingering for the ring's
 note. Never a number.
 
-**The calmer Tune view** (since 2026-11-18, the user: "tunner tune view is packed, all elements are figthing for
-attention and overlapping, missing structure ... drop buttons hear how from view completly"; spec
+**The calmer Tune view** (since 2026-11-18, the user: "tuner tune view is packed, all elements are fighting for
+attention and overlapping, missing structure ... drop buttons hear how from view completely"; spec
 `docs/superpowers/specs/2026-11-18-tuner-calmer-tune-design.md`, option B of three boards rendered by the app,
 `.superpowers/brainstorm/86742-1794990954/`). Until then the view held six chunky buttons, two lines of words and two
-coloured pictures, and on the A55's 653 dp tab the window ended where the flute began. Now:
+colored pictures, and on the A55's 653 dp tab the window ended where the flute began. Now:
 - **No Hear and How? buttons.** In Tune mode a tap on the window plays the chosen note (`PitchWindow`'s `onTap`; a
   screen reader hears a button, "Hear"; only in silence, `TunerUiState.tapPlaysNote`: not while the note plays, not
   while the child plays, as a finger on the bubble would start the note and blank the reading, the user's call of the
@@ -238,7 +238,7 @@ coloured pictures, and on the A55's 653 dp tab the window ended where the flute 
   guide answer the tap. Do not bring the buttons back, nor a hint or badge that explains the taps (the 2026-11-17
   lesson: when a screen is too much, take things out); the guide's "Check each note" card says to tap the note.
 - **One line of words** (`StatusLine`), under the pills in both modes: the advice when there is one, else the status;
-  a failed microphone takes it in the error colour. A flat or sharp reading always carries advice, so "⬆️ A little
+  a failed microphone takes it in the error color. A flat or sharp reading always carries advice, so "⬆️ A little
   higher", "⬆️ That's E4" and the octave words stay off the screen: the window's bubble and arrow say up or down and name
   another note, and the line says what to do. It was the status line, on top since 2026-11-17 (the user: "move ...
   label to top so it does not overlap with flute"); do not put it back under the flute. The separate advice line under
@@ -252,9 +252,9 @@ coloured pictures, and on the A55's 653 dp tab the window ended where the flute 
   tall) and no wider than the arrows leave it (`TargetNote`); 382 dp tall on the A55's tab, 16 dp clear of the flute.
   The card's free height goes round the window and the flute, not between them.
 - **The flute lights up when it helps** (`TunerUiState.fingeringLit`, `TunerFingering`): its pressed keys are in the
-  note's colour before a sound (how to play it) and on another note or octave, and grey (`quietKeys`, halfway from an
+  note's color before a sound (how to play it) and on another note or octave, and gray (`quietKeys`, halfway from an
   open key to the muted words, readable at night) while the
-  right note sounds, so the eyes go to the window. The colour fades; nothing moves. In Which? it is grey while a note
+  right note sounds, so the eyes go to the window. The color fades; nothing moves. In Which? it is gray while a note
   sounds.
 The tab reads, from the top: the mode pills, the line, the card (`../CLAUDE.md`, "One order"). `TunerContent`
 takes the state and one `TunerActions`, as the flute and the notes tab take theirs. The pieces both layouts show are

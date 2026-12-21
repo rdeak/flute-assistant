@@ -62,7 +62,7 @@ class TunerViewModelTest : TunerVmTestBase() {
     @Test
     fun `does not listen without permission`() = runTest(dispatcher) {
         val vm = TunerViewModel(engine, settings, tonePlayer, logger)
-        vm.startListening()
+        simulateUiVisible(vm)
         advanceUntilIdle()
         assertFalse(vm.state.value.isListening)
         assertEquals(0, engine.subscriptions)
@@ -163,7 +163,7 @@ class TunerViewModelTest : TunerVmTestBase() {
         steady(440.0)
         advanceUntilIdle()
 
-        vm.stopListening()
+        simulateUiHidden()
         advanceUntilIdle()
         assertFalse(vm.state.value.isListening)
         assertNull(vm.state.value.reading)
@@ -185,11 +185,11 @@ class TunerViewModelTest : TunerVmTestBase() {
         val vm = listeningViewModel()
         advanceUntilIdle()
         engine.flowOverride = null
-        vm.startListening()
+        simulateUiVisible(vm)
         advanceUntilIdle()
         assertTrue(vm.state.value.isListening)
         assertFalse(vm.state.value.micFailed)
-        vm.stopListening()
+        simulateUiHidden()
     }
 
     @Test
@@ -406,7 +406,7 @@ class TunerViewModelTest : TunerVmTestBase() {
         steady(430.0)
         advanceUntilIdle()
         silent(ListenRules.HOLD_FRAMES)
-        vm.stopListening()
+        simulateUiHidden()
         assertEquals(TunerLine.PlayNote(69), vm.state.value.line)
     }
 
@@ -416,7 +416,7 @@ class TunerViewModelTest : TunerVmTestBase() {
         advanceUntilIdle()
         vm.setMode(TunerMode.TARGET)
         vm.playTargetNote()
-        vm.stopListening()
+        simulateUiHidden()
         assertFalse(vm.state.value.isPlayingReference)
         assertEquals(1, tonePlayer.stopCount)
     }
@@ -428,7 +428,7 @@ class TunerViewModelTest : TunerVmTestBase() {
         advanceUntilIdle()
         assertEquals(Hearing.QUIET_UNCLEAR, vm.state.value.hearing)
         assertEquals(TunerAdvice.COME_CLOSER, vm.state.value.advice)
-        vm.stopListening()
+        simulateUiHidden()
         assertEquals(Hearing.CLEAR, vm.state.value.hearing)
     }
 

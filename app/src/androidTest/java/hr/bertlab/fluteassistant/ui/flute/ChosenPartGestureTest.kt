@@ -101,7 +101,7 @@ class ChosenPartGestureTest {
 
     private fun tagged(tag: String): DpRect = bounds(compose.onNodeWithTag(tag, useUnmergedTree = true))
 
-    /** The flute's row's own scroll place: grows as the row scrolls on towards the tune's end. */
+    /** The flute's row's own scroll place: grows as the row scrolls on toward the tune's end. */
     private fun rowPlace(): Float = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange))
         .fetchSemanticsNodes()
         .single { node -> node.config.getOrNull(SemanticsProperties.ContentDescription)?.any { it.startsWith("Your tune") } == true }
@@ -172,7 +172,7 @@ class ChosenPartGestureTest {
         compose.mainClock.autoAdvance = false
         compose.onRoot().performTouchInput {
             down(handle.middle())
-            // Past the touch slop (16 dp on the JVM, 8 on most phones) towards the edge.
+            // Past the touch slop (16 dp on the JVM, 8 on most phones) toward the edge.
             moveBy(Offset(-px(24.dp), 0f), delayMillis = 16)
         }
         compose.mainClock.advanceTimeByFrame()

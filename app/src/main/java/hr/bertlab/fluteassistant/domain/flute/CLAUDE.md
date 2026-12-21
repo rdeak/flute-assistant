@@ -22,10 +22,10 @@ stored. What must not be broken:
   up to its last, joins it, one put right after its last stays out, a changed step (a sticker, a new length) stays in it, an
   erased one leaves it; the part is gone when all its steps go, or when it held a note and holds none now (a note erased between
   two rests, which the line joins into one rest).
-- **A step's slur is not part of what differs.** The writer changes a neighbour's slur as well as the step it edits:
+- **A step's slur is not part of what differs.** The writer changes a neighbor's slur as well as the step it edits:
   `ScoreWriter.erase` unslurs the note after the erased step, `withAdded` the next note when the new one has its pitch, and
   `Line.order` a note that follows a rest. `PartEdit` finds the edit by comparing the two lines' steps with `slurred` cleared
-  (the `held` and breath checks read the real steps), so that neighbour is no part of the edit and a part on it is not moved
+  (the `held` and breath checks read the real steps), so that neighbor is no part of the edit and a part on it is not moved
   or lost by it; a slur put on a step or taken off one changes nothing. A line with no `Sounding` left has no part.
 - **`near` says where the edit was, never the diff.** `PartEdit.after` takes the edit's place from the caller, which asks
   `PartEdit.near` (the chosen step; else the caret, null for the end, less one when the line got shorter: the flute's view

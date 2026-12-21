@@ -42,7 +42,7 @@ import hr.bertlab.fluteassistant.domain.notes.NotesRound
 import hr.bertlab.fluteassistant.ui.common.Emoji
 import hr.bertlab.fluteassistant.ui.common.RETRY_STAR_ALPHA
 import hr.bertlab.fluteassistant.ui.common.STAR_EMOJI
-import hr.bertlab.fluteassistant.ui.common.drawTextCentred
+import hr.bertlab.fluteassistant.ui.common.drawTextCentered
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.noteName
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
@@ -120,7 +120,7 @@ private val PlaceSize = 28.dp
 private const val STAR_FONT = 22
 
 /**
- * Hold's round (2026-11-28): one place per balloon, a small balloon in its note's colour for each flown, its letter in
+ * Hold's round (2026-11-28): one place per balloon, a small balloon in its note's color for each flown, its letter in
  * its middle (since 2026-12-01), as big as its note was long ([HoldGeometry.placeShare]) and pale when it flew at a
  * second try, the faint star's meaning; the yellow dot for the balloon up now and a dashed circle for the rest.
  * Described as the stars are. Upright one row under the card; with [column], in the right column of a phone on its
@@ -217,7 +217,7 @@ private fun BalloonPlace(index: Int, flights: List<Flight>, letters: List<MiniLe
 /**
  * A flown balloon in a place, on a 28-unit grid (the mockups'), scaled from its foot to its share, with its note's letter
  * in its middle (since 2026-12-01, the user's pick A; spec `2026-12-01-letters-on-balloons-and-beads-design.md`: to a
- * red-green colour-blind child C, D, E and F are like mustard balloons). The letter is ink, 12 units, so it grows and
+ * red-green color-blind child C, D, E and F are like mustard balloons). The letter is ink, 12 units, so it grows and
  * shrinks with the balloon and not with the text size, and fades with a balloon flown at a second try.
  */
 @Composable
@@ -249,7 +249,7 @@ private fun MiniBalloon(flight: Flight, letterSize: Float, modifier: Modifier) {
             // In px through sp, so the text size's scale cancels out: 12 units whatever the phone's text size, or fewer where the
             // letter is wider than the body ([rememberMiniLetters]).
             val text = measurer.measure(letter, TextStyle(fontSize = (letterSize * u).toSp(), fontWeight = FontWeight.Black, color = InkOnFill))
-            drawTextCentred(text, Offset(14 * u, 11 * u))
+            drawTextCentered(text, Offset(14 * u, 11 * u))
         }
     }
 }

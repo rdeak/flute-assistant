@@ -14,7 +14,7 @@ import kotlin.random.Random
 
 /**
  * The rules of Hold, the notes tab's third game (spec `docs/superpowers/specs/2026-11-27-notes-hold-balloon-design.md`):
- * one microphone frame in, the state after it out. A balloon in the note's colour waits for its note; it grows while
+ * one microphone frame in, the state after it out. A balloon in the note's color waits for its note; it grows while
  * the note sounds, at one steady speed whatever the loudness, and pops once it has sounded a full bar.
  *
  * Its time is the frames' own (`PitchFrame.hopMs` added up), so a recorded round replays as the phone ran it. Which note
@@ -218,7 +218,7 @@ class HoldGame(
         val stretch = stretch ?: return
         val sounding = tracker.sounding
         val goesOn = when (val onset = result.onset) {
-            // No onset: the same note going on, or drifted past the halfway point to a neighbour (no new note: nobody played one).
+            // No onset: the same note going on, or drifted past the halfway point to a neighbor (no new note: nobody played one).
             null -> sounding != null && sounding in state.midi - 1..state.midi + 1
             else -> isOwn(onset.midi, result.lockHz)
         }

@@ -95,7 +95,7 @@ internal val StepMark.spoken: Int
  * bubble, else the wrong note [heard] for it as a bubble; otherwise the star the step earned ([mark], faint after a
  * retry) or, since 2026-11-14, the sign in its place for the right note played off (too high, too low, let go too
  * early), since 2026-11-27 ⬅️ or ➡️ for one begun before or after its time, the bubble of the note
- * heard [instead] for one marked "another note", and the grey listening dots for one "not heard", else nothing. (The
+ * heard [instead] for one marked "another note", and the gray listening dots for one "not heard", else nothing. (The
  * dots under a step the animal waited on in silence went with the run that waited, 2026-11-27.) A note sounding off its
  * pitch ([pitch]) has its arrow just right of its bubble, over the next step's marks room, which is empty then; the
  * bubble does not move. Sized in dp like the staff's other text, so large text never pushes it out of the row.
@@ -156,10 +156,10 @@ private fun bubbleWidth(text: AnnotatedString, inset: Dp): Dp {
  * the note whose time it is (the child sees the phone listening, and what it makes of their
  * sound, before anything is judged), or the wrong note last heard for it, left while its line
  * stands so there is time to read it: a round bubble as tall as the marks row, filled in
- * the heard letter's colour with its name, the way the tuner shows another note under the home
+ * the heard letter's color with its name, the way the tuner shows another note under the home
  * ring. The child reads "written G, heard A" from the pill and the bubble. Chosen on 2026-11-04
  * over the ❌ (which said nothing about what came out) and over the names in green (which doubled
- * the pill above and broke the one-colour-per-letter code); live since the same night, after a
+ * the pill above and broke the one-color-per-letter code); live since the same night, after a
  * child whose repeat went unheard saw nothing happen at all.
  */
 @Composable
@@ -175,7 +175,7 @@ private fun HeardBubble(midi: Int, written: WrittenPitch?, arrow: Pitch? = null)
 
 /**
  * A round bubble in the marks' row under a step: [text] in [ink] on [fill] inside an [edge], the text [inset] from the edge;
- * [width] wider than the row is tall makes it a pill, centred where the circle stands.
+ * [width] wider than the row is tall makes it a pill, centered where the circle stands.
  */
 @Composable
 private fun MarkBubble(text: AnnotatedString, fill: Color, edge: Color, ink: Color, inset: Dp = 0.dp, width: Dp? = null) {
@@ -222,7 +222,7 @@ private fun PitchArrow(pitch: Pitch, bubble: Dp) {
 }
 
 /**
- * The phone listened and heard nothing, under a step marked [StepMark.NOTHING]: the [HeardBubble]'s shape in grey with
+ * The phone listened and heard nothing, under a step marked [StepMark.NOTHING]: the [HeardBubble]'s shape in gray with
  * "…", the tuner's home ring in silence. (Until 2026-11-27 it also stood under the step the old run's animal waited
  * over in silence; that went with that run.)
  */

@@ -83,7 +83,7 @@ data class Held(
  * ([placeCaret]). A key with nothing chosen adds its note or silence at the caret, which then stands right after it as
  * it grows ([Line.order] puts it in order: the rest key beside a silence makes that silence longer). It always adds a
  * step of its own: a note added inside a slur is joined into it on both sides, but on a side whose note has its pitch
- * the slur breaks, so it never merges into a neighbour. The one merge is a waiting ⌒ and the step before's pitch: a tie,
+ * the slur breaks, so it never merges into a neighbor. The one merge is a waiting ⌒ and the step before's pitch: a tie,
  * one longer note. The breath key adds a breath at the caret (never at 0, nor beside a breath), ⌒ joins from the step
  * before it, a sticker goes on the last step before it that is not a breath, and [erase] is a backspace: the step before
  * the caret goes and the caret moves back. "No adding a step in the middle" (2026-11-24) ended with it.
@@ -126,7 +126,7 @@ data class Held(
  * place of a chosen step is written under the pickup the tune had when it went down ([pickupAtPress]): the sixteenth it
  * begins as does not shorten the pickup for good, only the length the hold has made when the key is let go can.
  *
- * After every change the line is put in order ([Line.order]: slurred neighbours of one pitch are one note, silences side
+ * After every change the line is put in order ([Line.order]: slurred neighbors of one pitch are one note, silences side
  * by side one silence, a breath beside a breath is dropped, a note after a silence or a breath is not slurred), and the
  * score is written again only from the bar the change reaches back to ([Engraver.replace]). Pure Kotlin and clock-free:
  * the view model passes the time of every press and release, and does the sounding, the growing over time, the saving
@@ -331,7 +331,7 @@ class ScoreWriter(score: Score = Score()) : KeysWriter {
 
     /**
      * The key let go of ([again]) is down again at [now], within the window, and its hold goes on, signed or not. A
-     * touch screen can report one hold as several (its palm rejection cancelling a flat finger and starting it over, or
+     * touch screen can report one hold as several (its palm rejection canceling a flat finger and starting it over, or
      * a bounce): the gap counts as held. No key is held here ([rejoinable]), so none ends. A waiting join and sign stay
      * for the next note, but the rest key cancels the join, as it does on a new press.
      */
@@ -450,7 +450,7 @@ class ScoreWriter(score: Score = Score()) : KeysWriter {
     }
 
     /**
-     * A tap of the ⌒ key: while a join waits it is cancelled (false); with nothing to join from ([canJoin]: the step before
+     * A tap of the ⌒ key: while a join waits it is canceled (false); with nothing to join from ([canJoin]: the step before
      * the caret, or the one before the chosen step; never while a key is held on the chosen step) nothing changes (false);
      * else the next note pressed will be joined to that note (true), and the rejoin window ends. Choosing another step
      * drops it ([tapStep], [placeCaret]). With the sticker face open it only closes it (false).

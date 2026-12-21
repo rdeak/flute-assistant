@@ -16,7 +16,7 @@ import kotlin.math.abs
  *   wandering pitch expires it after [ListenRules.HOLD_FRAMES] like silence does, and only a steady note resets
  *   that count.
  * - The identified note (the ring of the tuner's "Which?" mode) is kept through a drift just past the halfway point
- *   to a neighbouring note until the drift has lasted [ListenRules.SWITCH_FRAMES].
+ *   to a neighboring note until the drift has lasted [ListenRules.SWITCH_FRAMES].
  *
  * The flute's [NoteOnsetTracker] has rules of its own on top of these (the room's floor, gaps, a loudness floor); the
  * tuner needs none of them, so the two share only the [SmoothingWindow]. Pure Kotlin.
@@ -43,7 +43,7 @@ class ReadingTracker {
 
         window.add(frequency)
         if (!window.isSteady()) {
-            // Counts towards the hold like silence: a wandering pitch must not keep the last reading up for as long as
+            // Counts toward the hold like silence: a wandering pitch must not keep the last reading up for as long as
             // it lasts. Until it is steady the previous reading stays rather than jumping to the stray sound.
             silentFrames++
             if (silentFrames >= ListenRules.HOLD_FRAMES) reading = null
@@ -66,7 +66,7 @@ class ReadingTracker {
     /**
      * The identified note once [heard] is shown. The first note after silence is taken at once, and so is a clearly
      * different note (further than [ListenRules.NEAR_CENTS] from the identified one, such as a clean step to the next
-     * note). A sound that has only drifted past the halfway point to a neighbour switches the ring after
+     * note). A sound that has only drifted past the halfway point to a neighbor switches the ring after
      * [ListenRules.SWITCH_FRAMES] shown frames there in a row; one frame back on the identified note starts the count
      * again.
      */

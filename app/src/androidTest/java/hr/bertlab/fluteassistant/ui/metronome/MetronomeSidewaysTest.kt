@@ -146,7 +146,7 @@ class MetronomeSidewaysTest {
     }
 
     @Test
-    fun the_steps_sit_under_the_beats_centred_56_dp_and_28_apart() {
+    fun the_steps_sit_under_the_beats_centered_56_dp_and_28_apart() {
         show()
         val beats = bounds(beats())
         val fewer = bounds(fewer())
@@ -192,7 +192,7 @@ class MetronomeSidewaysTest {
         assertNear("the well's height", 104.dp, well.bottom - well.top)
         assertTrue("the well ends at ${well.bottom}, Stop starts at ${stop.top}", well.bottom <= stop.top)
         assertTrue("the figure $figure is in the well $well", figure.left >= well.left - SLACK && figure.right <= well.right + SLACK && figure.top >= well.top - SLACK && figure.bottom <= well.bottom + SLACK)
-        assertNear("the well is centred over Stop", (stop.left + stop.right) / 2, (well.left + well.right) / 2)
+        assertNear("the well is centered over Stop", (stop.left + stop.right) / 2, (well.left + well.right) / 2)
         assertNear("Stop's width", 116.dp, stop.right - stop.left)
         assertNear("Stop's height", 104.dp, stop.bottom - stop.top)
         assertNear("Stop's bottom", phone.height.dp - 16.dp, stop.bottom)

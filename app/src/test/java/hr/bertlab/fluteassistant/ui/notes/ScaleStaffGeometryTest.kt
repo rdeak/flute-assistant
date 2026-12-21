@@ -297,7 +297,7 @@ class ScaleStaffGeometryTest {
     }
 
     @Test
-    fun `the dots - played in colour, a shown one faint, the next yellow, the rest to come`() {
+    fun `the dots - played in color, a shown one faint, the next yellow, the rest to come`() {
         val notes = notesOf(d4, Mode.MAJOR, Span.TWO_OCTAVES)
         val round = ScaleState(
             notes = notes.take(15),
@@ -348,7 +348,7 @@ class ScaleStaffGeometryTest {
         val width = ScaleStaffGeometry.dotsWidth(notes.size, look)
         assertTrue("$case in $room: $width wide, over the room", width <= room + tolerance)
         ScaleStaffGeometry.dotRises(notes).forEachIndexed { i, steps ->
-            val y = ScaleStaffGeometry.dotCentreY(steps, look)
+            val y = ScaleStaffGeometry.dotCenterY(steps, look)
             assertTrue("$case in $room, dot $i: top ${y - look.size / 2}, over the row's", y - look.size / 2 >= -tolerance)
             assertTrue("$case in $room, dot $i: foot ${y + look.size / 2}, under the row's", y + look.size / 2 <= ScaleStaffGeometry.DOTS_HEIGHT + tolerance)
         }
@@ -572,7 +572,7 @@ class ScaleStaffGeometryTest {
         assertEquals(
             "a rise's height over the foot dot",
             look.rise,
-            ScaleStaffGeometry.dotCentreY(0, look) - ScaleStaffGeometry.dotCentreY(rises.last(), look),
+            ScaleStaffGeometry.dotCenterY(0, look) - ScaleStaffGeometry.dotCenterY(rises.last(), look),
             tolerance,
         )
         // The diminished seventh goes up and back to where it began.
@@ -603,7 +603,7 @@ class ScaleStaffGeometryTest {
         assertEquals(1.40f, ScaleStaffGeometry.dotsLook(9, 70f).rise, 0.01f)         // 7 dp dots, 0.875 apart, on a short hill: in proportion, as before
         listOf(15, 29, 49).forEach { total ->
             val look = ScaleStaffGeometry.dotsLook(total, 371f)
-            val top = ScaleStaffGeometry.dotCentreY((total - 1) / 2, look) - look.size / 2
+            val top = ScaleStaffGeometry.dotCenterY((total - 1) / 2, look) - look.size / 2
             assertTrue("$total: the highest dot inside the row", top >= -0.01f)
         }
     }

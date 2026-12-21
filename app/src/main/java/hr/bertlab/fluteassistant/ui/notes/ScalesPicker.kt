@@ -71,8 +71,8 @@ import kotlin.math.min
  * A page of the scales game's Pick (since 2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`, "Pick"; one card with every row
  * from 2026-12-03, spec `2026-12-03-notes-scales-game-design.md`), opened from its picture ([ScalePictures]), in the card in place of the
  * staff: [kind]'s stickers and nothing else, a chosen one a [ScaleSticker] that fills as she learns it and an off one dashed, and OK last.
- * The scales' page and the arpeggios' have two labelled rows of the keys', the nine majors and the eight minors, and the scales' page
- * under them the labelled row of chips Minor as (natural, harmonic, melodic: any, at least one); the chromatic scales' page has one line
+ * The scales' page and the arpeggios' have two labeled rows of the keys', the nine majors and the eight minors, and the scales' page
+ * under them the labeled row of chips Minor as (natural, harmonic, melodic: any, at least one); the chromatic scales' page has one line
  * of four under "Start on", the sevenths' a line of three under "Dominant, in" and one under "Diminished, start on" ([ShortPageLines]: the
  * labels are too long for the rows' column and stand over their lines), in the middle of the room over OK. Choices apply as they are
  * tapped ([actions]: the choice keeps the last thing, of any kind, and the last form from being switched off), so OK ([onDone]) only goes
@@ -82,7 +82,7 @@ import kotlin.math.min
  * On the key pages the labels stand beside their rows ([ScalesPickerGeometry]: the stickers wrap under each other, six to a line on a
  * 411 dp phone and five on a 360 dp one, as tall as the card's height leaves), and the page counts its own height to the dp: it fits the
  * tab's minimum, 602 dp, with nothing scrolling. A sticker is the same size on every page. A chip that is on is a [ChunkyButton] in the
- * chosen colour; one that is off is dashed and plain, as the notes picker's keys are (a [ChunkyButton] always draws its solid outline and
+ * chosen color; one that is off is dashed and plain, as the notes picker's keys are (a [ChunkyButton] always draws its solid outline and
  * shadow).
  */
 @Composable
@@ -289,7 +289,7 @@ internal fun ScaleFormsRow(choice: ScaleChoice, actions: NotesActions, labelSize
 }
 
 /**
- * One row's label, [ScalesPickerGeometry.LABEL_WIDTH] wide beside the row it names: one or two lines, a chip row's tall, centred in
+ * One row's label, [ScalesPickerGeometry.LABEL_WIDTH] wide beside the row it names: one or two lines, a chip row's tall, centered in
  * its room, at [size], the one size of every row's label ([rowLabelSize]).
  */
 @Composable
@@ -365,7 +365,7 @@ private val RowLabelStep = 0.5.dp
  * [content] whose taps reach every target in at least [least] (never under [ScalesPickerGeometry.MIN_TOUCH] either way), its drawing and
  * layout unchanged (the final review of 2026-12-03: the chips are drawn 32 dp tall and the stickers down to 34, or 29 wide at 595 dp on its
  * side). Compose gives a touch that lands on no target to the nearest one whose [ViewConfiguration.minimumTouchTargetSize] around it holds
- * the touch; this sets that size, so a target smaller than it takes taps that far around it and two neighbours' areas meet halfway across
+ * the touch; this sets that size, so a target smaller than it takes taps that far around it and two neighbors' areas meet halfway across
  * the gap between them. Where two things reach unequally far (a chip under a sticker) the gap keeps their areas apart
  * ([ScalesPickerGeometry.FORMS_GAP]): where they met, a tap just over the chip went to the nearer sticker. Everything else of the phone's
  * [ViewConfiguration] stays as it is.
@@ -384,8 +384,8 @@ private fun HitAreas(least: DpSize, content: @Composable () -> Unit) {
 
 /**
  * [label] (at [labelSize]) beside the stickers of [items], in lines of [grid]'s columns under each other: a thing that is chosen is a
- * [ScaleSticker] (its colour filled as far as it is learned, [progress]), one that is not is dashed. A tap switches the thing; each
- * takes a tap as far as halfway to its neighbours, and in 48 x 48 dp at least ([HitAreas]).
+ * [ScaleSticker] (its color filled as far as it is learned, [progress]), one that is not is dashed. A tap switches the thing; each
+ * takes a tap as far as halfway to its neighbors, and in 48 x 48 dp at least ([HitAreas]).
  */
 @Composable
 internal fun StickerRow(
@@ -520,7 +520,7 @@ internal fun ChipGroup(chips: List<Chip>, modifier: Modifier = Modifier) {
 }
 
 /**
- * One chip: on, a [ChunkyButton] in the chosen colour with the ink word, a box to tick (`Role.Checkbox`, `checked`); off, dashed
+ * One chip: on, a [ChunkyButton] in the chosen color with the ink word, a box to tick (`Role.Checkbox`, `checked`); off, dashed
  * with a muted word, plain as the notes picker's keys that are off, with the same role. The chip and the room for its shadow are
  * [ScalesPickerGeometry.CHIP_HEIGHT] and [ScalesPickerGeometry.CHIP_DEPTH] tall, on or off, so nothing moves when one is switched.
  */
@@ -569,9 +569,9 @@ private val ChipSide = 6.dp
 private val ChipGap = 4.dp
 
 /**
- * A thing's bead, the tray's and the corner button's ([ScalePickRows]) and Pick's tiles' (`ScalePictures.kt`): its note's letter's colour,
+ * A thing's bead, the tray's and the corner button's ([ScalePickRows]) and Pick's tiles' (`ScalePictures.kt`): its note's letter's color,
  * solid once the thing is learned ([progress]) and its pale tint before, with its whole label ([scaleItemLabel]: a major's capital, a
- * minor's small, its sign too, B♭, f♯; Es, fis, so a colour-blind child reads the key where the colours look alike; a chromatic scale's and
+ * minor's small, its sign too, B♭, f♯; Es, fis, so a color-blind child reads the key where the colors look alike; a chromatic scale's and
  * a seventh's the note on their sticker).
  */
 internal fun scaleItemBead(resources: Resources, item: ScaleItem, progress: ScaleProgress): Bead =

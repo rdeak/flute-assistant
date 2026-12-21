@@ -14,7 +14,7 @@ class ClickSynthTest {
     private val sampleRate = 48_000
 
     @Test
-    fun `every click is short, normalised and ends in silence`() {
+    fun `every click is short, normalized and ends in silence`() {
         for (variant in ClickVariant.entries) {
             val pcm = ClickSynth.render(variant, sampleRate)
             val ms = pcm.size * 1000.0 / sampleRate

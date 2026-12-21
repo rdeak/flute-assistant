@@ -49,7 +49,7 @@ class NoteOnStaffTest {
 
     private var fontScale by mutableStateOf(1f)
 
-    /** Each of [midis] on a staff at its full size, side by side on the card's colour, tagged "staff<midi>". */
+    /** Each of [midis] on a staff at its full size, side by side on the card's color, tagged "staff<midi>". */
     private fun show(vararg midis: Int, dark: Boolean = false) {
         compose.setContent {
             LocaleProvider(Locale.ENGLISH) {
@@ -124,14 +124,14 @@ class NoteOnStaffTest {
     }
 
     /**
-     * The whole note's hollow is all the letter's colour: no hairline of the card between the colour and the ink (the
+     * The whole note's hollow is all the letter's color: no hairline of the card between the color and the ink (the
      * final review, 2026-11-24: an oval of 0.62 x 0.4 gaps left one at the hollow's tilted ends). The hairline is thinner
-     * than a pixel, so it shows as E's colour paled towards the card: a pixel with the colour's red and more blue than
-     * the colour has. The ink, and its blend with the colour, keep the colour's low blue. E was a yellow until
+     * than a pixel, so it shows as E's color paled toward the card: a pixel with the color's red and more blue than
+     * the color has. The ink, and its blend with the color, keep the color's low blue. E was a yellow until
      * 2026-12-01 and is a gold since (red 0.69, blue 0), which the same test reads.
      */
     @Test
-    fun the_whole_notes_hollow_is_all_colour() {
+    fun the_whole_notes_hollow_is_all_color() {
         needsDevice()
         show(76) // E5, gold (yellow until 2026-12-01), in a space: no line through it
         val map = pixels(76)
@@ -141,14 +141,14 @@ class NoteOnStaffTest {
         val cx = SymbolStaff.noteX(StaffWidth, g) * perDp
         val cy = SymbolStaff.yOf(9, bottom, g) * perDp
         val (rx, ry) = 0.78f * g * perDp to 0.44f * g * perDp // inside the head's outer shape (0.844 x 0.5)
-        val eColour = NoteLetterColors[2]
+        val eColor = NoteLetterColors[2]
         var pale = 0
         for (x in (cx - rx).toInt()..(cx + rx).toInt()) for (y in (cy - ry).toInt()..(cy + ry).toInt()) {
             val (dx, dy) = (x - cx) / rx to (y - cy) / ry
             val pixel = map[x, y]
-            if (dx * dx + dy * dy <= 1f && pixel.red > 0.6f && pixel.blue > eColour.blue + 0.08f) pale++
+            if (dx * dx + dy * dy <= 1f && pixel.red > 0.6f && pixel.blue > eColor.blue + 0.08f) pale++
         }
-        assertEquals("pixels of E's colour paled by the card inside the note", 0, pale)
+        assertEquals("pixels of E's color paled by the card inside the note", 0, pale)
     }
 
     private companion object {

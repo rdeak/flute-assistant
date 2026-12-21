@@ -1,7 +1,7 @@
 The piano sound in this folder (the .wav files) was made for Flute Assistant by tools/PianoSamples.java
 from the Grand Piano of MuseScore_General.sf3 (version 0.2, 13th May 2020), as played by FluidSynth 2.6.3:
-rendered key by key, cut and levelled. MuseScore_General.sf3 is shared under the MIT license. Its
-acknowledgements and its license follow, as the soundfont asks of any work made from it (the piano is of
+rendered key by key, cut and leveled. MuseScore_General.sf3 is shared under the MIT license. Its
+acknowledgments and its license follow, as the soundfont asks of any work made from it (the piano is of
 FluidR3's recordings; the temple blocks and the cymbals are named because the soundfont names them).
 
 FluidR3 (original version) by Frank Wen Copyright (c) 2000-02

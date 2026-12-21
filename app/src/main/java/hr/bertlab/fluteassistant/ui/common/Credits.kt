@@ -133,11 +133,11 @@ internal fun creditsWords(installed: String) = CreditsWords(
 )
 
 /**
- * From the top: the logo, the name and the version; the small print, quiet in the muted colour (the
+ * From the top: the logo, the name and the version; the small print, quiet in the muted color (the
  * website's address, who holds the copyright, the Android robot's attribution line: the icon modifies Google's
  * robot, which its brand guidelines allow with this line, CC BY 3.0, and since 2026-11-30 the flute's: its sound is
- * the flute of the soundfont MuseScore General, MIT, whose makers the line names; the licence's own text is not on a
- * screen but in the app, `assets/flute/LICENSE.txt`); then OK. No privacy line and no licence (the
+ * the flute of the soundfont MuseScore General, MIT, whose makers the line names; the license's own text is not on a
+ * screen but in the app, `assets/flute/LICENSE.txt`); then OK. No privacy line and no license (the
  * user's call on 2026-11-11): the website's footer leads to the policy. The address is a link since 2026-11-28 (the
  * user's ask; plain text before): a tap hands the home page in the app's language to [onWebsite]. The credits stay open
  * under the browser. The two buttons over the small print (🌍 Tune library ↗ and 📂 Open a tune file, from stage 2) went
@@ -170,8 +170,8 @@ internal fun CreditsCard(
 }
 
 /**
- * The address, the copyright, the robot's line and the flute's, centred and quiet. The address is a link (since 2026-11-28): in the
- * text colour and underlined, and 48 dp tall to tap (14 dp over and under its line). A tap hands the home page to
+ * The address, the copyright, the robot's line and the flute's, centered and quiet. The address is a link (since 2026-11-28): in the
+ * text color and underlined, and 48 dp tall to tap (14 dp over and under its line). A tap hands the home page to
  * [onWebsite].
  */
 @Composable

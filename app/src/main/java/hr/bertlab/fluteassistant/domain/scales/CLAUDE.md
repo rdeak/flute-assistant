@@ -11,7 +11,7 @@ What must not be broken:
 - A scale, an arpeggio and a seventh are spelled by letters, every step the next letter, so E minor's harmonic form has
   D♯, E♭ major A♭ and F♯ minor E♯; never build their notes with `Pitch.of`, the app's one spelling for a sound.
 - A chromatic scale goes up in sharps and down in flats, its tonic keeping its own name at every octave (C♯, never D♭, on
-  C♯). Its `sharp` and `flat` ask `Pitch.of` only for a black note's white neighbour, which has one spelling.
+  C♯). Its `sharp` and `flat` ask `Pitch.of` only for a black note's white neighbor, which has one spelling.
 - A diminished seventh whose letters would need a double sign (on C♯: F𝄪) is refused, as is a seventh over a twelfth:
   nothing is written wrong. Grades 6 to 8 will need the strict spellings first.
 

@@ -11,7 +11,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** A fundamental-frequency estimate. [probability] is 1 - (normalised YIN aperiodicity). */
+/** A fundamental-frequency estimate. [probability] is 1 - (normalized YIN aperiodicity). */
 data class PitchEstimate(val frequency: Double, val probability: Double)
 
 /**
@@ -42,7 +42,7 @@ data class PitchEstimate(val frequency: Double, val probability: Double)
  * Pure Kotlin, no Android dependencies, so it is unit-tested on the JVM.
  *
  * [threshold] is the first of two confidence gates: a frame is returned only when the
- * normalised difference dips under it (0.2 means probability >= 0.8), and `TunerViewModel`
+ * normalized difference dips under it (0.2 means probability >= 0.8), and `TunerViewModel`
  * then applies `MIN_PROBABILITY` on top. Lower makes the detector stricter against breathy
  * input; higher risks the dip at half the period being accepted, an octave-up error on a low
  * note with a strong second harmonic. Change the two together and judge them on noisy real
@@ -77,7 +77,7 @@ class YinPitchDetector(
         require(buffer.size == bufferSize) { "expected $bufferSize samples, got ${buffer.size}" }
         if (FrameLevels.rms(buffer, 0, buffer.size) < silenceRms) return null
 
-        // Steps 1 to 3: the difference function d(tau) and its cumulative mean normalised form d'(tau), over the
+        // Steps 1 to 3: the difference function d(tau) and its cumulative mean normalized form d'(tau), over the
         // search range and one lag past it. Step 4 reads on from there only while a dip runs on ([readTo]).
         cmnd[0] = 1.0
         runningSum = 0.0
@@ -137,7 +137,7 @@ class YinPitchDetector(
     }
 
     /**
-     * Doubles `k` while `k·period` still fits in the lag range, each time re-centring the
+     * Doubles `k` while `k·period` still fits in the lag range, each time re-centering the
      * estimate on the local minimum of the raw difference function near `k·period`.
      */
     private fun refinePeriod(buffer: FloatArray, initialPeriod: Double): Double {

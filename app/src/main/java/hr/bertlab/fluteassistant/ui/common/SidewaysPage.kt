@@ -126,10 +126,10 @@ class SidewaysWords private constructor(val font: TextUnit, val lines: Int, val 
 }
 
 /**
- * A column's quieter button: an emoji over a word on the plain raised colour, as wide as the column.
- * Pass [selected] for one option of a group, the chosen colour (`FluteColors.chosen`, since 2026-12-01; yellow before) when chosen. A [big] one has the bigger
+ * A column's quieter button: an emoji over a word on the plain raised color, as wide as the column.
+ * Pass [selected] for one option of a group, the chosen color (`FluteColors.chosen`, since 2026-12-01; yellow before) when chosen. A [big] one has the bigger
  * emoji and word the mockup gives the tuner's 92 dp modes. The microphone card's "Not now" has no emoji, and a button
- * without one is its word alone, centred. The word shrinks to fit down to 12 dp, a floor in dp as
+ * without one is its word alone, centered. The word shrinks to fit down to 12 dp, a floor in dp as
  * the Pick buttons' are: one in sp doubles at the largest text, and 12 sp cut "👂 Slušaj" there,
  * and a cut word is worse than a small one.
  */

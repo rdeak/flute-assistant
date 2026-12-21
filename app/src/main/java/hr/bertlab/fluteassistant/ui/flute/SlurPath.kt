@@ -19,7 +19,7 @@ internal fun slurPath(curve: StaffGeometry.SlurCurve): Path = Path().apply {
 }
 
 /**
- * A tie as drawn, in dp: an arc under two heads of one note, centred at [from] and [to] at the height [y], between the
+ * A tie as drawn, in dp: an arc under two heads of one note, centered at [from] and [to] at the height [y], between the
  * pieces of a note that crosses a bar line and between two notes tied with the ⌒ key.
  */
 internal fun tiePath(from: Float, to: Float, y: Float): Path = Path().apply {

@@ -38,7 +38,7 @@ import kotlin.math.ceil
 import kotlin.math.sqrt
 
 /**
- * A note in its letter's colour ([noteColor]): a round [chunky] bubble with the name and its
+ * A note in its letter's color ([noteColor]): a round [chunky] bubble with the name and its
  * raised octave figure ([noteText]).
  */
 @Composable
@@ -51,8 +51,8 @@ fun NoteBubble(
 ) = Bubble(noteText(midi), noteColor(midi), size, fontSize, modifier, depth)
 
 /**
- * [NoteBubble] for a written note, named and coloured as written (a book's cover: D♯ for a file's D♯, since 2026-12-02). [width] more
- * than [size] widens it into a pill [size] tall ([rememberNoteMarkWidths]), and a bubble not [named] shows its colour alone (since
+ * [NoteBubble] for a written note, named and colored as written (a book's cover: D♯ for a file's D♯, since 2026-12-02). [width] more
+ * than [size] widens it into a pill [size] tall ([rememberNoteMarkWidths]), and a bubble not [named] shows its color alone (since
  * 2026-12-17, four more languages: a cover's "Sol³").
  */
 @Composable

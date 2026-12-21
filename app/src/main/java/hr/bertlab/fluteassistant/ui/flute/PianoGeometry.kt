@@ -203,7 +203,7 @@ internal object PianoGeometry {
     /**
      * Where Play's lit rectangle stands across the row (since 2026-12-15), all in one unit: the step's room ([roomLeft] to
      * [roomRight]) and never narrower than its [heads], the reach of their ink and of a black note's sign. A room narrower than
-     * the heads gives way to them, centred on them; a room wide enough that still leaves some of them out is stretched to hold
+     * the heads gives way to them, centered on them; a room wide enough that still leaves some of them out is stretched to hold
      * them. With no heads (a silence) it is the room.
      */
     fun litAcross(roomLeft: Float, roomRight: Float, heads: ClosedFloatingPointRange<Float>?): ClosedFloatingPointRange<Float> = when {

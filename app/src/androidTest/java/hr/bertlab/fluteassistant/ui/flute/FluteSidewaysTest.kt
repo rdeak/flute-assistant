@@ -254,7 +254,7 @@ class FluteSidewaysTest {
 
     /**
      * Text cut short still reads as displayed, so this asks the text's own layout: `WholeText`'s check (a short word
-     * centred in a plain `Text` reads as overflowing to `hasVisualOverflow`).
+     * centered in a plain `Text` reads as overflowing to `hasVisualOverflow`).
      */
     private fun assertWhole(text: String) = assertWhole("$phone", compose.onNodeWithText(text, useUnmergedTree = true))
 
@@ -688,7 +688,7 @@ class FluteSidewaysTest {
      * say what must happen, not why: Compose sends a key leaving the screen a cancel first and then
      * cancels its gesture, and under this rule's dispatcher the cancel is handled at once, so they
      * pass with or without the `finally` in `FluteKey`. On a phone the cancel only queues and the
-     * gesture dies first, which is what the two `..._gesture_is_cancelled_...` tests below stand for.
+     * gesture dies first, which is what the two `..._gesture_is_canceled_...` tests below stand for.
      */
     @Test
     fun a_key_held_during_a_turn_is_released() {
@@ -733,13 +733,13 @@ class FluteSidewaysTest {
     }
 
     /**
-     * What a turn does to a held key on a phone: the gesture is cancelled before any up or cancel
+     * What a turn does to a held key on a phone: the gesture is canceled before any up or cancel
      * reaches it. A change of density does just that here, without the key leaving the screen.
      */
     private fun cancelTheGestures() = on(Phone(phone.width - 1, phone.height))
 
     @Test
-    fun a_key_whose_gesture_is_cancelled_is_released() {
+    fun a_key_whose_gesture_is_canceled_is_released() {
         needsDevice()
         show(FluteUiState(score = score(twoNotes)))
         key("G4").performTouchInput { down(center) }
@@ -750,7 +750,7 @@ class FluteSidewaysTest {
     }
 
     @Test
-    fun a_rest_whose_gesture_is_cancelled_is_released() {
+    fun a_rest_whose_gesture_is_canceled_is_released() {
         needsDevice()
         show(FluteUiState(score = score(twoNotes)))
         key("Rest").performTouchInput { down(center) }
@@ -833,7 +833,7 @@ class FluteSidewaysTest {
             runCatching {
                 names.forEach { name ->
                     assertInside(name, word(name).assertIsDisplayed(), shadow = 8.dp)
-                    // Whole and never split inside a word (`WholeText`: a short centred word reads as overflowing to the other check).
+                    // Whole and never split inside a word (`WholeText`: a short centered word reads as overflowing to the other check).
                     assertWhole(name)
                     assertNear("$fontScale: $name in the column", phone.column.dp, width(word(name)))
                 }
@@ -1354,7 +1354,7 @@ class FluteSidewaysTest {
         assertHeardBubble(*(APP_LOCALES - listOf(Locale.ENGLISH, Locale.forLanguageTag("es"))).map<Locale, Pair<Locale, Int?>> { it to null }.toTypedArray())
 
     /**
-     * Two wrong notes on neighbouring quarters, on the ended run's screen: the written names are short, so the steps did not widen,
+     * Two wrong notes on neighboring quarters, on the ended run's screen: the written names are short, so the steps did not widen,
      * and each heard name is whole in its pill all the same (the final review, 2026-12-18: the tests below hear the written note,
      * whose step had widened for it already).
      */

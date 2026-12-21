@@ -400,7 +400,7 @@ class FluteDuetTest {
     /** What a key shows: its fill under its top edge, the 💤's pixels over its top right, its picture's darkest and brightest. */
     private class KeyLook(val fill: Color, val sleep: Int, val darkest: Float, val brightest: Float)
 
-    /** The look of the key tagged [tag] on a card of colour [card], read from the whole screen (memory: pixel test traps). */
+    /** The look of the key tagged [tag] on a card of color [card], read from the whole screen (memory: pixel test traps). */
     private fun keyLook(tag: String, card: Color): KeyLook {
         val key = bounds(tag)
         val screen = compose.onRoot().captureToImage().toPixelMap()
@@ -440,7 +440,7 @@ class FluteDuetTest {
                 val colors = if (dark) DarkFluteColors else LightFluteColors
                 val look = keyLook(FLUTE_CORNER_TAG, colors.card)
                 val what = "${if (dark) "night" else "day"}, ${if (on) "awake" else "asleep"}"
-                // White in both themes awake, as Play's picture keys were; the track's grey asleep.
+                // White in both themes awake, as Play's picture keys were; the track's gray asleep.
                 assertTrue("$what: the fill ${look.fill}", look.fill.isNear(if (on) Color.White else colors.track, 0.04f))
                 if (on) assertEquals("$what: no 💤", 0, look.sleep) else assertTrue("$what: a 💤 at the top right, ${look.sleep} px", look.sleep > 40)
                 // The picture at full strength awake and at 0.45 asleep: its ink faded by day, its white dimmed by night.
@@ -737,8 +737,8 @@ class FluteDuetTest {
     /**
      * In Play, while the piano is awake, its lit step stands on the lit rectangle, as the flute's playing note does, and the
      * thin yellow ring round its heads is gone: from 1.5 line gaps over the upper staff's top line to 1.5 under the lower's
-     * bottom line, a quarter's room wide under a quarter of the flute (centred on its head, as the flute's own), the
-     * staves' lines and the heads drawn over it in their letters' colours.
+     * bottom line, a quarter's room wide under a quarter of the flute (centered on its head, as the flute's own), the
+     * staves' lines and the heads drawn over it in their letters' colors.
      */
     @Test
     fun in_Play_the_pianos_step_stands_on_the_lit_rectangle_with_no_ring() {
@@ -753,21 +753,21 @@ class FluteDuetTest {
         assertTrue("the step stands on the lit rectangle (${hex(band)}): ${lit.count} pixels of it", lit.count > 500)
         assertEquals("its top, 1.5 line gaps over the upper staff's top line", lines[0] - 1.5f * g, lit.top.toFloat(), 2f)
         assertEquals("its foot, 1.5 line gaps under the lower staff's bottom line", lines[9] + 1.5f * g, lit.bottom.toFloat(), 2f)
-        // E4's head, in its letter's colour, on the upper staff's bottom line: the rectangle is centred on it, a quarter's room.
+        // E4's head, in its letter's color, on the upper staff's bottom line: the rectangle is centered on it, a quarter's room.
         val gold = LightFluteColors.litNote[Letter.E.ordinal]
         val head = find(pixels, gold, 0.05f)
-        assertTrue("E4's head keeps its letter's colour (${hex(gold)}): ${head.count} pixels", head.count > 50)
-        val centre = (head.left + head.right) / 2f
-        assertEquals("centred on the head: ${centre - lit.left} px to its left edge, ${lit.right - centre} to its right", centre - lit.left, lit.right - centre, 2f * k)
+        assertTrue("E4's head keeps its letter's color (${hex(gold)}): ${head.count} pixels", head.count > 50)
+        val center = (head.left + head.right) / 2f
+        assertEquals("centered on the head: ${center - lit.left} px to its left edge, ${lit.right - center} to its right", center - lit.left, lit.right - center, 2f * k)
         val scale = PageGeometry.scale(PageGeometry.pageInner(653f), 0f, 0f, PianoGeometry.CARD)
         assertEquals("a quarter's room wide, as the flute's note over it", StaffGeometry.BEAT_WIDTH * scale * k, (lit.right - lit.left + 1).toFloat(), 3f * k)
         // Between the staves, just left of the head (past it, the head's own stem is further right): lit, as the flute's room is.
         val between = ((lines[4] + lines[5]) / 2).toInt()
-        val left = pixels[(centre - 8 * k).toInt(), between]
+        val left = pixels[(center - 8 * k).toInt(), between]
         assertTrue("lit just left of the head: ${hex(left)}, the rectangle ${hex(band)}", left.isNear(band))
         // No ring: it ran a space (0.95) round the head's middle, 2 dp wide; its point 30 degrees up and right of the middle.
         val cy = (head.top + head.bottom) / 2f
-        val ring = pixels[(centre + 0.82f * g).toInt(), (cy - 0.475f * g).toInt()]
+        val ring = pixels[(center + 0.82f * g).toInt(), (cy - 0.475f * g).toInt()]
         assertTrue("the ring's place reads the rectangle: ${hex(ring)}, not ${hex(Sun)}", ring.isNear(band))
         val yellow = find(pixels, Sun, 0.06f)
         assertEquals("no pixel of the ring's yellow (${hex(Sun)}) on the lines", 0, yellow.count)
@@ -805,7 +805,7 @@ class FluteDuetTest {
     /**
      * A lit silence is lit across its room, as the flute's rest is. A step the page leaves out (its moment less than 12 dp
      * from another of its hand, the weaker one's heads not drawn) lights nothing, as it showed nothing before. A step whose
-     * room is narrower than its heads is lit as wide as they are, centred on them.
+     * room is narrower than its heads is lit as wide as they are, centered on them.
      */
     @Test
     fun a_lit_piano_silence_is_lit_too_and_a_step_the_page_leaves_out_lights_nothing() {
@@ -844,10 +844,10 @@ class FluteDuetTest {
         assertTrue("the chord stands on the lit rectangle: ${lit.count} pixels of ${hex(band)}", lit.count > 300)
         val gold = LightFluteColors.litNote[Letter.E.ordinal]
         val head = find(chord, gold, 0.05f)
-        assertTrue("E4's head in its letter's colour: ${head.count} pixels", head.count > 50)
+        assertTrue("E4's head in its letter's color: ${head.count} pixels", head.count > 50)
         assertTrue("the rectangle ${lit.left}..${lit.right} holds the head ${head.left}..${head.right}", lit.left <= head.left && lit.right >= head.right)
-        val centre = (head.left + head.right) / 2f
-        assertEquals("centred on the head: ${centre - lit.left} px to its left edge, ${lit.right - centre} to its right", centre - lit.left, lit.right - centre, 2f * k)
+        val center = (head.left + head.right) / 2f
+        assertEquals("centered on the head: ${center - lit.left} px to its left edge, ${lit.right - center} to its right", center - lit.left, lit.right - center, 2f * k)
         assertTrue("as wide as the head, not the room's 7 dp: ${lit.right - lit.left + 1} px", lit.right - lit.left + 1 >= head.right - head.left + 1)
     }
 

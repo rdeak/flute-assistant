@@ -10,12 +10,12 @@
 # store's tunes picture, phone only):
 # not for upload (since 2026-12-02), but what the store pictures (`cd site && npm run store-shots`, into
 # screenshots/) and the website's guide are drawn from. Each 1080x2400 capture is scaled to 864x1920,
-# padded to 1080x1920 (9:16) with the app's sky-blue page colour and saved as JPEG without alpha.
+# padded to 1080x1920 (9:16) with the app's sky-blue page color and saved as JPEG without alpha.
 #
 # `tools/play-screenshots.sh tablet` writes the tablet shots instead, for Play's two tablet slots, under
 # docs/release/play-listing/screenshots-tablet/. There is no tablet AVD, so the phone AVD fakes one with
 # `wm size` and `wm density`, at exactly Play's ratios, so nothing is padded or scaled: padding left the
-# white rail floating between bars of the page colour. 7-inch: upright, 1296x2304 (9:16, 648 x 1152 dp).
+# white rail floating between bars of the page color. 7-inch: upright, 1296x2304 (9:16, 648 x 1152 dp).
 # 10-inch: sideways, 2880x1620 (16:9, 1440 x 810 dp). Android's demo mode tidies the status bar. Upload
 # them by hand in Play Console (docs/release/README.md).
 #
@@ -26,7 +26,7 @@
 # (tools/screens-common.sh, which tools/guide-shots/draw.sh shares; tools/guide-shots/test-guide-args.sh checks the words).
 set -u
 cd "$(dirname "$0")/.." || exit 2
-. tools/screens-common.sh # adb, the six languages, the page colour, the status bar's demo mode, the app's own words
+. tools/screens-common.sh # adb, the six languages, the page color, the status bar's demo mode, the app's own words
 export PYTHONUTF8=1
 PKG=hr.bertlab.fluteassistant
 MODE=phone
@@ -168,7 +168,7 @@ run_language() { # lang, flute tab, metronome tab, tuner tab, notes tab, fingers
   tap "$PLAY" || return 1; $ADB shell sleep 1.3; shot "$L" 2-metronome; tap "$STOP" || return 1
   # Tuner in "Tune" mode: the target note in its pitch window and its fingering show without a microphone.
   tap "$TAB_TUNER" || return 1; $ADB shell sleep 1; tap "text .*$TARGET" || return 1; $ADB shell sleep 1; $ADB shell sleep "$MIC_WAIT"; shot "$L" 3-tuner
-  # Notes: three right answers, then the fourth caught during its feedback (the note in colour, flames). The tab opens
+  # Notes: three right answers, then the fourth caught during its feedback (the note in color, flames). The tab opens
   # on its grid of games (since 2026-12-03), so Find's tile is tapped first, by its word's emoji in both languages.
   tap "$TAB_NOTES" || return 1; $ADB shell sleep 1
   tap "text 🔎 .*" || return 1; $ADB shell sleep 1

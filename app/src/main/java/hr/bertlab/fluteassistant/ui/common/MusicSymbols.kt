@@ -187,7 +187,7 @@ object MusicSymbols {
     val FF_INK = LoudInk(-0.54f, 2.44f)
 
     /**
-     * What fills the whole note's hollow with the letter's colour on the Fingers tab's staff, its radii in staff spaces: a
+     * What fills the whole note's hollow with the letter's color on the Fingers tab's staff, its radii in staff spaces: a
      * round oval midway in the ring where the ring is thinnest, measured on the font's outline.
      */
     const val WHOLE_HOLLOW_RX = 0.70f
@@ -243,7 +243,7 @@ fun rememberMusicPaint(): Paint {
 /**
  * Draws [symbol] (one of [MusicSymbols]) in [color] at text size [em], its baseline on [baseline] and [x] where [align]
  * says, on the native canvas, so the draw scope's own scale applies (a staff drawn in dp draws its symbols in dp). With
- * [edge], the symbol's outline is stroked [edgeWidth] wide in that colour after the fill: the notes game's heads, whose
+ * [edge], the symbol's outline is stroked [edgeWidth] wide in that color after the fill: the notes game's heads, whose
  * edge keeps a yellow head in sight. Leaves [paint] filling.
  */
 fun DrawScope.drawMusicSymbol(

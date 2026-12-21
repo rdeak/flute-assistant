@@ -28,7 +28,7 @@ private val ROUNDING = 1.dp
 /**
  * A tab, on the bar or the rail, fits its cell (moved from `SideRailTest` on 2026-11-17 as `assertWholeWord`, when the
  * bar got five tabs; since 2026-11-25 it also holds the open tab's pill). A word cut short still reads as displayed, so
- * this asks the word's own layout. The word stands inside its cell and under the pill, the chosen colour behind the open tab's
+ * this asks the word's own layout. The word stands inside its cell and under the pill, the chosen color behind the open tab's
  * picture, which every tab lays out, open or not; the pill stands inside the cell and its picture inside it, as drawn
  * (`boundsInRoot`, which counts the layer a short cell draws them smaller with). Until 2026-11-25 the pill was the whole
  * cell, outlined, and the longest word ran into its rounded corners ("Metronom"); the user's pick B put the yellow
@@ -67,8 +67,8 @@ private fun drawn(node: SemanticsNode): DpRect {
 /**
  * The five tabs, on the bar or the rail, stand alike in their cells (2026-11-28): each pill as tall and as far from its
  * cell's top as every other, and each word's baseline as far, whatever size each word is drawn at. A word that gave way
- * to its cell ("Metronome" on a 412 dp phone) made its tab shorter, and the cell centred it, so its picture stood lower
- * and its word higher than its neighbours' (the user: "position of all tabs labels and images in bottom toolbar are not
+ * to its cell ("Metronome" on a 412 dp phone) made its tab shorter, and the cell centered it, so its picture stood lower
+ * and its word higher than its neighbors' (the user: "position of all tabs labels and images in bottom toolbar are not
  * placed same"). In px, from where each node is laid out; a pixel either way is the rounding of a cell's share.
  */
 fun SemanticsNodeInteractionsProvider.assertTabsStandAlike(words: List<String>, case: String = "") {

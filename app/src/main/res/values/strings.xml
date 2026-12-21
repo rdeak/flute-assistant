@@ -250,7 +250,7 @@
     <string name="round_amazing">🏆 Amazing!</string>
     <string name="round_great">🌟 Great job!</string>
     <string name="round_good">👍 Good work!</string>
-    <string name="round_keep_going">💪 Keep practising!</string>
+    <string name="round_keep_going">💪 Keep practicing!</string>
     <!-- Round summary: what a screen reader hears for the trophy, the round's score (the tiles' words went on 2026-11-10) -->
     <string name="summary_stars">Right first time: %1$d of %2$d</string>
     <string name="play_again">Again</string>
@@ -260,7 +260,7 @@
     <string name="pick_notes">Pick</string>
     <string name="choose_notes_done">OK</string>
     <string name="choose_notes_title">Which notes?</string>
-    <string name="practice_notes">Notes to practise</string>
+    <string name="practice_notes">Notes to practice</string>
     <!-- Switch row under the note picker: sound the note when it is found (the speaker emoji is added in code by state) -->
     <string name="note_sound">Sound</string>
     <!-- Digital flute (ui/flute): keys that sound while held, a line of the notes played, one Play button -->
@@ -453,7 +453,7 @@
     <integer name="note_octave_system">0</integer>
     <!-- A note's name by its letter, C to B (since 2026-12-02): a note from a file keeps its own spelling, D♯ or A♭, and a
          sound the app names itself takes its one spelling's (NoteSpelling, since 2026-11-16: C♯ E♭ F♯ G♯ B♭) from the same
-         three lists. Localised: Croatian uses H and B. -->
+         three lists. Localized: Croatian uses H and B. -->
     <string-array name="note_names_natural">
         <item>C</item>
         <item>D</item>

@@ -24,7 +24,7 @@ import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 
 /**
  * Chunky pills on top of a tab, side by side and as wide as each other, one per entry: an
- * emoji and a word, the chosen one in the chosen colour (`FluteColors.chosen`, since 2026-12-01; yellow before). The
+ * emoji and a word, the chosen one in the chosen color (`FluteColors.chosen`, since 2026-12-01; yellow before). The
  * tuner's two modes are its one user: the notes tab's games shared it from 2026-11-07 until 2026-12-03, when its grid of
  * tiles took their place (`ui/notes/GameGrid.kt`). A screen reader hears the group as
  * [groupLabel] and each pill as a selectable choice.
@@ -91,7 +91,7 @@ private val PillSideRoom = 12.dp
 
 /**
  * [ModeChoice] on a phone on its side: the same choices stacked in the page's column, each a [SidewaysPlainButton]
- * [height] tall with [gap] between them, the chosen one in the chosen colour. The tuner gives its own sizes (tall
+ * [height] tall with [gap] between them, the chosen one in the chosen color. The tuner gives its own sizes (tall
  * and [big], and lower on a short phone).
  */
 @Composable

@@ -11,8 +11,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.io.IOException
-import java.util.Queue
-import java.util.concurrent.ConcurrentLinkedQueue
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ChannelResult
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Semaphore
@@ -54,7 +54,7 @@ class ToneStreamTest {
     }
 
     /** Counts what it is given: how much, how much of it was a note, and where the last sound was. */
-    private class Output(private val gate: Gate, override val isInitialised: Boolean) : ToneOutput {
+    private class Output(private val gate: Gate, override val isInitialized: Boolean) : ToneOutput {
         override val sampleRate = RATE
         override val blockFrames = BLOCK
         override val bufferFrames = 4 * BLOCK
@@ -103,10 +103,10 @@ class ToneStreamTest {
 
     private fun stream(
         idleCloseMs: Int?,
-        initialised: Boolean = true,
+        initialized: Boolean = true,
         samples: FluteSamples = appFluteSamples,
         steadyNotes: Boolean = false,
-        newQueue: () -> Queue<ToneCommand> = { ConcurrentLinkedQueue() },
+        newQueue: () -> Channel<ToneCommand> = { Channel(Channel.UNLIMITED) },
     ): ToneStream = ToneStream(
         logger, samples, "TEST", event = "reference", threadName = "ToneStreamTest", idleCloseMs = idleCloseMs, steadyNotes = steadyNotes,
         newQueue = newQueue,
@@ -115,7 +115,7 @@ class ToneStreamTest {
             failures--
             throw IllegalStateException("no output")
         }
-        Output(gate, initialised).also(outputs::add)
+        Output(gate, initialized).also(outputs::add)
     }.also { stream = it }
 
     @After
@@ -259,7 +259,7 @@ class ToneStreamTest {
 
     @Test
     fun `an output that cannot play is reported and given back`() {
-        val stream = stream(idleCloseMs = 2000, initialised = false)
+        val stream = stream(idleCloseMs = 2000, initialized = false)
         stream.send(ToneCommand.On(440.0, 0.5f, lengthMs = 300))
         val output = closedOutput(0)
         await("the failed stream is closed") { !stream.isOpen }
@@ -321,16 +321,18 @@ class ToneStreamTest {
      * A queue whose first reader stops as it reaches for it, until [resume]: where a render thread stands between seeing
      * that it still runs and taking what is queued.
      */
-    private class HeldQueue : ConcurrentLinkedQueue<ToneCommand>() {
+    private class HeldChannel(
+        private val delegate: Channel<ToneCommand> = Channel(Channel.UNLIMITED)
+    ) : Channel<ToneCommand> by delegate {
         val reached = CountDownLatch(1)
         val resume = CountDownLatch(1)
 
-        override fun poll(): ToneCommand? {
+        override fun tryReceive(): ChannelResult<ToneCommand> {
             if (reached.count > 0) {
                 reached.countDown()
                 resume.await(WAIT_S, TimeUnit.SECONDS)
             }
-            return super.poll()
+            return delegate.tryReceive()
         }
     }
 
@@ -340,9 +342,9 @@ class ToneStreamTest {
     // 2026-12-02: a blip instead of the held note). Each thread has its own queue now, made as it opens.
     @Test
     fun `a note sent to a stream opened again is not taken by the thread that is closing`() {
-        val held = HeldQueue()
-        val queues = ArrayDeque<Queue<ToneCommand>>(listOf(held))
-        val stream = stream(idleCloseMs = null, newQueue = { queues.removeFirstOrNull() ?: ConcurrentLinkedQueue() })
+        val held = HeldChannel()
+        val queues = ArrayDeque<Channel<ToneCommand>>(listOf(held))
+        val stream = stream(idleCloseMs = null, newQueue = { queues.removeFirstOrNull() ?: Channel(Channel.UNLIMITED) })
         stream.open()
         assertTrue("the first thread reaches for its queue", held.reached.await(WAIT_S, TimeUnit.SECONDS))
 
@@ -367,7 +369,7 @@ class ToneStreamTest {
     fun `a piano whose files cannot be read leaves the flute sounding`() {
         val broken = PianoSamples { throw IOException("no piano") }
         val stream = ToneStream(logger, appFluteSamples, "TEST", event = "tone", threadName = "ToneStreamTest", piano = broken) {
-            Output(gate, isInitialised = true).also(outputs::add)
+            Output(gate, isInitialized = true).also(outputs::add)
         }.also { stream = it }
         stream.preparePiano()
         await("the piano's files tried") { logger.events("tone.error").isNotEmpty() }
@@ -383,7 +385,7 @@ class ToneStreamTest {
     fun `a piano that runs out of memory while it loads is told once and ends nothing`() {
         val starved = PianoSamples { throw OutOfMemoryError("no room for the piano") }
         val stream = ToneStream(logger, appFluteSamples, "TEST", event = "tone", threadName = "ToneStreamTest", piano = starved) {
-            Output(gate, isInitialised = true).also(outputs::add)
+            Output(gate, isInitialized = true).also(outputs::add)
         }.also { stream = it }
         stream.preparePiano()
         await("the piano's files tried") { logger.events("tone.error").isNotEmpty() }

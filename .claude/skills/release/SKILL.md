@@ -26,7 +26,7 @@ production stay manual. Release signing reads the
 `FLUTE_ASSISTANT_STORE_FILE / STORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD` env vars, then the
 gitignored `keystore.properties`; without either the release build is produced unsigned. Never
 read or print the keystore password. Release builds use whole-app R8 (a package-scoped
-optimisation crashed at startup inside androidx.startup). Process, Play Console answers and the
+optimization crashed at startup inside androidx.startup). Process, Play Console answers and the
 Secrets Manager backup recipe are in `docs/release/`. Launcher PNGs and the Play icon come from
 `java -Djava.awt.headless=true tools/IconGen.java /tmp/icons`. Raw phone captures (one per tab and the Load drawer, in each
 listing language, padded to 9:16, not uploaded) come from `tools/play-screenshots.sh` into `play-listing/captures/` with the emulator

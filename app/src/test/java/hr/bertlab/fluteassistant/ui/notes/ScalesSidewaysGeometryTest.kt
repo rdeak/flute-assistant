@@ -142,12 +142,12 @@ class ScalesSidewaysGeometryTest {
      * the card's inside and at its lowest (a round's first note stands at the foot of the hill, and its last too, bar a dominant seventh's):
      * the curve's radius less the distance from its middle to the dot's middle less the dot's own radius. The dot's middle is [footSide] and
      * a radius in from the card's edge, and as far over its foot as the strip puts the lowest dot: [ScalesSidewaysGeometry.FOOT] less the
-     * inset round the row less where [ScaleStaffGeometry.dotCentreY] stands it from the row's top.
+     * inset round the row less where [ScaleStaffGeometry.dotCenterY] stands it from the row's top.
      */
     private fun cornerClearance(size: Float, footSide: Float = ScalesSidewaysGeometry.FOOT_SIDE): Float {
         val look = ScaleStaffGeometry.DotsLook(size, ScaleStaffGeometry.DOT_GAP_LEAST, rise = 0f)
         val inset = (ScalesSidewaysGeometry.FOOT - ScaleStaffGeometry.DOTS_HEIGHT) / 2
-        val up = ScalesSidewaysGeometry.FOOT - inset - ScaleStaffGeometry.dotCentreY(0, look)
+        val up = ScalesSidewaysGeometry.FOOT - inset - ScaleStaffGeometry.dotCenterY(0, look)
         val across = footSide + size / 2
         return cornerRadius - hypot(cornerRadius - across, cornerRadius - up) - size / 2
     }
@@ -285,7 +285,7 @@ class ScalesSidewaysGeometryTest {
     }
 
     /**
-     * The picker's column is the line and the rounding of its nineteen children, moved half the slack right so that the line is centred:
+     * The picker's column is the line and the rounding of its nineteen children, moved half the slack right so that the line is centered:
      * it stands inside its card with room right of the last key for its star (9 dp beside it).
      */
     @Test

@@ -84,7 +84,7 @@ private val OCTAVE_ROWS: List<List<Int>> = StaffNotes.ALL.chunked(7).reversed()
 
 /**
  * The notes the game may ask, one pill each in [OCTAVE_ROWS]: the chosen ones a sticker in
- * their letter's colour that fills as the note is learned ([progress]), the rest dashed. A tap calls [onToggle]; the ViewModel keeps the
+ * their letter's color that fills as the note is learned ([progress]), the rest dashed. A tap calls [onToggle]; the ViewModel keeps the
  * last note from being switched off. Under them one switch row for the sound of a found
  * note ([soundOn], [onToggleSound]): a setting, so it lives here rather than on the game
  * screen. Last, one big OK button ([onDone]) closes the picker: choices apply as they are
@@ -207,15 +207,15 @@ internal fun Modifier.offKey(shape: Shape, onClick: () -> Unit): Modifier =
         .toggleable(value = false, role = Role.Checkbox) { onClick() }
 
 /**
- * A chosen note as a sticker of the sticker book: the pale tint of its letter's colour, which the
- * colour itself fills from the bottom as far as the note is learned (nothing at 0, all of it at
+ * A chosen note as a sticker of the sticker book: the pale tint of its letter's color, which the
+ * color itself fills from the bottom as far as the note is learned (nothing at 0, all of it at
  * [NoteProgress.KNOWN_AT]), and a star over the corner once it is known. The progress is a picture,
  * so no number is on the key; a screen reader hears the name, and "learned" after it once the star is
  * there. With [onClick] it is the picker's button, to switch the note off; without, a plain key in the
  * same look, for the summary. [grew] is a note that moved up this round: a sparkle over the other corner
  * and the trophy's hop. The summary's keys are larger than the picker's: [scale] is how much, and the
  * name, the star and the sparkle grow by it (the picker's keys on a phone on its side are larger too, and keep the
- * upright key's name and star: their [scale] is 1). With [from], the progress a round began with, the colour
+ * upright key's name and star: their [scale] is 1). With [from], the progress a round began with, the color
  * starts as high as the note was then and rises (or sinks, after a miss) to where [progress] has it,
  * a little after the key appears: the round's reward, seen as it is earned.
  *
@@ -268,7 +268,7 @@ internal fun NoteKey(
 
 /**
  * A sticker's face, the look the sticker book's keys ([NoteKey]) and the scales game's ([ScaleSticker]) share: the pale
- * [tint] of a letter's colour, which the [letter]'s colour itself fills from the bottom as far as [share] says (0 to 1), its
+ * [tint] of a letter's color, which the [letter]'s color itself fills from the bottom as far as [share] says (0 to 1), its
  * [name] ([StickerLabel]) and a star over the corner once it is [learned]. With [onClick] it is the picker's button, to
  * switch it off; without, a plain key in the same look, for the summary.
  *
@@ -277,7 +277,7 @@ internal fun NoteKey(
  * for and the 14 dp star at 50 dp. That height is the key's own, but for a key that only stands larger on a wider page.
  *
  * The name is drawn in ink on a light ground and in the theme's text on the dark tint of night. It sits across the fill's
- * edge while the key is under way, so where the two grounds want different colours (night) it is drawn twice, each copy
+ * edge while the key is under way, so where the two grounds want different colors (night) it is drawn twice, each copy
  * clipped to its ground; the copy a screen reader and a test find is the tint's and says [description], and the fill's is
  * a picture only, which says nothing.
  *
@@ -387,12 +387,12 @@ private val StickerCorner = 14.dp
 private val StickerLabelFloor = 8.dp
 private val StickerLabelAir = 4.dp
 
-/** How much of a key the colour fills for [midi] at [progress]: nothing at 0, all of it at [NoteProgress.KNOWN_AT]. */
+/** How much of a key the color fills for [midi] at [progress]: nothing at 0, all of it at [NoteProgress.KNOWN_AT]. */
 private fun shareOf(progress: NoteProgress, midi: Int): Float =
     progress.countOf(midi).coerceIn(0, NoteProgress.KNOWN_AT).toFloat() / NoteProgress.KNOWN_AT
 
 /**
- * The share of a key its colour fills right now. With no [start] (the picker) it is [target] at once. With one
+ * The share of a key its color fills right now. With no [start] (the picker) it is [target] at once. With one
  * (the summary) it begins at [start] and, [RISE_DELAY_MS] after the key appears, moves to [target] over
  * [RISE_MS], so the child sees the note grow; the phone's own "remove animations" setting makes it a jump.
  */
@@ -413,7 +413,7 @@ private const val RISE_DELAY_MS = 400L
 private const val RISE_MS = 900
 
 /**
- * A key-sized box that draws [content], centred, only on one ground of the key: the filled part, the
+ * A key-sized box that draws [content], centered, only on one ground of the key: the filled part, the
  * lower [share] of the height, when [onFill], else the tint above it. Each box is the key's own size,
  * so the clip's edge is the fill's, whatever the size of the name inside.
  */
@@ -434,7 +434,7 @@ private fun ClippedToGround(share: Float, onFill: Boolean, content: @Composable 
     ) { content() }
 }
 
-/** The colour of a key's name on [ground]: ink on a bright one, [text] (the theme's) on a dark one. */
+/** The color of a key's name on [ground]: ink on a bright one, [text] (the theme's) on a dark one. */
 internal fun labelOn(ground: Color, text: Color): Color = if (ground.luminance() > LIGHT_GROUND) InkOnFill else text
 
 /** The smallest a word gets in the sideways page's 100 dp column (Pick, Sound): under the app's `WordFloor`, as the column is narrow. */
@@ -452,7 +452,7 @@ internal val NoteKeyOverhang = 10.dp
 /** A note's name on the picker's own key: what a key that is off shows, whatever its size on the page (after [NoteKeyHeight], which it reads). */
 private val PickerLabelSize = NoteKeyHeight * LABEL_SHARE
 
-/** A ground lighter than this takes ink; a darker one the theme's own text colour. */
+/** A ground lighter than this takes ink; a darker one the theme's own text color. */
 private const val LIGHT_GROUND = 0.2f
 
 /**

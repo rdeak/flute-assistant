@@ -111,7 +111,7 @@ class MetronomeScreenTest {
     }
 
     @Test
-    fun tapping_the_number_opens_a_wheel_with_the_neighbouring_tempos() {
+    fun tapping_the_number_opens_a_wheel_with_the_neighboring_tempos() {
         show(MetronomeUiState(config = MetronomeConfig(bpm = 120)))
         compose.onNodeWithText("119").assertDoesNotExist()
         compose.onNodeWithText("120").performClick()
@@ -144,7 +144,7 @@ class MetronomeScreenTest {
     }
 
     @Test
-    fun tapping_the_centre_value_closes_the_wheel() {
+    fun tapping_the_center_value_closes_the_wheel() {
         show(MetronomeUiState(config = MetronomeConfig(bpm = 120)))
         compose.onNodeWithText("120").performClick()
         compose.onNodeWithText("119").assertIsDisplayed()

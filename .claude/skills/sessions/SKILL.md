@@ -14,11 +14,11 @@ the newest `FileSessionRecorder.KEEP` (20) kept (what follows is the old run's s
 2026-11-27: that run, its recorder's start and frame table and its replay were removed in Task 12 of 2026-11-27, and its
 folders in `sessions/` are sound and history now; a run on the beat, every run since 2026-11-27, writes its own kind
 into the same three files: "A beat session" below):
-`audio.wav` (the samples the engine analysed,
+`audio.wav` (the samples the engine analyzed,
 mono 32-bit float at the microphone's rate, from the first hop after it opened, so hop `k` of the
 file is the newest hop of frame `k`), `frames.csv` (one row per frame the view model processed:
 frame, ms, f, p, level, minLevel, decision, sounding, onset `fresh`/`step`, verdict, the step
-waited on before the judgement and its note, heardNow, advice, repeatHeld, finishing, hearing,
+waited on before the judgment and its note, heardNow, advice, repeatHeld, finishing, hearing,
 the tracker's floor, the walk (`walk,halfBeat,phase`, since 2026-11-11; `walk,sixteenth,phase`, in sixteenths, since 2026-11-25) and the arrow of a note
 walked off its pitch (`pitch`: HIGH, LOW or empty, since 2026-11-14) and a mark already given that changed on the
 frame (`changed`: `<index>:<MARK>` or empty, since 2026-11-16: ✋ held too long); what the
@@ -47,7 +47,7 @@ over the cable, and never goes into git (the repository is public): `/sessions/`
 folder are ignored.
 
 How it is wired: `AudioRecordTunerEngine` has an `AudioTap` (`opened`, `samples` per hop on its IO
-thread, never for a hop read after the collector cancelled, since a run restarted within one hop
+thread, never for a hop read after the collector canceled, since a run restarted within one hop
 would otherwise begin with the last hop of the run before, `closed`; `AudioRecordTunerEngineTest`
 checks that on the emulator's microphone) and `FluteViewModel` a `ListenRecorder` (`start(BeatRun.Setup)` before
 `flute.listen` and the microphone, `click` for every click told to the run, `frame(BeatFrame)` per frame, `timing` after

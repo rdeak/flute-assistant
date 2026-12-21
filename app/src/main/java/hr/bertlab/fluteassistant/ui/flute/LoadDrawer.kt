@@ -162,7 +162,7 @@ internal fun DrawerLine(text: String, modifier: Modifier = Modifier, maxLines: I
 /**
  * One tile of a flute drawer, the Load drawer's and since 2026-12-17 the clear drawer's ([ClearDrawer]): [emoji] over its
  * [words], a raised button ([ChunkyButton]: the plain raised fill, the ink outline and its shadow, as the slot drawer's covers
- * and the mockup's `.tile2`; the final review of 2026-12-11, after a build in the card's colours with its pale border and no
+ * and the mockup's `.tile2`; the final review of 2026-12-11, after a build in the card's colors with its pale border and no
  * shadow, which is what a place that cannot be pressed looks like), named by its words. [color] is its fill (the raised
  * white unless told), [textColor] its words' (the theme's text unless told: white on the clear drawer's red Erase).
  */

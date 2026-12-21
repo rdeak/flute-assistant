@@ -327,7 +327,7 @@ private val LastHandle = AbsoluteRoundedCornerShape(topLeftPercent = 0, topRight
 
 /**
  * The words that say how to choose a part (since 2026-12-15, spec `2026-12-15-flute-play-a-part-design.md`, "The words"): one
- * line centred in [modifier]'s box, [padding] in from each side, bold in the muted text's colour as the empty staff's hint is,
+ * line centered in [modifier]'s box, [padding] in from each side, bold in the muted text's color as the empty staff's hint is,
  * up to 20 sp and shrinking to [HintFloor]. Plain text a screen reader reads in its place, not a `TabLine`: they are not the
  * tab's line, and nothing in them changes to be told. Upright with the flute alone the page's top row holds them ([FlutePage],
  * [PageGeometry.WORDS_ROW], since 2026-12-17; the names room from 2026-12-15), and on a phone on its side the knob's row

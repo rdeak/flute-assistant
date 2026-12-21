@@ -238,7 +238,7 @@ private val trayEnd = 14.dp
 /**
  * Each of [cells] (a bead or a kind's mark, or the backpack: round pictures, each taken as the circle its box holds, as wide as the
  * box's longer side) stands inside the tray's [face] and clear of its rounded corners ([trayCorner]), to the outline's inner edge. A
- * cell between the corners' centres need only be inside the outline; one beside a corner keeps its circle within the corner's inner
+ * cell between the corners' centers need only be inside the outline; one beside a corner keeps its circle within the corner's inner
  * circle. A box's own corner would stand past the curve where the bead does not.
  */
 internal fun assertCellsClearOfTheEnds(case: String, face: DpRect, cells: List<DpRect>) {
@@ -253,7 +253,7 @@ internal fun assertCellsClearOfTheEnds(case: String, face: DpRect, cells: List<D
         val ax = cx.coerceIn(face.left + round, face.right - round)
         val ay = cy.coerceIn(face.top + round, face.bottom - round)
         val reach = Dp(hypot((cx - ax).value, (cy - ay).value)) + radius
-        assertTrue("$case: $cell reaches $reach from its corner's centre, the outline's inside is $inner in ($face)", reach <= inner + 0.5.dp)
+        assertTrue("$case: $cell reaches $reach from its corner's center, the outline's inside is $inner in ($face)", reach <= inner + 0.5.dp)
     }
 }
 
@@ -279,8 +279,8 @@ internal fun SemanticsNodeInteractionsProvider.assertRowsInTheMiddleOfTheTray(ca
 
 /**
  * Pick's two beads for G major (learned) and D major (not yet), by pixels: the tray's or the corner's, [case] names which. The first is G's
- * solid colour and the second D's pale tint, each read as the commonest colour of the bead's inside, at [density] pixels to the dp. A
- * device's: the JVM draws no such picture. The round's own thing is ringed, and the ring is drawn over its neighbours (`zIndex`), so its bead
+ * solid color and the second D's pale tint, each read as the commonest color of the bead's inside, at [density] pixels to the dp. A
+ * device's: the JVM draws no such picture. The round's own thing is ringed, and the ring is drawn over its neighbors (`zIndex`), so its bead
  * stands last in the semantics tree whatever its place: the beads are taken left to right, as the layout puts them.
  */
 internal fun SemanticsNodeInteractionsProvider.assertGMajorIsSolidAndDMajorItsTint(case: String, density: Float) {
@@ -296,7 +296,7 @@ internal fun SemanticsNodeInteractionsProvider.assertGMajorIsSolidAndDMajorItsTi
         }
         return Color(counts.maxBy { it.value }.key)
     }
-    assertEquals("$case: G major is learned: its bead is G's colour", noteColor(Pitch(Letter.G, 0, 4)).toArgb(), commonest(0).toArgb())
+    assertEquals("$case: G major is learned: its bead is G's color", noteColor(Pitch(Letter.G, 0, 4)).toArgb(), commonest(0).toArgb())
     assertEquals("$case: D major is not: its bead is D's tint", LightFluteColors.noteTints[Letter.D.ordinal].toArgb(), commonest(1).toArgb())
 }
 
@@ -380,6 +380,6 @@ internal fun assertBoxClearOfTheCorners(case: String, face: DpRect, box: DpRect,
         val ax = x.coerceIn(face.left + round, face.right - round)
         val ay = y.coerceIn(face.top + round, face.bottom - round)
         val reach = Dp(hypot((x - ax).value, (y - ay).value))
-        assertTrue("$case: the corner $x x $y of $box reaches $reach from its corner's centre, the outline's inside is $inner in ($face), and ${clearBy} more is asked", reach <= inner + 0.5.dp - clearBy)
+        assertTrue("$case: the corner $x x $y of $box reaches $reach from its corner's center, the outline's inside is $inner in ($face), and ${clearBy} more is asked", reach <= inner + 0.5.dp - clearBy)
     }
 }

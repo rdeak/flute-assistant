@@ -14,11 +14,11 @@ import kotlin.math.sin
 enum class ClickVariant { ACCENT, BEAT }
 
 /**
- * Procedurally synthesises the click samples, so the app needs no bundled audio assets and
+ * Procedurally synthesizes the click samples, so the app needs no bundled audio assets and
  * every sound is generated at the device's native sample rate (no resampling latency).
  *
  * The click is a woodblock: a short, bright "tok" of decaying partials plus a 2 ms noise
- * transient. All output is mono float PCM normalised to a 0.9 peak and faded to exact silence
+ * transient. All output is mono float PCM normalized to a 0.9 peak and faded to exact silence
  * at the end.
  */
 object ClickSynth {
@@ -40,7 +40,7 @@ object ClickSynth {
             val transient = 0.6 * noise.next() * exp(-t / 0.001)
             out[i] = (body + overtone + transient).toFloat()
         }
-        return normalise(fadeOut(out, frames(5.0, sampleRate)))
+        return normalize(fadeOut(out, frames(5.0, sampleRate)))
     }
 
     private fun frames(ms: Double, sampleRate: Int): Int = (ms / 1000.0 * sampleRate).toInt()
@@ -58,7 +58,7 @@ object ClickSynth {
         return pcm
     }
 
-    private fun normalise(pcm: FloatArray): FloatArray {
+    private fun normalize(pcm: FloatArray): FloatArray {
         var peak = 0f
         for (v in pcm) peak = maxOf(peak, abs(v))
         if (peak > 0f) {

@@ -34,7 +34,7 @@ class FluteSamplesTest {
             assertTrue("$midi: loop ${note.loopStart}..${note.loopEnd}", note.loopStart > 0 && note.loopLength > note.sampleRate * 2 / 5)
             assertTrue("$midi: a room of ${note.tailLength} samples", note.tailLength > note.sampleRate / 2)
             assertTrue("$midi: release ${note.releaseDbPerSecond}", note.releaseDbPerSecond in 150.0..350.0)
-            // A room answers each note differently: a neighbour's is the file's, louder or quieter by up to 9 dB.
+            // A room answers each note differently: a neighbor's is the file's, louder or quieter by up to 9 dB.
             assertTrue("$midi: room ${note.roomGain(midi)}", note.roomGain(midi) in 0.35f..2.83f)
             if (midi == note.midi) assertEquals(1f, note.roomGain(midi), 0f)
         }
@@ -216,7 +216,7 @@ class FluteSamplesTest {
         assertThrows(IOException::class.java) { empty.note(60) }
     }
 
-    /** A note no file names is not played from a neighbour: the neighbour may be of another recording. */
+    /** A note no file names is not played from a neighbor: the neighbor may be of another recording. */
     @Test
     fun `a note no file names, or two do, is an IOException`() {
         fun list(vararg lines: String) = FluteSamples { name ->

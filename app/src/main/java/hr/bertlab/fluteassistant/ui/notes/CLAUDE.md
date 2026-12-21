@@ -46,7 +46,7 @@ change that part).
   the `round_progress` plural ("9 of 29 notes"), on `RoundProgress` (the stars' row) and the scales game's `ScaleDots`; and a
   staff place's position, `staff_position` ("Staff position %1$d", the next rule: a place, never a note).
 - The summary is one message (the user's pick of 2026-11-10): no tiles and no second row of stars in
-  the card. The keys are the reward: large, in rows of up to five, their colour rising from where
+  the card. The keys are the reward: large, in rows of up to five, their color rising from where
   the round began. Do not add a tile, a streak, an aim or a speed back without the user.
 - For a screen reader the staff's places are named by position ("Staff position N"), never by
   note, so it does not give the answer away. The feedback line and Hold's line speak by themselves, without their emoji
@@ -84,7 +84,7 @@ change that part).
   phone's Back are never held back.
 - Another note switched in the picker, or Again, starts a fresh round in the game that is open, and so does a tap on the scales
   game's name button; opening Pick starts nothing.
-- A cancelled touch answers nothing (`change.isConsumed`, the gesture's `finally`).
+- A canceled touch answers nothing (`change.isConsumed`, the gesture's `finally`).
 - A Hear phrase is asked for only while the staff is on screen: `OpenGame` (the open game, in `NotesContent`) calls
   `onPhraseShown` above the sideways branch, and the view model plays each `phraseId` once.
   `stopSound()` means "the screen went away".
@@ -158,7 +158,7 @@ change that part).
   - Pick on the game screen shows everything chosen. Upright it is a tray, a full-width button under the full-width name button (the
     fingering, or the summary's headline), and it never ends in "…" there. It is one button: no bead takes a tap of its own, and a screen
     reader hears "Choose scales". Its word has a room of its own, so large text never takes the beads'. On a phone on its side Pick stays
-    in the column: on the question its foot stands on the column's foot and it grows upward, on the summary it stands centred between the
+    in the column: on the question its foot stands on the column's foot and it grows upward, on the summary it stands centered between the
     ⬅️ and Again. It never reaches the ⬅️ or Again. It shows everything chosen but for one plain "…" on the summary, where even 12 dp
     beads do not hold the choice. Do not put Pick back beside the name, nor bring back a cap of five beads.
   - The tab's least height for the question and the summary is 602 dp plus the tray's growth (`ScalePickTrayGeometry.growth`), so the

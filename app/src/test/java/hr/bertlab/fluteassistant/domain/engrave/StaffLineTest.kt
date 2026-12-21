@@ -232,7 +232,7 @@ class StaffLineTest {
         assertEquals(listOf(Accidental.SHARP, null, Accidental.NATURAL), signs(n(66), n(67), n(65)))
 
     @Test
-    fun `a sign above c3 is written and cancelled as below it`() =
+    fun `a sign above c3 is written and canceled as below it`() =
         assertEquals(listOf(Accidental.SHARP, Accidental.NATURAL), signs(n(90), n(89))) // F♯6 then F6
 
     @Test
@@ -395,7 +395,7 @@ class StaffLineTest {
     }
 
     @Test
-    fun `a tied note's eighth is beamed with its neighbour, and a lone one keeps its flag`() {
+    fun `a tied note's eighth is beamed with its neighbor, and a lone one keeps its flag`() {
         // The quarter on the second half of beat 2 is written eighth ⌒ eighth: its first piece joins the eighth before
         // it, its second stands alone on beat 3.
         val tune = listOf(note(60, QUARTER), note(62, EIGHTH), note(64, QUARTER))
@@ -410,7 +410,7 @@ class StaffLineTest {
 
     /**
      * Every written thing of [marks] in order, with where each piece starts in the tune's time: (step, piece) for a
-     * piece, null for anything else (a breath, a bar line), so "one after another" means neighbours in [written].
+     * piece, null for anything else (a breath, a bar line), so "one after another" means neighbors in [written].
      */
     private class Written(marks: List<LineMark>) {
         val written = mutableListOf<Pair<Int, Int>?>()
@@ -495,7 +495,7 @@ class StaffLineTest {
     }
 
     @Test
-    fun `no two neighbouring note pieces shorter than a quarter in one beat group keep their flags`() {
+    fun `no two neighboring note pieces shorter than a quarter in one beat group keep their flags`() {
         val run = List(60) { note(60 + it % 12, HoldLength.entries[it % 5]) }
         var checked = 0
         for (signature in TimeSignature.entries) {

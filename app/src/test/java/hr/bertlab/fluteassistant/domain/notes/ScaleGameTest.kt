@@ -40,7 +40,7 @@ class ScaleGameTest {
     private val b4 = notes[2]
     private val fSharp5 = notes[6]
 
-    /** E5: no neighbour of A4, the note wanted after the tonic, so a wrong note there. */
+    /** E5: no neighbor of A4, the note wanted after the tonic, so a wrong note there. */
     private val wrong = 76
 
     /** One frame of [midi] whose quietest stretch falls to [minLevel]: a tongue with no silence, or a breath's dip. */

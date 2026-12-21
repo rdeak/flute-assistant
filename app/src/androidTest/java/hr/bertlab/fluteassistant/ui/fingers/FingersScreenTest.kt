@@ -113,13 +113,13 @@ class FingersScreenTest {
     @Test
     fun an_off_keys_name_is_the_muted_text() {
         show(FingerPick(signWaiting = true))
-        fun colour(name: String): Color {
+        fun color(name: String): Color {
             val layouts = mutableListOf<TextLayoutResult>()
             compose.onNodeWithText(name, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
             return layouts.single().layoutInput.style.color
         }
-        assertEquals("D, off", LightFluteColors.mutedText, colour("D"))
-        assertEquals("C♯, on", InkOnFill, colour("C♯"))
+        assertEquals("D, off", LightFluteColors.mutedText, color("D"))
+        assertEquals("C♯, on", InkOnFill, color("C♯"))
     }
 
     /** And whole, not faded, on a device: the darkest pixel in the off D's middle half is the muted text. */

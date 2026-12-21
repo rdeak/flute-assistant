@@ -24,21 +24,21 @@ import hr.bertlab.fluteassistant.ui.theme.Sun
  */
 
 /**
- * A filled place [radius] large about [centre], the [ink] [edge] inside it: the one she is on in the sun's yellow, a played
- * dot in its letter's colour ([fill]).
+ * A filled place [radius] large about [center], the [ink] [edge] inside it: the one she is on in the sun's yellow, a played
+ * dot in its letter's color ([fill]).
  */
-internal fun DrawScope.drawPlaceFilled(centre: Offset, radius: Float, edge: Float, ink: Color, fill: Color = Sun) {
-    drawCircle(fill, radius, centre)
-    drawCircle(ink, radius - edge / 2, centre, style = Stroke(edge))
+internal fun DrawScope.drawPlaceFilled(center: Offset, radius: Float, edge: Float, ink: Color, fill: Color = Sun) {
+    drawCircle(fill, radius, center)
+    drawCircle(ink, radius - edge / 2, center, style = Stroke(edge))
 }
 
 /**
- * A place to come: a ring of dashes ([dashed]) in [color], its middle line [radius] from [centre]. A circle, whose dashes
+ * A place to come: a ring of dashes ([dashed]) in [color], its middle line [radius] from [center]. A circle, whose dashes
  * begin at its right: a dot's few dashes stand where they stood (as a rounded box's outline, `dashedBorder`'s way, they
  * turned, and a dot's ring read as a C), and a star's place's fourteen go round evenly either way.
  */
-internal fun DrawScope.drawPlaceToCome(centre: Offset, radius: Float, dashed: Stroke, color: Color) =
-    drawCircle(color, radius, centre, style = dashed)
+internal fun DrawScope.drawPlaceToCome(center: Offset, radius: Float, dashed: Stroke, color: Color) =
+    drawCircle(color, radius, center, style = dashed)
 
 /**
  * A place of the stars' or the balloons' row that holds no mark yet, [size] large: the yellow dot of the one she is on

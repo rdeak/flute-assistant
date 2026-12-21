@@ -42,7 +42,7 @@ import org.junit.runner.RunWith
  * cover's C♯⁴ ran under it). The sizes are each screen's own (`NotesScreen`, `NotesSideways`, `HoldStage`, `Shelf`; 18 dp is a
  * cover's bubble where its label has under 32 dp of room, on no phone tested). A cover's 22 dp circle holds no fixed-do "Sol³" or
  * "Do♯⁴" at any size down to the 8 dp floor: the bubble alone draws such a name at the floor across it, and a cover widens it into
- * a pill or shows its colour alone (`coverMarks`, the user's yes of 2026-12-17; `SlotDrawerTest`). Here a cover holds the letter
+ * a pill or shows its color alone (`coverMarks`, the user's yes of 2026-12-17; `SlotDrawerTest`). Here a cover holds the letter
  * languages' names inside at the normal text size and at twice it (the octave gap is 2 dp at any size), all of them at 22 dp and
  * the white notes' at 18, and every other name at no less than the floor.
  */

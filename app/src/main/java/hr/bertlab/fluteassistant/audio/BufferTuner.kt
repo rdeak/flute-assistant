@@ -18,8 +18,8 @@ internal class BufferTuner(private val blockFrames: Int, private val capacityFra
     /** The track's underruns when the first block was written; -1 before that. */
     private var seen = -1
 
-    /** The size to open with, [learntFrames] being what an output before this one grew to (0 for none). */
-    fun startFrames(learntFrames: Int): Int = maxOf(START_BLOCKS * blockFrames, learntFrames).coerceAtMost(capacityFrames)
+    /** The size to open with, [learnedFrames] being what an output before this one grew to (0 for none). */
+    fun startFrames(learnedFrames: Int): Int = maxOf(START_BLOCKS * blockFrames, learnedFrames).coerceAtMost(capacityFrames)
 
     /**
      * The size the buffer should have after a block is written, the track having counted [underruns] so far and its

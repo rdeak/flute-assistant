@@ -70,7 +70,7 @@ private const val HEAD_HEIGHT = 1f
 
 /**
  * The sticker key, the last of the tools' first group (since 2026-12-11; in their third column before): [open] (the face showing) it is down in its ring, as the ♯♭ key waiting;
- * off (a grey key) while [enabled] is false, with no step to put a sticker on, unless it is down.
+ * off (a gray key) while [enabled] is false, with no step to put a sticker on, unless it is down.
  */
 @Composable
 internal fun StickerKey(open: Boolean, enabled: Boolean, onStickers: () -> Unit, modifier: Modifier = Modifier) {
@@ -81,7 +81,7 @@ internal fun StickerKey(open: Boolean, enabled: Boolean, onStickers: () -> Unit,
     }
 }
 
-/** A sticker on the face, in a letter key's place: a plain key with its picture; off (a grey key) where it writes nothing. */
+/** A sticker on the face, in a letter key's place: a plain key with its picture; off (a gray key) where it writes nothing. */
 @Composable
 internal fun StickerFaceKey(sticker: Sticker, off: Boolean, onSticker: (Sticker) -> Unit, modifier: Modifier = Modifier) {
     val ink = FluteTheme.colors.text
@@ -132,7 +132,7 @@ private fun StickerPicture(width: Dp, height: Dp, draw: DrawScope.() -> Unit) {
     }
 }
 
-/** Picture A: the fermata over a p, both centred, the pair in the middle of the key's picture. */
+/** Picture A: the fermata over a p, both centered, the pair in the middle of the key's picture. */
 private fun DrawScope.drawKeyFace(paint: Paint, ink: Color) {
     val fermataRise = KEY_FERMATA_EM / 4 * MusicSymbols.FERMATA_RISE
     val pRise = KEY_P_EM / 4 * MusicSymbols.P_RISE
@@ -179,7 +179,7 @@ private fun DrawScope.drawSticker(paint: Paint, sticker: Sticker, ink: Color) {
     }
 }
 
-/** A group's pill picture, centred: the note group's four marks in a row, or p, a small crescendo and f. */
+/** A group's pill picture, centered: the note group's four marks in a row, or p, a small crescendo and f. */
 private fun DrawScope.drawGroup(paint: Paint, group: StickerGroup, ink: Color) {
     val cx = GroupPictureWidth.value / 2
     val cy = GroupPictureHeight.value / 2

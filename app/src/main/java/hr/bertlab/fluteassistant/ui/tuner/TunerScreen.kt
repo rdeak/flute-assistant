@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -29,6 +28,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.tuner.TunerMode
 import hr.bertlab.fluteassistant.ui.common.FINGERING_ASPECT_RATIO
@@ -48,8 +48,8 @@ import hr.bertlab.fluteassistant.ui.common.fitOrScroll
 import hr.bertlab.fluteassistant.ui.common.labelRes
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.noteLabel
-import hr.bertlab.fluteassistant.ui.common.rememberMicrophonePermission
 import hr.bertlab.fluteassistant.ui.common.quietKeys
+import hr.bertlab.fluteassistant.ui.common.rememberMicrophonePermission
 import hr.bertlab.fluteassistant.ui.common.rememberSteady
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 
@@ -76,17 +76,15 @@ fun TunerScreen(
         }
     }
 
-    // Only hold the microphone while this screen is started (visible). Re-checking the
-    // permission here picks up a grant made in system Settings while the app was stopped.
-    // Telling the view model of a grant it has not heard of (that one, or on the first opening
-    // after the app starts) changes this effect's key, so the effect ends and runs again, and
-    // that run opens the microphone. Hence the `else`: opening it in this run too opened it
-    // twice, the first time only for the key change to close it again (TunerScreenMicrophoneTest).
+    // Subscribes to the microphone feed. The ViewModel's WhileSubscribed ensures the mic
+    // opens when we collect here (while the screen is started) and closes when we navigate away.
+    viewModel.activeMicFlow.collectAsStateWithLifecycle(initialValue = null)
+
+    // Re-check the permission when returning to the app or if the recorded grant state changes.
+    // This correctly handles system-level revocation and Robolectric testing edge-cases.
     LifecycleStartEffect(state.mic.granted) {
-        val granted = mic.isGranted()
-        if (granted != state.mic.granted) viewModel.onPermissionResult(granted)
-        else if (granted) viewModel.startListening()
-        onStopOrDispose { viewModel.stopListening() }
+        viewModel.onPermissionResult(mic.isGranted())
+        onStopOrDispose { }
     }
 
     val actions = remember(viewModel, mic) {
@@ -103,6 +101,13 @@ fun TunerScreen(
     }
     TunerContent(state = state, actions = actions, modifier = modifier)
 }
+
+/** A tap with no ripple: the sound or the guide answers it. No interaction source is kept, as nothing reads one. */
+private fun Modifier.noRippleClickable(
+    onClickLabel: String? = null,
+    role: Role? = null,
+    onClick: () -> Unit,
+) = clickable(interactionSource = null, indication = null, onClickLabel = onClickLabel, role = role, onClick = onClick)
 
 /**
  * Everything the tuner can ask for, as one object, so [TunerContent] takes its state and this.
@@ -129,14 +134,14 @@ class TunerActions(
  * The whole tuner, from the top: the two mode pills; one line of words ([StatusLine]: what to change when there is
  * something, else how the sound is); then a stage, the card, with the pitch window and the fingering. The window's home
  * ring is either the note the child chose to play ([TunerMode.TARGET], with ‹ › to change it) or the nearest note to the
- * one being played ([TunerMode.IDENTIFY], where the arrows' room stays empty so nothing moves), and its bubble floats up
+ * one being played ([TunerMode.IDENTIFY], where the arrows' room stays empty so nothing moves). Its bubble floats up
  * or down from it with the child's sound. No numbers beyond the octave in the note name: a child only needs to know
  * whether to go up or down.
  *
- * Since 2026-11-18 (the user: "tunner tune view is packed, all elements are figthing for attention and overlapping ...
- * drop buttons hear how from view completly"; option B of `2026-11-18-tuner-calmer-tune-design.md`) there are no Hear
+ * Since 2026-11-18 (the user: "tuner tune view is packed, all elements are fighting for attention and overlapping ...
+ * drop buttons hear how from view completely"; option B of `2026-11-18-tuner-calmer-tune-design.md`) there are no Hear
  * and How? buttons and no second line: in Tune mode a tap on the window plays the chosen note, a line that names a fix
- * on the flute opens the guide on its card, and the flute is in colour only while it helps ([TunerFingering]). The
+ * on the flute opens the guide on its card, and the flute is in color only while it helps ([TunerFingering]). The
  * window grows into the room they left. The line stood under the fingering until 2026-11-17 ("move ... label to top so
  * it does not overlap with flute"). Upright only: on its side the words stand beside the window (`TunerSideways`).
  */
@@ -199,7 +204,7 @@ fun TunerContent(state: TunerUiState, actions: TunerActions, modifier: Modifier 
                     TunerWindow(state, actions.onPlayNote, windowModifier, maxScale = WINDOW_MAX_SCALE)
                 }
 
-                // Which keys to press: for the ring's note, chosen or heard, in colour only while it helps.
+                // Which keys to press: for the ring's note, chosen or heard, in color only while it helps.
                 TunerFingering(state.homeMidi, state.fingeringLit)
             }
         }
@@ -217,7 +222,7 @@ private fun TunerMicrophoneCard(state: TunerUiState, actions: TunerActions, modi
 }
 
 /**
- * The pitch window shrinks to fit a small phone; only below a least height (split screen, a tiny
+ * The pitch window shrinks to fit a small phone; only below the least height (split screen, a tiny
  * phone) does the tab scroll instead: this much and the fingering's own height, under which the window,
  * at its least (120 dp), would stand on the chart. The fingering fills the stage's inside, the tab less [TabSide] and
  * [StagePadding] either side, and its height follows that width (340:56 since the book-style chart of 2026-11-24), so
@@ -243,13 +248,13 @@ internal const val GUIDE_STAGE_TAG = "guide_stage"
 
 internal val TunerMode.emoji: String
     get() = when (this) {
-        TunerMode.IDENTIFY -> "\uD83D\uDD0D" // magnifying glass
-        TunerMode.TARGET -> "\uD83C\uDFAF" // direct hit
+        TunerMode.IDENTIFY -> "🔍" // magnifying glass
+        TunerMode.TARGET -> "🎯" // direct hit
     }
 
 /**
  * Two chunky pills on top of the tuner, an emoji and a word each: "Which?" names whatever
- * is played, "Tune" measures against the note the child chose. The chosen one is in the chosen colour (`FluteColors.chosen`).
+ * is played, "Tune" measures against the note the child chose. The chosen one is in the chosen color (`FluteColors.chosen`).
  */
 @Composable
 private fun TunerModeChoice(mode: TunerMode, onSelect: (TunerMode) -> Unit) {
@@ -265,9 +270,9 @@ private fun TunerModeChoice(mode: TunerMode, onSelect: (TunerMode) -> Unit) {
 
 /**
  * The tuner's one line of words, written once for both layouts (since 2026-11-18, when the advice line under the
- * flute joined it: "all elements are figthing for attention"). What it says is [TunerUiState.line], and this only
+ * flute joined it: "all elements are fighting for attention"). What it says is [TunerUiState.line], and this only
  * turns it into words: what to change when there is something (roll the flute, the head joint, air, fingers, come
- * closer, a clear note), else how the sound is. A failed microphone takes the line, in the error colour. It bounces
+ * closer, a clear note), else how the sound is. A failed microphone takes the line, in the error color. It bounces
  * in when the note comes into tune, and shrinks rather than wraps when the words are long, to a floor in dp
  * (`WordFloor`).
  *
@@ -305,9 +310,7 @@ internal fun StatusLine(
         onClick = saidCard?.let { card -> { onOpenGuide(card) } },
         onClickLabel = howToTune.takeIf { saidCard != null },
         tap = if (guideCard != null) {
-            Modifier.clickable(
-                interactionSource = null,
-                indication = null,
+            Modifier.noRippleClickable(
                 onClickLabel = howToTune,
                 role = Role.Button,
             ) { onOpenGuide(guideCard) }
@@ -356,9 +359,9 @@ internal fun TunerWindow(state: TunerUiState, onPlayNote: () -> Unit, modifier: 
 /**
  * Which keys to press for the ring's note ([midi], chosen or heard; none in Which? silence), across the room it is
  * given: written once for both layouts, which pass their own [modifier] (the sideways one tags it for the tests).
- * The pressed keys are in the note's colour while it helps ([lit], `TunerUiState.fingeringLit`: before a sound, and
- * on another note or octave) and grey while the right note sounds, so the eyes go to the window (since 2026-11-18,
- * option B of the calmer Tune view; the grey is [quietKeys]). The colour fades; nothing moves.
+ * The pressed keys are in the note's color while it helps ([lit], `TunerUiState.fingeringLit`: before a sound, and
+ * on another note or octave) and gray while the right note sounds, so the eyes go to the window (since 2026-11-18,
+ * option B of the calmer Tune view; the gray is [quietKeys]). The color fades; nothing moves.
  */
 @Composable
 internal fun TunerFingering(midi: Int?, lit: Boolean, modifier: Modifier = Modifier) {

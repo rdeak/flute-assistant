@@ -224,7 +224,7 @@ private fun SideStop(card: Dp, column: Dp, onStop: () -> Unit) {
 
 /**
  * One of the first screen's big buttons, the same upright ([PlayRow], [StopRow]) and on a phone on its side
- * ([SidePlayPair], [SideStop]): its drawn icon, its [word], its colour, what it does and whether it can.
+ * ([SidePlayPair], [SideStop]): its drawn icon, its [word], its color, what it does and whether it can.
  */
 private class FirstButton(
     val icon: ImageVector,
@@ -254,8 +254,8 @@ private val SideButtonGap = 12.dp
  * a tap on the number's half opening the slot drawer ([onSlots]) and on its 📂 half the Load drawer ([onLoad], since
  * 2026-12-11). The caller draws the row after the page, so the tab's foot covers the card's outline. While the tune runs, or a refused file's words stand, [WordsRow] takes the row's place (since 2026-12-11).
  * [words] (since 2026-12-15, on a phone on its side with a piano, where the flute has no names row): the words that say how to
- * choose a part ([PartWords]), centred between the knob, its badge included, and the tab, with no padding of their own (their
- * neighbours stand clear already), and none where they do not fit whole; nothing else in the row moves.
+ * choose a part ([PartWords]), centered between the knob, its badge included, and the tab, with no padding of their own (their
+ * neighbors stand clear already), and none where they do not fit whole; nothing else in the row moves.
  */
 @Composable
 internal fun SpeedRow(
@@ -295,7 +295,7 @@ internal fun SpeedRow(
  * screen", after "Get ready" on a duet's band read as the piano's), in the speed row's room over the page, the knob and the
  * tab gone: while the tune runs the run's ([runningLine]: "🪈 Get ready: B4", Listen to me's tips, the ended run's until
  * Stop), at rest a refused file's until the next tap. The row's whole width, up to 28 sp on up to two balanced lines,
- * shrinking to the words' floor before a word is cut, in the text's colour (the user: "feedback message is the most
+ * shrinking to the words' floor before a word is cut, in the text's color (the user: "feedback message is the most
  * important"); empty, the row stays. One call whose words change, so a screen reader is told each; a refusal and a run's
  * first words are said as they come ([TabLine]'s `sayOnArrival`). A refusal's words are a button to a screen reader,
  * "OK", which [onDismiss]es them (the review of 2026-12-11: they cover the knob and the tab, and a screen reader's double tap
@@ -309,7 +309,7 @@ private fun WordsRow(words: AnnotatedString, onDismiss: (() -> Unit)?) {
         maxLines = 2,
         height = PageGeometry.ROW.dp,
         style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 1.15.em, lineBreak = LineBreak.Heading),
-        centred = true,
+        centered = true,
     )
     TabLine(
         shown = words,

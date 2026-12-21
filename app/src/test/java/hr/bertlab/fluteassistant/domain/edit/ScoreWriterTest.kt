@@ -1471,7 +1471,7 @@ class ScoreWriterTest {
     }
 
     @Test
-    fun `a note added inside a slur with a neighbour's pitch stays a note of its own`() {
+    fun `a note added inside a slur with a neighbor's pitch stays a note of its own`() {
         tap(60, at = 0, heldMs = quarter)
         writer.join()
         tap(62, at = 1_000, heldMs = quarter) // C ⌒ D

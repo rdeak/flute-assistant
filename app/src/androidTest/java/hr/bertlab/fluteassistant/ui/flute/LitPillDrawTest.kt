@@ -47,7 +47,7 @@ class LitPillDrawTest {
     @get:Rule
     val compose = createComposeRule()
 
-    /** The theme's colours, read inside the staff's theme. */
+    /** The theme's colors, read inside the staff's theme. */
     private var outline = Color.Unspecified
     private var ink = Color.Unspecified
     private var band = Color.Unspecified
@@ -93,9 +93,9 @@ class LitPillDrawTest {
             .sortedBy { it.left }
     }
 
-    private fun PixelMap.near(x: Float, y: Float, colour: Color): Boolean {
+    private fun PixelMap.near(x: Float, y: Float, color: Color): Boolean {
         val c = this[x.roundToInt(), y.roundToInt()]
-        return abs(c.red - colour.red) + abs(c.green - colour.green) + abs(c.blue - colour.blue) < 0.15f
+        return abs(c.red - color.red) + abs(c.green - color.green) + abs(c.blue - color.blue) < 0.15f
     }
 
     private val px get() = compose.density.density
@@ -122,8 +122,8 @@ class LitPillDrawTest {
         assertTrue("the bottom line drawn over it in ink", map.near(lit.center.x, lit.staffY(StaffGeometry.BOTTOM_LINE_Y), ink))
         assertTrue("the lit pill's left edge is the outline's ink", map.near(lit.left + inOutline, middle, outline))
         assertTrue("the lit pill's right edge too", map.near(lit.right - inOutline, middle, outline))
-        assertTrue("the left neighbour's edge facing it", map.near(left.right - inOutline, middle, outline))
-        assertTrue("the right neighbour's edge facing it", map.near(right.left + inOutline, middle, outline))
+        assertTrue("the left neighbor's edge facing it", map.near(left.right - inOutline, middle, outline))
+        assertTrue("the right neighbor's edge facing it", map.near(right.left + inOutline, middle, outline))
     }
 
     @Test
@@ -133,8 +133,8 @@ class LitPillDrawTest {
         val (map, pills) = picture()
         val (left, lit, right) = pills
         for (x in listOf(left.center.x, left.right - 4f * px, right.left + 4f * px, right.center.x)) {
-            assertTrue("over a neighbour's name at $x, the card", map.near(x, lit.top - 4f * px, card))
-            assertTrue("in a neighbour's staff space at $x, the card", map.near(x, lit.staffY(bottomSpace), card))
+            assertTrue("over a neighbor's name at $x, the card", map.near(x, lit.top - 4f * px, card))
+            assertTrue("in a neighbor's staff space at $x, the card", map.near(x, lit.staffY(bottomSpace), card))
         }
         var sun = 0
         for (y in 0 until map.height) for (x in 0 until map.width) if (map.near(x.toFloat(), y.toFloat(), Sun)) sun++

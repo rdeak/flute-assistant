@@ -61,10 +61,10 @@ class WritingSeenTest {
     }
 
     @Test
-    fun `a write not looked at, cancelled by a newer change, waits for the next look`() {
+    fun `a write not looked at, canceled by a newer change, waits for the next look`() {
         val seen = seen()
         assertTrue(seen.wrote("ab", chosen = null, held = null))
-        // No look: a newer change of the same content cancelled the move.
+        // No look: a newer change of the same content canceled the move.
         assertTrue(seen.wrote("ab", chosen = null, held = null))
     }
 

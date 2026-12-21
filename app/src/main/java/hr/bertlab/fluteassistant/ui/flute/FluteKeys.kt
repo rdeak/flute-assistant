@@ -147,9 +147,9 @@ internal fun WritingKeys(state: FluteUiState, actions: FluteActions, modifier: M
 
 /**
  * The flute's keys (since 2026-11-18; spec `2026-11-18-flute-every-octave-design.md`, Revision 3): the four octaves as
- * pills ([OctavePills]: c¹–h¹, c²–h², c³–h³, c⁴), the chosen one ([octave]) in the chosen colour (`FluteColors.chosen`, since 2026-12-01; yellow before); under them the seven letter keys, C to B, each in its
- * letter's colour and named for the note it writes in that octave ([FluteNotes.inOctave]: c¹, d³; its black note while
- * [signWaiting]; off, a grey key, where it writes none: D and A then, and all of octave 4 but c⁴); and under those the tools in
+ * pills ([OctavePills]: c¹–h¹, c²–h², c³–h³, c⁴), the chosen one ([octave]) in the chosen color (`FluteColors.chosen`, since 2026-12-01; yellow before); under them the seven letter keys, C to B, each in its
+ * letter's color and named for the note it writes in that octave ([FluteNotes.inOctave]: c¹, d³; its black note while
+ * [signWaiting]; off, a gray key, where it writes none: D and A then, and all of octave 4 but c⁴); and under those the tools in
  * three groups, by what they do (since 2026-12-11, the redesign's stage 4; in the letters' columns 1 2 3, 4 5 and 7 before):
  * ♯♭ ([SharpFlatKey], [FluteActions.onSign]), ⌒ (down while [joinWaiting], off unless [joinEnabled]) and the sticker key
  * ([StickerKey], since 2026-12-09: down while [stickersOpen], off unless [stickerKeyOn]), which change a note; 💤 (held like
@@ -158,7 +158,7 @@ internal fun WritingKeys(state: FluteUiState, actions: FluteActions, modifier: M
  *
  * While [stickersOpen] the keys show the sticker key's second face (spec `2026-12-09-flute-marks-and-dynamics-design.md`,
  * "The keys"): the first two pills are the groups, "On a note" and "Loud and soft" ([stickerGroup] chosen), and the letter
- * keys from C the group's stickers ([StickerFaceKey]; a grey key for one in [stickersOff], which would write nothing), the
+ * keys from C the group's stickers ([StickerFaceKey]; a gray key for one in [stickersOff], which would write nothing), the
  * other places spaces. No key moves: the tools stay as they are.
  *
  * A finger down on a letter calls [FluteActions.onKeyPressed] with the letter (0 = C to 6 = B) at once, and the finger
@@ -174,7 +174,7 @@ internal fun WritingKeys(state: FluteUiState, actions: FluteActions, modifier: M
  *
  * The rows' heights are [sizes]' ([WritingKeysGeometry]: upright the pills 48, the letters what the writing screen leaves and
  * the tools a key's 58, on a tablet up to 72; the same rule on its side since stage 5, in the column beside the card), and the pills and the two
- * rows sit centred in the height they are given. A letter key's width is a seventh of the width given, less [keyGap] between
+ * rows sit centered in the height they are given. A letter key's width is a seventh of the width given, less [keyGap] between
  * each two keys; the tools' row is the letters' row's width, each tool [WritingKeysGeometry.toolWidth] of it (at most
  * [WritingKeysGeometry.Sizes.toolMaxWidth]), [keyGap] apart inside a group and the groups spread to the row's ends. When each key came and where it stood before is in `DESIGN.md`, "The keys" and "Octaves".
  */
@@ -203,7 +203,7 @@ internal fun FluteKeys(
     val range: KeyRange = if (piano) PianoKeys else FluteNotes // whose notes the letters and the pills name
     BoxWithConstraints(modifier = modifier) {
         // One key's width, in whole pixels: seven keys that each rounded up ran 4 px over the row on a 420 dpi phone, so
-        // the rows are measured in pixels and centred. The tools' row is the letters' row's width, so ♯♭ starts under C and
+        // the rows are measured in pixels and centered. The tools' row is the letters' row's width, so ♯♭ starts under C and
         // 🧽 ends under B, and a tool's width is whole pixels too, floored, so the groups' gaps only grow.
         val density = LocalDensity.current
         val gapPx = with(density) { keyGap.roundToPx() }
@@ -289,7 +289,7 @@ internal fun FluteKeys(
 /**
  * The four octaves as pills over the letter keys (since 2026-11-18): each names the notes its octave holds, c¹–h¹,
  * c²–h², c³–h³ and c⁴ alone (the user: "replace 1, 2, 3, 4 labels with c1-h1, c2-h2, c3-h3, and c4"; C4–B4 to C7 in
- * English), the chosen one ([octave]) in the chosen colour and down. A pill acts as the finger goes down ([onOctave]); its touch area
+ * English), the chosen one ([octave]) in the chosen color and down. A pill acts as the finger goes down ([onOctave]); its touch area
  * takes the room under it. A screen reader hears "Octave" and the octave's figure, so the pill of c⁴ and the key c⁴
  * are not one name. With [piano], the piano's four (since stage 2 of the piano): C2–B2 to C5–B5, in Croatian C–H, c–h,
  * c¹–h¹ and c²–h², where the first two have no figure and are heard as "Velika oktava" and "Mala oktava".
@@ -400,7 +400,7 @@ private fun RestKey(
  * The join key (since 2026-11-16): a plain key with the slur it draws, the staff's own crescent. A finger going down
  * joins the next note to the step before the caret (the last one, with the caret at the end), or cancels a join waiting
  * ([FluteActions.onJoin]); while one waits the key stays down in its yellow ring and a screen reader hears it selected.
- * Off (a grey key) and inert with nothing to join from.
+ * Off (a gray key) and inert with nothing to join from.
  */
 @Composable
 private fun JoinKey(waiting: Boolean, enabled: Boolean, onJoin: () -> Unit, modifier: Modifier = Modifier) {
@@ -438,7 +438,7 @@ private fun BreathKey(onBreath: () -> Unit, modifier: Modifier = Modifier) {
  * The erase key: a plain key with a sponge that erases the step before the caret (the last step, with the caret at the end;
  * since 2026-12-12) as the finger goes down and keeps erasing backwards while it stays, to the line's start; it sinks while
  * held, like the breath key. With the caret before the end ([beforeCaret]) it says "Erase the note before where the next
- * note goes", else "Erase the last note" (the stage gate's review of 2026-12-13). Off (a grey key) and inert while
+ * note goes", else "Erase the last note" (the stage gate's review of 2026-12-13). Off (a gray key) and inert while
  * [enabled] is false; the gesture is attached only while it is enabled, so a hold that reaches the start or empties the
  * tune stops repeating and lets the key up at once. While a step is [chosen] on the staff (since 2026-11-24) it is "Erase
  * the chosen note", and a press that starts then erases that step once and does not repeat on into the end of the tune.
@@ -518,8 +518,8 @@ private fun Modifier.heldGesture(key: Any?, onDown: () -> Unit, onUp: () -> Unit
 }
 
 /**
- * A plain (not a note's colour) key showing [content] (an emoji, [ToolEmoji]), named [label] for a screen reader; sunk
- * in a yellow ring while [pressed]; off (a grey key), and refusing [onActivate], while [enabled] is false ([ChunkyKey]).
+ * A plain (not a note's color) key showing [content] (an emoji, [ToolEmoji]), named [label] for a screen reader; sunk
+ * in a yellow ring while [pressed]; off (a gray key), and refusing [onActivate], while [enabled] is false ([ChunkyKey]).
  */
 @Composable
 private fun ToolKey(
@@ -538,9 +538,9 @@ private fun ToolKey(
 private fun ToolEmoji(emoji: String) = Emoji(emoji, size = ToolEmojiSize)
 
 /**
- * A letter key (since 2026-11-18), 0 = C to 6 = B, in its letter's colour, named for the note it writes ([note]: c¹,
+ * A letter key (since 2026-11-18), 0 = C to 6 = B, in its letter's color, named for the note it writes ([note]: c¹,
  * d³, or its black note while the ♯♭ key waits). Where it writes none (D and A while the sign waits, and all of octave
- * 4 but c⁴) it is off (a grey key, its name in the muted text), heard as disabled, and shows the name of its white note there ([white]: d⁴). It always reports
+ * 4 but c⁴) it is off (a gray key, its name in the muted text), heard as disabled, and shows the name of its white note there ([white]: d⁴). It always reports
  * [letter], and its gesture is keyed on that alone: the name changes under a finger when a press spends the sign and
  * when a pill is tapped while the key is held, and neither may restart the gesture (whose `finally` would let the key
  * go). The view model ignores a press of a key that writes nothing.

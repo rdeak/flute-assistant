@@ -127,7 +127,7 @@ internal fun LeadBreath(shown: Boolean, s: Float, modifier: Modifier = Modifier)
 /**
  * The veil over the steps before a chosen part through Play's count-in (since 2026-12-16, spec
  * `2026-12-15-flute-play-a-part-design.md`, call 5) and, since the same day (the spec's stage 2), Listen to me's: the stones
- * stand over those steps, and the veil, the card's colour at [PartGeometry.VEIL], fades them so the stones and the part's
+ * stand over those steps, and the veil, the card's color at [PartGeometry.VEIL], fades them so the stones and the part's
  * first step are what the eye finds. From [rowLeft], the row's left in this layer (its clip), to the part's first step's
  * left, [origin] dp at rest from the row's first mark, as the row is laid out now ([rowPx]): placed in layout, so it moves
  * with the row's slide and recomposes nothing. Its edges are rounded on the page, as the band's are (`PartBandLayer`, from

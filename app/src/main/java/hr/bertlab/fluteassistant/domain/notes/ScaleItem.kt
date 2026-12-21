@@ -29,7 +29,7 @@ sealed interface ScaleItem {
     /** What the settings keep and the log writes: a key's scale and arpeggio their key's name, the others their own. Never renamed. */
     val storedName: String
 
-    /** The note on its sticker and bead, whose letter's colour they take: a key's tonic, a chromatic scale's first note, a seventh's key or root. */
+    /** The note on its sticker and bead, whose letter's color they take: a key's tonic, a chromatic scale's first note, a seventh's key or root. */
     val note: Pitch
 
     /** A minor key's scale or arpeggio: its label is small, and its scale (not its arpeggio) has forms. None but a key's is. */
@@ -119,7 +119,7 @@ private val SEVENTH_SPANS = listOf(Span.OCTAVE, Span.TWO_OCTAVES)
 
 /** The forty-two things, page by page. */
 object ScaleItems {
-    // The two key pages stand above ALL: its initialiser reads them through [of].
+    // The two key pages stand above ALL: its initializer reads them through [of].
     private val SCALES: List<ScaleItem> = ScaleKey.entries.map(::KeyScale)
     private val ARPEGGIOS: List<ScaleItem> = ScaleKey.entries.map(::KeyArpeggio)
 

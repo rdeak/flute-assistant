@@ -26,7 +26,7 @@ On a tablet the same frames stay phone-sized and the tab between them grows ("Ta
   teacher's ask, so the four a child knew stayed where they were). With five the bar's cells are 73 dp wide on a
   412 dp phone and 62 on a 360 one: its emoji (26, 28 until 2026-11-25), its word (14, growing to 1.3 times at most)
   and the word's floor (9) are in dp and its line height relative, the rail's rules, as a floor of 10 sp cut
-  "Metronome" at 360 dp and at a little larger text. The open tab's fill (the chosen colour) and its ink outline stand around its emoji
+  "Metronome" at 360 dp and at a little larger text. The open tab's fill (the chosen color) and its ink outline stand around its emoji
   only, a 60 x 40 dp pill with round ends, the word 3 dp under it in the same ink as every tab's and at the same size
   where its cell has room: on the user's phone (412 dp) all five Croatian words, `TabBarTest`; English "Metronome" is
   a tenth smaller there, and a 360 dp phone shrinks both long words, as a word's size gives way to its cell (since
@@ -39,9 +39,9 @@ On a tablet the same frames stay phone-sized and the tab between them grows ("Ta
   options shown were A (tabs closer, corners 18: Metronom full size but under 1 dp from the outline), B and C (every
   word 12.5). Every tab lays its pill out, open or not, so opening one moves nothing; the press shows on the pill, the
   whole cell is the button. The five tabs stand on the same lines (2026-11-28; the user: "position of all tabs labels
-  and images in bottom toolbar are not placed same"): each cell centred its own picture and word, so a word that gave
+  and images in bottom toolbar are not placed same"): each cell centered its own picture and word, so a word that gave
   way to its cell made a shorter stack: on the emulator at 412 dp, English "Metronome" stood 1 px higher than its
-  neighbours with its drum 2 px lower, and at 1.3 times the text 2 px higher with the drum 9 px lower; where the cell
+  neighbors with its drum 2 px lower, and at 1.3 times the text 2 px higher with the drum 9 px lower; where the cell
   was short its pill came out larger too (`TabBarTest`'s first run, on the JVM). Now every cell keeps, under its pill,
   the line a word takes at its full size, measured once for all five (`TAB_WORD_LINE`), and stands its word on that
   line's baseline; the pill's size comes from that line too (`assertTabsStandAlike`). On the user's phone in Croatian
@@ -50,7 +50,7 @@ On a tablet the same frames stay phone-sized and the tab between them grows ("Ta
   the pill every cell lays out is wider than most words, so cells sized by their words would barely differ. The user
   kept equal cells on 2026-11-28 ("keep"): do not size the tabs by their words. The pill is laid out at the size it is drawn, so its outline is 3 dp on a short window too, no wider than its cell
   (320 dp phones), and its emoji is drawn to fit it, never squeezed (`drawnToFit`; the JVM's emoji stand taller than
-  the pill); a press shows on the pill from its centre (`showPressesOnPill`). The pill stays still while the drum hops, and does not clip it: the 8 dp hop lifts the
+  the pill); a press shows on the pill from its center (`showPressesOnPill`). The pill stays still while the drum hops, and does not clip it: the 8 dp hop lifts the
   drum over the pill's top, where a clip cut its sticks off in the first renders (`the_drum_hops_whole_out_of_its_pill`). On
   the rail it hops 5 dp (`RailHop`): with the bar's 8 its sticks reached the letters of the tab above on the short
   rail (`the_drum_at_the_top_of_its_hop_stays_under_the_word_above_*`). `assertTabFits` holds a tab: its word whole, inside the cell and under the pill, the pill
@@ -81,7 +81,7 @@ On a tablet the same frames stay phone-sized and the tab between them grows ("Ta
   `SYSTEM` (the phone's night setting) until the first tap, then `LIGHT` or `DARK` for good, a two-way switch
   with no way back to the phone's setting, as a child needs none. `ThemeViewModel` holds it and `MainScreen`
   applies it: it computes `dark` and wraps the frame in `FluteAssistantTheme(darkTheme = dark)` itself
-  (`MainActivity` only calls `MainScreen()`), so a tap changes the colours in place; it never goes through
+  (`MainActivity` only calls `MainScreen()`), so a tap changes the colors in place; it never goes through
   AppCompat's night mode, which would re-create the Activity and stop a playing tune. `SystemBarsFollowTheme`
   (`ui/common/SystemBars.kt`) calls `enableEdgeToEdge` again with the app's answer, so the phone's bar icons
   match the app and not the phone. The rail has no theme switch: the short rail (360 dp) has no spare height
@@ -94,40 +94,40 @@ On a tablet the same frames stay phone-sized and the tab between them grows ("Ta
   ViewModel, for the flute's speed knob, its panel and the book switch). The `*Content` composables are what the Compose
   UI tests render, wrapped in the test-only `LocaleProvider` to pin the language.
 - The look comes from the Claude Design canvas (see `.superpowers/design/flute-assistant-screens/`):
-  white cards (`Stage`) on sky blue, or navy in dark mode, with dynamic colour off; the tokens that
+  white cards (`Stage`) on sky blue, or navy in dark mode, with dynamic color off; the tokens that
   change with the theme are `FluteColors` (read through `FluteTheme.colors`), the bright fills that
   never change are `Sun` (yellow = now: the current note's ring and band, a pressed key's ring, the sounding beat, the
   current balloon, the stars, the speed knobs; and three pictures, not states, kept yellow as builder's calls: the
   language list's ring round the chosen flag, the microphone card's disc and the tuning guide's flute head; until 2026-12-01 also what was chosen, which is `FluteColors.chosen`
   since, sky by day and a light pill at night, the user's "b light, a dark", spec `2026-12-01-tick-tints-chosen-design.md`),
   `Go` (the Sound switch), `Stop` and `NoteLetterColors`, one per letter
-  (Rainbow since 2026-12-01, the user's pick: full-strength colours that read on the white card and the night's, beside
+  (Rainbow since 2026-12-01, the user's pick: full-strength colors that read on the white card and the night's, beside
   the night's staff lines and under their black names, E a gold and no longer `Sun`; the pastels before; spec
-  `2026-12-01-note-colours-rainbow-design.md`), which `noteColor(midi)` applies wherever a note is named (not to the notes on the flute's staff, which are ink like paper
-  since 2026-11-30 but for the current one, in its letter's colour, `FluteColors.litNote` (since 2026-12-01),
+  `2026-12-01-note-colors-rainbow-design.md`), which `noteColor(midi)` applies wherever a note is named (not to the notes on the flute's staff, which are ink like paper
+  since 2026-11-30 but for the current one, in its letter's color, `FluteColors.litNote` (since 2026-12-01),
   `flute/DESIGN.md`; a sharp takes the letter below, a flat the letter above:
 `NoteSpelling`, C♯ E♭ F♯ G♯ B♭ since 2026-11-16). Text on a
   bright fill is always `InkOnFill`, with one exception (2026-11-07): the notes tab's keys (picker and summary) sit on `noteTint`
-  (`ui/common/Labels.kt`, the letter's candy tint, `FluteColors.noteTints`, since 2026-12-01; the letter colour at 0.3
-  over the card colour before), which in dark mode is a dark surface and
+  (`ui/common/Labels.kt`, the letter's candy tint, `FluteColors.noteTints`, since 2026-12-01; the letter color at 0.3
+  over the card color before), which in dark mode is a dark surface and
   not a bright fill, so a key's label takes `colors.text` there (`NoteKey`, `ui/notes/DESIGN.md`). Everything pressable is a `ChunkyButton` / `Modifier.chunky`
-  (thick ink outline, solid shadow, sinks 3 dp when pressed; a faded one goes through `fadedUnless`, as `Modifier.alpha` cuts the shadow off flat, but a key: an off key is a crisp grey key since 2026-12-01, `track` with its outline and shadow whole, its name in the muted text (about 6 to 1 on the grey in both themes) and an emoji or a picture at 0.45, as the whole key at 45 percent showed its Rainbow colour muddy through the card at night; spec `2026-12-01-speed-ring-and-off-keys-design.md`); big actions are `BigActionButton`,
-  the one place with white on colour: a drawn icon and the word in `OnAction` on `ActionGo` (deep
+  (thick ink outline, solid shadow, sinks 3 dp when pressed; a faded one goes through `fadedUnless`, as `Modifier.alpha` cuts the shadow off flat, but a key: an off key is a crisp gray key since 2026-12-01, `track` with its outline and shadow whole, its name in the muted text (about 6 to 1 on the gray in both themes) and an emoji or a picture at 0.45, as the whole key at 45 percent showed its Rainbow color muddy through the card at night; spec `2026-12-01-speed-ring-and-off-keys-design.md`); big actions are `BigActionButton`,
+  the one place with white on color: a drawn icon and the word in `OnAction` on `ActionGo` (deep
   green: Play, OK, Again, Yes), `ActionStop` (deep red: Stop) or `ActionListen` (deep blue: the
   flute's Your turn), for contrast (canvas, 2026-10-24); the flute's Play and Your turn stack the
   icon over the word (`stacked`), since two pills with the word beside the icon do not fit a phone.
   Contrast audit of the light theme (2026-11-11, WCAG 2.x on the tokens): the palette passes except two things,
   fixed and pinned by `ThemeContrastTest`. Material's `error` (the tuner's "microphone failed" text) is the coral
   `Stop` in dark but `ActionStop` with `OnAction` on it in light, as the coral is 2:1 on white; the tempo wheel's
-  neighbours keep `NEIGHBOUR_ALPHA` (0.75) of the muted text, as 0.45 was 2:1. Left as the canvas drew them, on
+  neighbors keep `NEIGHBOR_ALPHA` (0.75) of the muted text, as 0.45 was 2:1. Left as the canvas drew them, on
   purpose: the pale `border` (1.3 to 1.5:1, only on things that cannot be pressed, bar the microphone card's quiet
   pill), the `track` and `staffSpace` fills, the tempo bands (one sky blue since 2026-12-01, deeper as it gets faster,
   the user's "ring A": the pastel rainbow before was a second rainbow beside the notes', its red the C's and Stop's),
-  the ghosted clef and the note-coloured ring (the
+  the ghosted clef and the note-colored ring (the
   note's name is inside it). A chosen `ModeChoice` / sideways pill / open book is `FluteColors.chosen` (since
   2026-12-01; `Sun` before, 1.38:1 on white): 1.44:1 from a plain white pill by day, with the same outline, so by day
   the state is carried by the fill alone, and 10.8:1 at night.
-  The font is Nunito (three static weights in `res/font`, licence in `docs/licenses/`); the canvas
+  The font is Nunito (three static weights in `res/font`, license in `docs/licenses/`); the canvas
   used Fredoka, which has no č, ć or đ. Icons are emoji (`Emoji`, hidden from accessibility), plus
   the chevrons, arrows and tick of the tuner and the big buttons' play, stop, done, again and
   microphone icons in `AppIcons`. The app icon's picture is one vector, `@drawable/ic_app_art` (the Android
@@ -151,7 +151,7 @@ letter, its top level with the letter's top, 1 sp after it (`noteText`, matched 
   Android robot's line and, since 2026-11-30, the flute's (`credits_flute_sound`, the user's "add credit line", first
   for Ixox Flute, CC BY 4.0, and since the voice became a soundfont's flute the same day for MuseScore General and its
   makers, Frank Wen, Michael Cowgill and S. Christian Collins, MIT; a line of words like the robot's, no link), and no repository address (the user's call: users do not need it). On
-  2026-11-11 the user dropped the privacy policy's address and the whole licence part (the GPL line
+  2026-11-11 the user dropped the privacy policy's address and the whole license part (the GPL line
   and its address): the website's footer leads to the policy. Play asks to find the policy inside
   the app; the user chose the website's address over it, so if a Play review flags the policy,
   look here first. A visible entry was drawn and turned
@@ -161,7 +161,7 @@ letter, its top level with the letter's top, 1 sp after it (`noteText`, matched 
   library's browser two taps from a child while the Teacher Approved review is open. Keep it: section 7(b) of `NOTICE` has forks keep this credit, the flute's line names the makers of its sound (their MIT notice itself is in the app as `assets/flute/LICENSE.txt`), the robot's CC BY line
   must be shown, and it is the only place the app names the website. The address was plain text, never a link, until
   2026-11-28, when the user asked: "make web page clickable to open in browser". Now it is underlined in the text
-  colour, 48 dp tall to tap, and opens the home page in the app's language (`credits_website_link`: each language's own, `/hr/`, `/es/`, `/it/`, `/de/` or `/fr/`, and `/` in English, since the site speaks the six on 2026-12-18) the
+  color, 48 dp tall to tap, and opens the home page in the app's language (`credits_website_link`: each language's own, `/hr/`, `/es/`, `/it/`, `/de/` or `/fr/`, and `/` in English, since the site speaks the six on 2026-12-18) the
   way Tune library opened its page (the flute's Load drawer's 🌍 since 2026-12-11). It is not logged: `CreditsLogo` opens it
   itself, because `MainScreen`, which logged the library's until 2026-12-11, was being edited by another session that day. From stage 2 (2026-11-26, spec `2026-11-26-musicxml-tunes-in-design.md`, "The
   credits") until 2026-12-11 it held two buttons over the small print: 🌍 Tune library ↗, which opened the website's tunes
@@ -176,12 +176,12 @@ letter, its top level with the letter's top, 1 sp after it (`noteText`, matched 
   `CreditsCard` as wide as a tab's column (the window less 20 dp a side, at most 372 dp, so a tablet or a phone on its
   side keeps the phone's size). From the top: the logo at 72 dp, the name and the version (the two buttons stood under
   them, `track`-filled rows with a drawn ↗ on the library's, until 2026-12-11); then the small print above OK: the address
-  as a link (underlined, in the text colour), then the copyright, the robot's line and the flute's in `mutedText`. `CreditsTest` holds the width, and every word whole at 360 dp
+  as a link (underlined, in the text color), then the copyright, the robot's line and the flute's in `mutedText`. `CreditsTest` holds the width, and every word whole at 360 dp
   and twice the text in both languages.
 - `ui/common/ValueWheel` is the snapping three-row drum behind the metronome's `TempoWheel`. Its
   content description stays on the `LazyColumn` node: the UI tests scroll it with
   `performScrollToIndex`.
-- `ui/common/ModeChoice` is the pair of chunky pills on top of a tab (64 dp, 12 apart, the chosen one in the chosen colour, a
+- `ui/common/ModeChoice` is the pair of chunky pills on top of a tab (64 dp, 12 apart, the chosen one in the chosen color, a
   selectable group for a screen reader), lifted from the tuner's `TunerModeChoice` on 2026-11-07 and shared by the
   tuner's two modes and the notes tab's games until 2026-12-03, when the notes tab's grid of tiles took its games' place:
   it is the tuner's alone now. Change it for the tuner.
@@ -248,7 +248,7 @@ the tuner and the flute's Your turn must read from arm's length and need no tap 
   (`RunningFitsHeight` until stage 3 of 2026-12-10, and `WritingFitsHeight` until stage 4) counted the same 38, and the spare 6 dp gives c3's stem its room.
 - **The frame.** `SideRail` replaces `TitleBar` and `TabBar`: from the top the logo (`CreditsLogo`, its
   long press opens the credits), the five tabs as emoji over word in `AppTab` order with the open one's
-  emoji in a pill of the chosen colour (`TabItem`, shared with the tab bar; the whole tab was the pill until 2026-11-25), and the flag (`AppLanguageSwitch`). It never
+  emoji in a pill of the chosen color (`TabItem`, shared with the tab bar; the whole tab was the pill until 2026-11-25), and the flag (`AppLanguageSwitch`). It never
   rearranges, not even when a tune starts. The drum hops on every beat as in the tab bar, and a screen
   reader still hears "Playing". There is no title: the open tab's pill says which is open, and a screen reader
   hears it as the selected tab. The rail's words may shrink to 7 dp (the bar's floor is 9 dp) because

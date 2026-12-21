@@ -30,7 +30,7 @@ import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.NoteLetterColors
 
 /*
- * Display names live in string resources so the app can be localised (English by default; Croatian,
+ * Display names live in string resources so the app can be localized (English by default; Croatian,
  * German, Spanish, Italian and French in values-hr, -de, -es, -it, -fr); the domain enums stay language-free.
  */
 
@@ -198,7 +198,7 @@ fun noteText(pitch: Pitch): AnnotatedString = noteText(LocalResources.current, p
 /** [noteText] for a written note named from [resources]: what a canvas measures to draw it (the piano's writing stage). */
 fun noteText(resources: Resources, pitch: Pitch): AnnotatedString = labelText(noteLabelParts(resources, pitch), resources)
 
-/** A written note's colour: its letter's, the letter it is written on (D♯ is D's, A♭ is A's). */
+/** A written note's color: its letter's, the letter it is written on (D♯ is D's, A♭ is A's). */
 fun noteColor(pitch: Pitch): Color = NoteLetterColors[pitch.letter.ordinal]
 
 /**
@@ -260,7 +260,7 @@ private const val OCTAVE_GAP_DP = 2f
 private const val OCTAVE_RISE = 0.36f
 
 /**
- * The colour of a note's letter ([NoteLetterColors]), the letter it is written on ([NoteSpelling]):
+ * The color of a note's letter ([NoteLetterColors]), the letter it is written on ([NoteSpelling]):
  * C♯ red like C, E♭ gold like E, B♭ pink like B (since 2026-11-16; before, D♯ and A♯ took D's and A's).
  */
 fun noteColor(midi: Int): Color = NoteLetterColors[NoteSpelling.letterOf(midi)]
@@ -274,7 +274,7 @@ fun noteColor(midi: Int): Color = NoteLetterColors[NoteSpelling.letterOf(midi)]
 fun noteTint(midi: Int): Color = FluteTheme.colors.noteTints[NoteSpelling.letterOf(midi)]
 
 /**
- * [noteTint] for a letter's colour already in hand ([NoteLetterColors]); a colour that is no letter's gets the mix
+ * [noteTint] for a letter's color already in hand ([NoteLetterColors]); a color that is no letter's gets the mix
  * the tints were until 2026-12-01, [TINT_SHARE] of it over the card.
  */
 @Composable

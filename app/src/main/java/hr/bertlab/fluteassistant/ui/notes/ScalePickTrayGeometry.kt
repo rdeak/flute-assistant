@@ -40,7 +40,7 @@ import kotlin.math.round
  *
  * So has the corner button's, Pick in the column on a phone's side: its frame is `SidewaysGeometry`'s, the notes games' too
  * ([SidewaysGeometry.PICK_FACE] and the rest), what it spends down its face besides its rows is [CORNER_WORD],
- * [SidewaysGeometry.PICK_WORD_GAP] and [CORNER_EDGE] twice, and the air the column keeps from its neighbours is [CORNER_AIR]
+ * [SidewaysGeometry.PICK_WORD_GAP] and [CORNER_EDGE] twice, and the air the column keeps from its neighbors is [CORNER_AIR]
  * ([cornerAirOver], [cornerAirUnder]). From them the face's height for its rows ([cornerFaceHeight]) and the rows' room, across the column
  * ([cornerRowsRoom]) and down a face that may be so tall ([cornerBeadsRoom]).
  */
@@ -74,7 +74,7 @@ internal object ScalePickTrayGeometry {
     /**
      * The face's corners' radius: half the 60 dp face, fixed, so a 60 dp tray is the name button's pill and a grown one keeps these corners
      * rather than half-circle ends (Claude's call of 2026-12-08, where the drawing's grown tray had them: with half-circle ends all forty-two
-     * things on a 360 dp phone in Croatian, six rows, put the top row's last bead 5.1 dp into the outline, 70.1 dp from the end's centre
+     * things on a 360 dp phone in Croatian, six rows, put the top row's last bead 5.1 dp into the outline, 70.1 dp from the end's center
      * where the outline's inside is 65).
      */
     const val FACE_CORNER = FACE / 2
@@ -113,7 +113,7 @@ internal object ScalePickTrayGeometry {
 
     /**
      * The ring's two widths for a bead [bead] dp across (2026-12-08): the same share of it as at 20 dp, 1.6 and 1.2 at 16, 1.2 and 0.9 at 12.
-     * The 3.5 dp of the 20 dp bead's ring lay 1.5 dp over each neighbour of a 12 dp bead, across the corner's 2 dp gap; scaled, the ring of
+     * The 3.5 dp of the 20 dp bead's ring lay 1.5 dp over each neighbor of a 12 dp bead, across the corner's 2 dp gap; scaled, the ring of
      * every size reaches no more than a tenth of a dp past the gap it stands in.
      */
     fun ringSun(bead: Float): Float = RING_SUN * bead / BEAD
@@ -133,13 +133,13 @@ internal object ScalePickTrayGeometry {
 
     /**
      * What the corner button's face keeps over its content and under it, each, from the outer edge (the outline's 3 dp is part of it): the
-     * content is centred in the face, so this is half of what the face spends besides the word's row and the gap under it, not an edge of
+     * content is centered in the face, so this is half of what the face spends besides the word's row and the gap under it, not an edge of
      * its own either side. It is 13.5 dp (15.5 until 2026-12-08, with the 29 dp row), which is also the edge one thing leaves in the least
      * face (84 dp: 57 dp of word row, gap and a 20 dp row between), so the button spends 64 dp besides its rows as it did, the bead table
      * is as it was and a grown button's word stands where the least one's does.
      *
      * The room is for the word's top corners: the box of the longest word (Croatian's "Odaberi", which in the 100 dp column fills its row,
-     * 6 dp from the face's side) against the inside of the 30 dp curve. The word's box is centred in its row, so it stands under the row's
+     * 6 dp from the face's side) against the inside of the 30 dp curve. The word's box is centered in its row, so it stands under the row's
      * top by what the row has over it: 2.75 dp on the JVM (a box of 27.5 dp), 1.6 on a phone (29.9). On the JVM it is where it was with the
      * 29 dp row and its 15.5 dp edge (16.25 dp from the face's top); on a phone it stands 0.4 dp nearer the top than that row held it, and
      * the corner's larger-text case in `NotesSidewaysTest` passes on the emulator all the same. Measured on the JVM at every phone, 1x to 2x
@@ -207,7 +207,7 @@ internal object ScalePickTrayGeometry {
         val height: Float get() = stackHeight(rows.size, bead, rowGap)
 
         /**
-         * What [row] takes across: its cells, [gap] between two neighbours and [KIND_GAP] before a mark that does not begin the row,
+         * What [row] takes across: its cells, [gap] between two neighbors and [KIND_GAP] before a mark that does not begin the row,
          * and the indent of a corner's row that begins with a bead (the plain bead is one).
          */
         fun widthOf(row: List<Cell>): Float {
@@ -339,14 +339,14 @@ internal object ScalePickTrayGeometry {
 
     /**
      * The air the column keeps over the corner button, in the room it is given from the ⬅️ down: [CORNER_AIR] where its foot stands on the
-     * column's (the question). Where it is [centred] in its room (the summary, with Again under it) the shadow ([SidewaysGeometry.PICK_DEPTH])
+     * column's (the question). Where it is [centered] in its room (the summary, with Again under it) the shadow ([SidewaysGeometry.PICK_DEPTH])
      * must stay [CORNER_AIR] from Again, so the room is cut the same on both sides: the face keeps [CORNER_AIR] from the ⬅️ and its shadow
      * [CORNER_AIR] from Again.
      */
-    fun cornerAirOver(centred: Boolean): Float = if (centred) CORNER_AIR + SidewaysGeometry.PICK_DEPTH else CORNER_AIR
+    fun cornerAirOver(centered: Boolean): Float = if (centered) CORNER_AIR + SidewaysGeometry.PICK_DEPTH else CORNER_AIR
 
-    /** The air under it: none where its foot stands on the column's, the shadow hanging in the column's own foot, and as over it where centred. */
-    fun cornerAirUnder(centred: Boolean): Float = if (centred) CORNER_AIR + SidewaysGeometry.PICK_DEPTH else 0f
+    /** The air under it: none where its foot stands on the column's, the shadow hanging in the column's own foot, and as over it where centered. */
+    fun cornerAirUnder(centered: Boolean): Float = if (centered) CORNER_AIR + SidewaysGeometry.PICK_DEPTH else 0f
 
     /**
      * One size of the corner: a kind a row at beads [bead] dp across and [gap] apart, its mark first and its beads after it while they fit [width], the rest of

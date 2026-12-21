@@ -166,9 +166,9 @@ class PartEditTest {
         assertEquals(ChosenPart(1, 1), edit(ChosenPart(1, 1), before, after, near = 2))
     }
 
-    // The writer changes a neighbour's slur as well as the step it edits: `ScoreWriter.erase` unslurs the note after the erased
+    // The writer changes a neighbor's slur as well as the step it edits: `ScoreWriter.erase` unslurs the note after the erased
     // step, `withAdded` unslurs the next note when the new one has its pitch, and `Line.order` unslurs a note that follows a
-    // rest. A step's slur is not part of what differs, so the neighbour is not part of the edit.
+    // rest. A step's slur is not part of what differs, so the neighbor is not part of the edit.
     private val a = n(60, 4)
     private val b = n(62, 4)
     private val joined = n(64, 4, slurred = true)

@@ -226,7 +226,7 @@ private fun SidewaysTilePicture(kind: ScaleKind, emoji: String, scale: Float) {
 private val TileWord = 20.sp
 private val TileShape = RoundedCornerShape(24.dp)
 
-/** What a tile says when nothing of its kind is chosen: one bead's room, its outline dashed in the border's colour, as a sticker that is off. */
+/** What a tile says when nothing of its kind is chosen: one bead's room, its outline dashed in the border's color, as a sticker that is off. */
 @Composable
 private fun EmptyBead() {
     Box(
@@ -259,7 +259,7 @@ internal fun scaleKindRes(kind: ScaleKind): Int = when (kind) {
 /**
  * A kind's picture on its tile, a fixed drawing and not her choice (the spec's "a staff with a few heads"): a scale's steps G A B C D, an
  * arpeggio's skips G B D G, a chromatic scale's half steps G G♯ A A♯ with their sharps, a seventh's chord D F♯ A C, each head in its
- * letter's colour on the grid's small staff ([MiniStaff], with no slot).
+ * letter's color on the grid's small staff ([MiniStaff], with no slot).
  */
 @Composable
 private fun KindPicture(kind: ScaleKind, modifier: Modifier) {

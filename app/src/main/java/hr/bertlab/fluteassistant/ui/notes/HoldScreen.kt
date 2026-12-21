@@ -38,12 +38,12 @@ import hr.bertlab.fluteassistant.ui.theme.FluteTheme
  * picker and the summary are the tab's.
  */
 
-/** The fingering is in the note's colour before she plays and on another note or octave, and quiet while the balloon's note sounds: the tuner's rule. */
+/** The fingering is in the note's color before she plays and on another note or octave, and quiet while the balloon's note sounds: the tuner's rule. */
 internal fun holdFingeringLit(round: HoldState): Boolean = round.phase != HoldPhase.GROWING
 
 /**
  * The tab's one line in Hold, in [FeedbackLine]'s place (the back row's, beside the ⬅️) and sizes: what the round says ([holdLineRes]), or, in the error
- * colour, that the microphone failed, as on the tuner. "That's it!" bounces in. It shrinks to [floor] before it cuts a
+ * color, that the microphone failed, as on the tuner. "That's it!" bounces in. It shrinks to [floor] before it cuts a
  * word ([WordFloor], the advice line's floor: the longest Croatian line stays whole at twice the text on a 360 dp phone),
  * and a caller short of room breaks it between words ([maxLines]). A screen reader hears each new line by itself, without
  * its emoji ([AnnouncedLine], since 2026-12-02; a polite live region on the text before), and the line as it comes, as
@@ -69,7 +69,7 @@ internal fun HoldLineText(
 
 /**
  * Hold's hero row, as tall as the tab's: the fingering of the balloon's note in the room left of Pick ([pick]), lit in
- * the note's colour or quiet ([holdFingeringLit]). No flames and no bubble: the balloon names the note.
+ * the note's color or quiet ([holdFingeringLit]). No flames and no bubble: the balloon names the note.
  */
 @Composable
 internal fun HoldHeroRow(hold: HoldUiState, pick: @Composable () -> Unit) {

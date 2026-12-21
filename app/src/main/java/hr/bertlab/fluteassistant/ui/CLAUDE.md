@@ -35,14 +35,14 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   frame does not. Only the flute adjusts anything on top; keep the rest "the phone layout, zoomed".
 - The day/night switch never goes through AppCompat's night mode, which would re-create the
   Activity and stop a playing tune: `MainScreen` wraps the frame in `FluteAssistantTheme` itself.
-- Text on a bright fill is `InkOnFill`; a note's colour is `noteColor(midi)` for a sound and `noteColor(pitch)` for a written note (its letter's: D♯ is D's,
+- Text on a bright fill is `InkOnFill`; a note's color is `noteColor(midi)` for a sound and `noteColor(pitch)` for a written note (its letter's: D♯ is D's,
   since 2026-12-02). Everything pressable
   is a `ChunkyButton` / `Modifier.chunky` (but places on a page, which keep no raised look: the staff's lines and steps,
   the empty staff's dashed hint and, since 2026-12-10, the flute's first screen's dashed 🎹 ＋ strip and, since 2026-12-17, its folded piano's strip and the ▾ ▴ chips that
   fold and show the piano, `flute/CLAUDE.md`, "The piano folded"; since 2026-12-15 a
   chosen part's ✕ and handles on that page, drawn in the caret's blue as a phone's text handles, each 48 dp to the touch,
   `flute/CLAUDE.md`, "A part of the tune"); a key that is off (`ChunkyKey`, the flute's and Fingers' keys) is a crisp
-  grey key, `track` with its whole outline and shadow, its name in the theme's muted text, whole, and an emoji or a
+  gray key, `track` with its whole outline and shadow, its name in the theme's muted text, whole, and an emoji or a
   picture at 0.45 (since 2026-12-01, the user's "keys B"; do not fade a whole key again); any other faded one goes through `fadedUnless` (`Modifier.alpha`
   cuts the shadow off flat). Emoji that are pictures are sized in dp, so large text does not grow
   them out of their room. The smallest a shrinking word gets is a size in dp too (`Dp.asTextSize()` and `WordFloor`,
@@ -54,13 +54,13 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   the notes tab's sideways picker title and summary headline) became sizes in dp at the user's word, looked at on the emulator at twice the
   text, where the title and the flute's signed names had been cut ("Metrono", "ci") and are whole now.
 - The credits stay behind a long press on the logo (a tap was weighed and turned down on 2026-11-28), and since
-  2026-11-11 hold no privacy or licence lines (the user's call; Play asks for the policy
+  2026-11-11 hold no privacy or license lines (the user's call; Play asks for the policy
   in the app, so a review that flags it starts here, see `DESIGN.md`). Keep them: `NOTICE` section 7(b)
   needs the author credit and CC BY the robot's line; and keep the flute's line (`credits_flute_sound`, since
   2026-11-30: the sound is the flute of the soundfont MuseScore General, and the line names its three makers and the
-  MIT License; since 2026-12-08 the same line names the piano's sound, from the same soundfont; the licence's own
+  MIT License; since 2026-12-08 the same line names the piano's sound, from the same soundfont; the license's own
   condition, its notice in every copy, is met by `assets/flute/LICENSE.txt` and `assets/piano/LICENSE.txt` in the app
-  and by `NOTICE`, so no licence text comes onto a screen). The website's address is a link since 2026-11-28 (the user: "make
+  and by `NOTICE`, so no license text comes onto a screen). The website's address is a link since 2026-11-28 (the user: "make
   web page clickable to open in browser"; plain text before): a tap opens the home page in the app's language
   (`credits_website_link`: each language's own, `/hr/`, `/es/`, `/it/`, `/de/` or `/fr/`, and `/` in English, since the site speaks the six on 2026-12-18) through `openInBrowser`, not logged. The credits keep the version, the address as
   a link, the copyright and the sound lines, and nothing else: the two buttons they held from stage 2 (🌍 Tune library ↗ and
@@ -114,7 +114,7 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   `drawStaffLines`, `drawLedgerLines`, `staffY`; the Fingers tab's staff, the notes game's, the scales game's, the game tile's and
   the flute's ledger lines each had their own loops): a staff hands them its own heights and sizes, so every staff's numbers stay
   its own, and the flute's tune still draws its five lines itself; text measured for a picture and drawn with its middle on a
-  point goes through `drawTextCentred` (`CanvasText.kt`, the same day); every note-name pill's corners are `NamePill`'s
+  point goes through `drawTextCentered` (`CanvasText.kt`, the same day); every note-name pill's corners are `NamePill`'s
   (`NamePill.kt`, since 2026-12-12, the user's pick A from the emulator's pictures): 7/36 of the pill's height (about a fifth), the flute's 7 dp on
   its 36 dp names, which `StaffGeometry.PILL_RADIUS` reads, and so the piano writing stage's pills, Fingers' pill (`NotePill`) and the
   scales game's names; only the corner is shared, each pill stays its own, and the round things that carry a name (the bubbles, the
@@ -142,12 +142,12 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   The notes tab's 🎼, which phones draw black (`AppTab.drawnBlack`), is drawn white at night where its tab is not open
   (`FluteColors.blackEmoji`, `Modifier.drawnIn`; since 2026-12-04, the user: "on dark notes tab unselected is not visible,
   instead of black make it white when it's not selected, but when it's selected keep today styles"): on the open tab's
-  light pill and by day it is the phone's own (`TabBarTest`, on a device). The other four tabs' emoji are in colour: never tint them.
+  light pill and by day it is the phone's own (`TabBarTest`, on a device). The other four tabs' emoji are in color: never tint them.
   Every tab stands on the same lines (2026-11-28, after the user: "position of all tabs labels and images in bottom
   toolbar are not placed same"): under the pill each cell keeps the line a word takes at its full size, measured
   (`TAB_WORD_LINE`) and the same in all five, and stands its word on that line's baseline, so a word that gave way is
-  smaller on its neighbours' baseline and its picture stays where theirs are. Do not lay a cell out round its own word's
-  height again: it centred a shorter stack, the picture lower and the word higher (`assertTabsStandAlike`, in `TabBarTest`
+  smaller on its neighbors' baseline and its picture stays where theirs are. Do not lay a cell out round its own word's
+  height again: it centered a shorter stack, the picture lower and the word higher (`assertTabsStandAlike`, in `TabBarTest`
   and `SideRailTest`, compares the five cells; `assertTabFits` looks at one). `assertTabFits`
   holds word, pill and emoji; `TabBarTest` hosts the bar at its own height, as the Scaffold does (a stretching host
   hid the bug), and the JVM's fonts pass what the emulator does not, so a change to a tab's sizes is checked there.

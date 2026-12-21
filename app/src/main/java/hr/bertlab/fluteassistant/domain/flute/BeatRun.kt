@@ -959,7 +959,7 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
         listening = listening.copy(
             index = noteAt(clicks, holding, slot),
             countIn = first != null && clicks < first.start,
-            // The note heard now; the right note blown off its pitch shows its written letter, never its neighbour's.
+            // The note heard now; the right note blown off its pitch shows its written letter, never its neighbor's.
             heardNow = if (sounding != null && written != null && !TuneCheck.samePitchClass(sounding, written)) written else sounding,
             pitch = heard?.takeIf { sounding != null && written != null }?.shown,
             finishing = listening.finishing || (!holding && clicks >= (timetable.slots.lastOrNull()?.end ?: 0.0)),

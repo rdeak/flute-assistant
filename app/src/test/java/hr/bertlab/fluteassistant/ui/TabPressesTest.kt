@@ -18,13 +18,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * A press on a tab shows on its pill from the pill's centre (the review of 2026-11-25): the press's place is the cell's,
+ * A press on a tab shows on its pill from the pill's center (the review of 2026-11-25): the press's place is the cell's,
  * which would start the pill's ripple off to one side, or under the pill for a press on the word.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TabPressesTest {
 
-    private val centre = Offset(30f, 20f)
+    private val center = Offset(30f, 20f)
 
     private fun forwarded(emit: suspend (MutableInteractionSource) -> Unit): List<Interaction> {
         val shown = mutableListOf<Interaction>()
@@ -32,7 +32,7 @@ class TabPressesTest {
             val cell = MutableInteractionSource()
             val pill = MutableInteractionSource()
             val eager = UnconfinedTestDispatcher(testScheduler)
-            val forwarding = launch(eager) { showPressesOnPill(cell, pill) { centre } }
+            val forwarding = launch(eager) { showPressesOnPill(cell, pill) { center } }
             val collecting = launch(eager) { pill.interactions.collect { shown += it } }
             emit(cell)
             forwarding.cancel()
@@ -42,17 +42,17 @@ class TabPressesTest {
     }
 
     @Test
-    fun a_press_on_the_word_shows_on_the_pill_from_its_centre() {
+    fun a_press_on_the_word_shows_on_the_pill_from_its_center() {
         val press = PressInteraction.Press(Offset(36f, 55f))
         val shown = forwarded { it.emit(press); it.emit(PressInteraction.Release(press)) }
         assertEquals(2, shown.size)
         val onPill = shown[0] as PressInteraction.Press
-        assertEquals(centre, onPill.pressPosition)
+        assertEquals(center, onPill.pressPosition)
         assertSame("the release lets go of the press the pill shows", onPill, (shown[1] as PressInteraction.Release).press)
     }
 
     @Test
-    fun a_cancelled_press_is_cancelled_on_the_pill() {
+    fun a_canceled_press_is_canceled_on_the_pill() {
         val press = PressInteraction.Press(Offset(2f, 3f))
         val shown = forwarded { it.emit(press); it.emit(PressInteraction.Cancel(press)) }
         assertSame(shown[0], (shown[1] as PressInteraction.Cancel).press)

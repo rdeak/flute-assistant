@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Themed-icon layer (Android 13+): the single-colour picture, placed like the foreground. -->
+<!-- Themed-icon layer (Android 13+): the single-color picture, placed like the foreground. -->
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
     android:drawable="@drawable/ic_app_art_monochrome"
     android:inset="23.3%" />

@@ -481,8 +481,8 @@ class NotesSidewaysTest {
 
     /**
      * The sideways staff is upright's `NoteStaff` with the phrase: E F G with two placed and the phrase
-     * sounding. It reads Hear's description, E sits in the first of the three columns in its letter's colour
-     * (the centre of a head is its fill, whatever line runs through it), and a slide answers nothing until
+     * sounding. It reads Hear's description, E sits in the first of the three columns in its letter's color
+     * (the center of a head is its fill, whatever line runs through it), and a slide answers nothing until
      * the phrase stops.
      */
     @Test
@@ -520,7 +520,7 @@ class NotesSidewaysTest {
     fun the_summary_keys_stay_in_the_card_with_ten_asked_at_360_tall() {
         val ten = StaffNotes.ALL.take(10).toSet()
         show(over(8).copy(askedThisRound = ten), at = Phone(640, 360))
-        listOf(8 to "🌟 Great job!", 2 to "💪 Keep practising!").forEach { (score, headline) ->
+        listOf(8 to "🌟 Great job!", 2 to "💪 Keep practicing!").forEach { (score, headline) ->
             compose.runOnIdle { state.value = over(score).copy(askedThisRound = ten) }
             listOf(Phone(640, 360), Phone(800, 360), Phone(915, 411)).forEach { each ->
                 on(each)
@@ -1660,7 +1660,7 @@ class NotesSidewaysTest {
     /**
      * The staff is beside the line and the name on the two wider phones and over them on the 640 dp one, where beside it would
      * have one column of notes (the gate's pictures): upright shows 4 notes beside the slot under two signs at 411 dp and 3 at 360
-     * (since 2026-12-08, the staff at 16 dp; 5 and 4 at 10 dp). The dots stand across the card's foot, centred, under both.
+     * (since 2026-12-08, the staff at 16 dp; 5 and 4 at 10 dp). The dots stand across the card's foot, centered, under both.
      */
     @Test
     fun scales_the_staff_is_beside_the_words_on_the_wide_phones_and_over_them_on_the_narrow_one() {
@@ -1687,8 +1687,8 @@ class NotesSidewaysTest {
             }
             assertEquals("$each: notes beside the slot", columns, scales.staffDrawn().heads.size)
             assertInTheCard(each, "the name", compose.onNodeWithTag("scale_hero_pill", useUnmergedTree = true))
-            // The dots across the foot: centred in the card, under the staff, inside the card.
-            assertNear("$each: the dots are centred", (card.left + card.right) / 2, (dots.left + dots.right) / 2)
+            // The dots across the foot: centered in the card, under the staff, inside the card.
+            assertNear("$each: the dots are centered", (card.left + card.right) / 2, (dots.left + dots.right) / 2)
             assertTrue("$each: the dots $dots are under the staff $staff", staff.bottom <= dots.top + SLACK)
             assertTrue("$each: the dots $dots are inside the card $card", dots.bottom <= card.bottom && dots.left >= card.left && dots.right <= card.right)
         }
@@ -1754,7 +1754,7 @@ class NotesSidewaysTest {
      * and the last stand clear of its round corners, and as the 780 dp they would be at 12 dp a dot and 4 apart (since 2026-12-08, spec
      * `2026-12-08-scales-bigger-staff-and-pick-tray-design.md`, "The dots") is more than the room of any of the four phones, the row is
      * as wide as the room on each, closer and smaller (7 dp at 640 x 360, a little less at the cutout's 595 dp). The node is as wide as
-     * the row is drawn (a layout cuts a row that is too wide short and leaves the dots where they were drawn), and the row stays centred.
+     * the row is drawn (a layout cuts a row that is too wide short and leaves the dots where they were drawn), and the row stays centered.
      */
     @Test
     fun scales_the_dots_of_a_chromatic_round_fill_the_foot_clear_of_the_corners() {
@@ -1778,7 +1778,7 @@ class NotesSidewaysTest {
             assertTrue("$each: the 49 dots at their most, $widest dp, are over the room $room", widest > room)
             assertEquals("$each: the row drawn is as wide as the room", room, drawn, 0.01f)
             assertTrue("$each: a dot of ${look.size} dp is not under 4", look.size >= 4f)
-            assertNear("$each: the dots are centred", (card.left + card.right) / 2, (dots.left + dots.right) / 2)
+            assertNear("$each: the dots are centered", (card.left + card.right) / 2, (dots.left + dots.right) / 2)
             val clear = ScalesSidewaysGeometry.FOOT_SIDE.dp + OutlineWidth
             assertTrue("$each: the dots $dots stand ${ScalesSidewaysGeometry.FOOT_SIDE} dp in from the card's inside $card", dots.left >= card.left + clear - SLACK && dots.right <= card.right - clear + SLACK)
             assertTrue("$each: the dots $dots are inside the card's height $card", dots.top >= card.top && dots.bottom <= card.bottom)
@@ -2017,7 +2017,7 @@ class NotesSidewaysTest {
 
     /**
      * What layout rounding costs a length on the screen: [count] pixels of the density the host forces ([ScalesOnItsSide.density]), in dp,
-     * and a hair for the floats. One by default, as the 8 dp gap checks, "84 dp tall" and the centring checks of the corner have it at all
+     * and a hair for the floats. One by default, as the 8 dp gap checks, "84 dp tall" and the centering checks of the corner have it at all
      * four phones: a length is rounded to a pixel. A sum of several rounded lengths (the card's edge is the window less the column and the
      * margins, each rounded) takes [SUM_PIXELS], and a width measured from the card three ([assertTheCardStandsWhereTheSumsPutIt]'s `rounding`).
      */
@@ -2162,12 +2162,12 @@ class NotesSidewaysTest {
             val face = compose.cornerFace()
             assertWithin("$each, the summary: the button is 84 dp tall", SidewaysGeometry.PICK_FACE.dp, face.bottom - face.top)
             val between = (bounds(backKey()).bottom + bounds(word("Again")).top) / 2
-            assertWithin("$each, the summary: the button is centred between the ⬅️ and Again", between, (face.top + face.bottom) / 2)
+            assertWithin("$each, the summary: the button is centered between the ⬅️ and Again", between, (face.top + face.bottom) / 2)
         }
     }
 
     /**
-     * The summary has Again in the column: Pick stands centred between the ⬅️ and Again, 8 dp from the ⬅️ and its shadow 8 dp from Again
+     * The summary has Again in the column: Pick stands centered between the ⬅️ and Again, 8 dp from the ⬅️ and its shadow 8 dp from Again
      * whatever is chosen, and the ⬅️ and Again stand where they stood with one thing chosen. Three things are 20 dp beads, shown whole;
      * thirteen are whole; forty-two are whole at 915 x 411 (12 dp, eight rows) and at 640 x 360 end in one plain bead, a cut of Pick's
      * order from its start.
@@ -2196,7 +2196,7 @@ class NotesSidewaysTest {
                 val face = compose.cornerFace()
                 assertTrue("$case: ${face.top - key.bottom} dp from the ⬅️, 8 at the least", face.top >= key.bottom + 8.dp - pixels())
                 assertTrue("$case: ${again.top - face.bottom} dp from Again, its 5 dp shadow and 8 more at the least", face.bottom + 5.dp + 8.dp <= again.top + pixels())
-                assertWithin("$case: centred between them", face.top - key.bottom, again.top - face.bottom)
+                assertWithin("$case: centered between them", face.top - key.bottom, again.top - face.bottom)
                 assertTheCornerHoldsItsCells(case, each)
                 val drawn = compose.scalePickDrawn()
                 val cut = choice == everyThing && each.height < 400
@@ -2327,7 +2327,7 @@ class NotesSidewaysTest {
             assertTrue("$case: the line $line is in the words' column $column", line.left >= column.first - pixels(rounding) && line.right <= column.second + pixels(rounding))
         }
         val dots = bounds(compose.onNodeWithContentDescription("Round progress, 9 of 29 notes"))
-        assertWithin("$case: the dots are centred in the card", (card.left + card.right) / 2, (dots.left + dots.right) / 2)
+        assertWithin("$case: the dots are centered in the card", (card.left + card.right) / 2, (dots.left + dots.right) / 2)
         assertTrue("$case: the dots $dots stand in the card's foot strip", dots.top >= card.bottom - OutlineWidth - ScalesSidewaysGeometry.FOOT.dp - pixels() && dots.bottom <= card.bottom - OutlineWidth + pixels())
         assertTrue("$case: the dots $dots keep ${ScalesSidewaysGeometry.FOOT_SIDE} dp of the card's inside free", dots.right - dots.left <= ScalesSidewaysGeometry.dotsRoom(inner).dp + pixels())
         assertTheKeyHeads(case, each)

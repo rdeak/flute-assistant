@@ -151,7 +151,7 @@ class LabelsTest {
     }
 
     @Test
-    fun a_note_takes_its_letter_colour_and_a_sharp_the_letter_below() {
+    fun a_note_takes_its_letter_color_and_a_sharp_the_letter_below() {
         assertEquals(NoteLetterColors[0], noteColor(60)) // C4
         assertEquals(NoteLetterColors[0], noteColor(61)) // C♯4
         assertEquals(NoteLetterColors[0], noteColor(84)) // C6, any octave
@@ -264,7 +264,7 @@ class LabelsTest {
         assertEquals(croatianKeys, label(hr))
         assertEquals("Croatian names a key the same way on a sticker and in a title", croatianKeys, titled(hr))
         // A bead says its key's whole label (the final review of 2026-12-03): with its first letter alone E and E♭, A and A♭
-        // majors and f and f♯ minors were one bead, one colour and one letter, which a colour-blind child could not tell
+        // majors and f and f♯ minors were one bead, one color and one letter, which a color-blind child could not tell
         // apart, and B♭ read "B". So no two keys share a label, in any language.
         for (locale in APP_LOCALES) {
             assertEquals("every key its own label in ${locale.language}", ScaleKey.entries.size, label(resources(locale)).toSet().size)
@@ -526,14 +526,14 @@ class LabelsTest {
     }
 
     @Test
-    fun a_spelled_note_takes_its_own_letters_colour() {
+    fun a_spelled_note_takes_its_own_letters_color() {
         assertEquals(NoteLetterColors[1], noteColor(Pitch(Letter.D, 1, 5)))
         assertEquals(NoteLetterColors[5], noteColor(Pitch(Letter.A, -1, 4)))
         assertEquals(NoteLetterColors[2], noteColor(Pitch(Letter.E, 1, 5)))
     }
 
     @Test
-    fun a_black_note_takes_its_own_letters_colour() {
+    fun a_black_note_takes_its_own_letters_color() {
         for ((black, white) in listOf(61 to 60, 63 to 64, 66 to 65, 68 to 67, 70 to 71)) {
             assertEquals("$black", noteColor(white), noteColor(black))
         }

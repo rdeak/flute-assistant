@@ -332,7 +332,7 @@ data class FluteUiState(
      */
     val stickerKeyOn: Boolean get() = ScoreWriter.stickerTarget(score.line.items, selected, caretAt) != null
 
-    /** The stickers that would write nothing on the face now, grey keys: staccato, accent and tenuto on a rest. */
+    /** The stickers that would write nothing on the face now, gray keys: staccato, accent and tenuto on a rest. */
     val stickersOff: Set<Sticker>
         get() = if (!stickersOpen) emptySet() else Sticker.entries.filterNotTo(mutableSetOf()) { ScoreWriter.canStick(score.line.items, selected, caretAt, it) }
 

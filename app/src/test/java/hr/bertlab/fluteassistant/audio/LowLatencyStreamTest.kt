@@ -61,7 +61,7 @@ class LowLatencyStreamTest {
     @After
     fun close() {
         opened.forEach { it.close() }
-        LowLatencyStream.learntFrames = 0
+        LowLatencyStream.learnedFrames = 0
     }
 
     // Android may give a track more than was asked. A closing tone stream writes the buffer's length of silence so its

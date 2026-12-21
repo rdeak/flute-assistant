@@ -175,7 +175,7 @@ class StaffMarksDrawTest {
 
     @Test
     fun marks_are_drawn_in_ink_when_the_note_is_lit() {
-        // On the JVM: the colour handed to a mark is the staff's ink, lit or not.
+        // On the JVM: the color handed to a mark is the staff's ink, lit or not.
         val ink = StaffInk(line = Color.Black, litNotes = List(7) { Color.Red }, band = Color.Yellow, symbols = Paint())
         assertEquals(Color.Black, markInk(ink))
         needsDevice()

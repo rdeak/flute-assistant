@@ -4,7 +4,7 @@ The voice is the flute a child picked by ear (2026-11-30): FluidSynth's playing 
 MuseScore General (MIT), with FluidSynth's room, in files (`FluteSamples`, `assets/flute`). The app has no FluidSynth.
 What must hold:
 
-- The licence: `assets/flute/LICENSE.txt` (the MIT notice and the soundfont's acknowledgements, shipped in the app
+- The license: `assets/flute/LICENSE.txt` (the MIT notice and the soundfont's acknowledgments, shipped in the app
   beside the files), the same text in `NOTICE`, and the makers' names in the app's credits (`credits_flute_sound`,
   which since 2026-12-08 names the piano's sound too). Keep all three; the tool writes the first.
 - Rebuild the files only with `tools/FluteSamples.java` (FluidSynth 2.6.3 from Homebrew and the pinned soundfont, which
@@ -22,15 +22,15 @@ What must hold:
   for its pitch (the tuner's and the notes game's, `ReferenceTonePlayer`) is the file's steady note instead
   (`<midi>-steady.wav`, `ToneCommand.On(steady = true)`: the flute's start, then every overtone at its exact pitch,
   which never moves, its level coming and going as in the flute's own note but gently, the whole note by 1 dB, with
-  the breath levelled). The user heard the waver at the tuner on 2026-12-01 ("it does not produce steady c1"). Both
+  the breath leveled). The user heard the waver at the tuner on 2026-12-01 ("it does not produce steady c1"). Both
   ends were tried by ear and are closed: the flute's own note wavers, and a note with every overtone held at its
   average is "a boat siren" on the phone (a low note's overtones, all at once, are as rich as a horn's). Do not
   freeze it and do not let it waver: `a steady note holds its pitch and moves gently` holds both. Never play the
   flute's own held note there, and never level the keys' note: `AudioTrackReferenceTonePlayerTest` holds the first (it
-  listens to what the tuner's player plays), `FluidSynthGoldenTest` the second. Levelling a note's loudness and pitch
+  listens to what the tuner's player plays), `FluidSynthGoldenTest` the second. Leveling a note's loudness and pitch
   alone is not enough (the overtones still move by 7 to 13 dB: measured). A change to how it sounds goes to the ear
   on the phone's own speaker, not the laptop's: the phone carries little of c1's lowest tone, so there a low note's
-  colour is its overtones (the frozen note passed on the laptop).
+  color is its overtones (the frozen note passed on the laptop).
   The keys' stream never reads the steady notes (`ToneStream(steadyNotes)`, `FluteSamples.loadAll(steady)`): a steady
   note that cannot be read is the tuner's trouble and must not silence the keys.
 - A note's own end rings its room (`noteOff`, a note of a set length); only `hush()` and `close()` silence at once.
@@ -54,7 +54,7 @@ The piano heard with the flute in Play (spec `docs/superpowers/specs/2026-12-08-
 `../../ui/flute/DESIGN.md`, "The piano in Play"): the Grand Piano of the same soundfont as FluidSynth plays it, in files
 (`PianoSamples`, `assets/piano`), played by `PianoSynth` in the flute's own stream. What must hold:
 
-- The licence is in the flute's three places: `assets/piano/LICENSE.txt`, `NOTICE`, and `credits_flute_sound`, which
+- The license is in the flute's three places: `assets/piano/LICENSE.txt`, `NOTICE`, and `credits_flute_sound`, which
   names both sounds. Rebuild the files only with `tools/PianoSamples.java` (the soundfont `tools/FluteSamples.java` names):
   `java tools/PianoSamples.java <MuseScore_General.sf3> app/src/main/assets/piano`. A key plays from the file whose line in
   `notes.txt` names it. All the files stay at most 5 MB (`the files are at most 5 MB` in `PianoSynthTest`; 4.75 MB now).

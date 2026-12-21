@@ -253,7 +253,7 @@ class PianoWritingTest {
         val image = compose.onNodeWithTag(PIANO_WRITING_TAG, useUnmergedTree = true).captureToImage().toPixelMap()
         val px = image.width / (box.right - box.left).value
         val top = blockTop() + PianoWritingGeometry.BLOCK - PianoWritingGeometry.PIANO_PILL
-        // Past the name, in its first beat's room: the upper half G's colour, the lower C's.
+        // Past the name, in its first beat's room: the upper half G's color, the lower C's.
         val x = ((chord.left - box.left).value + StaffGeometry.BEAT_WIDTH + 12f) * px
         val high = image[x.toInt(), ((top + 9f) * px).toInt()]
         val low = image[x.toInt(), ((top + PianoWritingGeometry.PIANO_PILL - 9f) * px).toInt()]
@@ -290,7 +290,7 @@ class PianoWritingTest {
         val middle = top + PianoWritingGeometry.PIANO_PILL / 2
         val down = ((middle - 5f) * px).toInt()..((middle + 5f) * px).toInt()
         val red = down.count { image[bar, it].isNear(noteColor(Pitch.of(48))) }
-        assertTrue("no bar line through the name: $red of ${down.count()} pixels down it are C's colour", red >= 3)
+        assertTrue("no bar line through the name: $red of ${down.count()} pixels down it are C's color", red >= 3)
         for (y in listOf(top + 5f, top + PianoWritingGeometry.PIANO_PILL - 5f)) {
             val at = image[bar, (y * px).toInt()]
             assertTrue("no stub of the bar line over or under the name at $y dp: $at", at.isNear(noteColor(Pitch.of(48))))
@@ -336,7 +336,7 @@ class PianoWritingTest {
         for (name in listOf("G4", "A4", "B4", "C5")) compose.onNode(hasContentDescription(name, substring = true)).assertDoesNotExist()
     }
 
-    /** Every piece of the stage inside its box and the box inside its card, the block centred in the box under the tabs. */
+    /** Every piece of the stage inside its box and the box inside its card, the block centered in the box under the tabs. */
     private fun assertFits(case: String) {
         val stage = bounds(FLUTE_STAGE_TAG)
         val box = bounds(PIANO_WRITING_TAG)
@@ -355,9 +355,9 @@ class PianoWritingTest {
         // The caret from over the upper staff to under the piano's pills (the yellow column's place until 2026-12-15).
         val caret = bounds(caret())
         assertEquals(box.top.value + blockTop() + PianoWritingGeometry.BLOCK + PianoWritingGeometry.COLUMN_AIR, caret.bottom.value, 0.5f)
-        // The tabs stand on the card, over the box (upright since 2026-12-10, on its side since stage 5): the block is centred in all of it.
+        // The tabs stand on the card, over the box (upright since 2026-12-10, on its side since stage 5): the block is centered in all of it.
         assertTrue("$case: the caret inside the box", caret.top >= box.top - 0.5.dp && caret.bottom <= box.bottom + 0.5.dp)
-        assertEquals("$case: the block centred in the box", blockTop(), (box.bottom - box.top).value - blockTop() - PianoWritingGeometry.BLOCK, 0.5f)
+        assertEquals("$case: the block centered in the box", blockTop(), (box.bottom - box.top).value - blockTop() - PianoWritingGeometry.BLOCK, 0.5f)
         assertTrue("$case: the tabs over the caret", bounds(INSTRUMENT_TABS_TAG).top < caret.top)
     }
 
@@ -385,7 +385,7 @@ class PianoWritingTest {
         assertFits("$width by $height on its side")
     }
 
-    /** At 640 by 360 the card's inside is 245 dp, under upright's 257: the block (206) still stands whole, centred in it. */
+    /** At 640 by 360 the card's inside is 245 dp, under upright's 257: the block (206) still stands whole, centered in it. */
     @Test
     fun on_its_side_the_stage_fits_its_card_under_the_tabs_at_915_by_411() = showSideways(915, 411)
 
@@ -797,7 +797,7 @@ class PianoWritingTest {
     fun a_switch_from_the_flute_keeps_the_flutes_place_on_the_pianos_row() {
         val flute = listOf(60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79, 81, 83, 84, 86, 88, 89, 91, 93, 95)
         val names = listOf("C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5", "D5", "E5", "F5", "G5", "A5", "B5", "C6", "D6", "E6", "F6", "G6", "A6", "B6")
-        // Writing opened with 🪈: the flute's writing staff opens at its end, and the child drags it back towards the middle.
+        // Writing opened with 🪈: the flute's writing staff opens at its end, and the child drags it back toward the middle.
         show(FluteUiState(score = score(flute.map { note(it, HoldLength.QUARTER) }).copy(piano = PianoPart.of(whiteQuarters()))), width = 360, height = 602)
         val tuneRow = compose.onNode(hasContentDescription("Your tune,", substring = true))
         tuneRow.performTouchInput { swipe(center, center + Offset(250.dp.toPx(), 0f), durationMillis = 600) }

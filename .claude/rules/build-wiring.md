@@ -49,7 +49,7 @@ them, and without them a changed file left the task "up to date" and unchecked.
 `kxml2` (2.3.0) is a test dependency only (since 2026-11-26, MusicXML): the plain JVM tests of `data/musicxml` read
 with `XmlPullParserFactory`, which Android has built in and the JVM lacks (android.jar's copy is a stub). The app adds
 no XML library. The MusicXML 4.0 schema the tests check written files against is in `app/src/test/resources/musicxml/schema`
-(its `README.md` gives the source and licence); it is never built into the app.
+(its `README.md` gives the source and license); it is never built into the app.
 
 LeakCanary (2.14) is in a debug build only when it is made with `-PleakCanary`, and that build goes
 to the emulator only: each heap dump freezes the app for seconds and it adds a "Leaks" icon, which the

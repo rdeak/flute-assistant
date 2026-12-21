@@ -84,7 +84,7 @@ import org.junit.runner.RunWith
 /**
  * The slot drawer (since 2026-12-10, spec `2026-12-10-flute-tab-redesign-design.md`, "The slot drawer"; plan Task 7): the
  * six slots as tiles, each its number over its first notes (an empty one's label dashed, a piano-only one's the piano), the
- * open one in the chosen colour; three by two upright, six in a row on a phone on its side. A tile opens its book, and
+ * open one in the chosen color; three by two upright, six in a row on a phone on its side. A tile opens its book, and
  * Back, the scrim and a swipe down close the drawer with nothing changed. It replaced the shelf screen, whose tests of the
  * cover's face moved here.
  */
@@ -153,12 +153,12 @@ class SlotDrawerTest {
         listOf("C4", "D4", "E4").forEach { assertTrue("$it on book 2", compose.onAllNodesWithText(it, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) }
     }
 
-    /** The open tile is filled with the chosen colour and the others are not (a device's pixels: the JVM's captures in a batch are not to be trusted). */
+    /** The open tile is filled with the chosen color and the others are not (a device's pixels: the JVM's captures in a batch are not to be trusted). */
     @Test
-    fun the_open_tile_is_in_the_chosen_colour() {
+    fun the_open_tile_is_in_the_chosen_color() {
         needsDevice()
         show()
-        assertTrue("the open tile is filled with the chosen colour", share(tile("Book 1, open now").captureToImage().toPixelMap(), LightFluteColors.chosen) > 0.3f)
+        assertTrue("the open tile is filled with the chosen color", share(tile("Book 1, open now").captureToImage().toPixelMap(), LightFluteColors.chosen) > 0.3f)
         assertTrue("another tile is not", share(tile("Book 2, 3 notes").captureToImage().toPixelMap(), LightFluteColors.chosen) < 0.05f)
     }
 
@@ -243,7 +243,7 @@ class SlotDrawerTest {
         it[1] = Book(score(listOf(60, 62, 64, 65, 67).map { midi -> note(midi, HoldLength.QUARTER) }, tempo = 120))
     }
 
-    /** The bubble a cover's note name stands in: the box its letters are centred in (`NoteBubble`), measured, not its letters. */
+    /** The bubble a cover's note name stands in: the box its letters are centered in (`NoteBubble`), measured, not its letters. */
     private fun bubble(name: String): DpSize {
         val letters = compose.onAllNodesWithText(name, useUnmergedTree = true).onFirst().fetchSemanticsNode()
         val box = checkNotNull(letters.layoutInfo.parentInfo) { "$name stands in no bubble" }
@@ -438,11 +438,11 @@ class SlotDrawerTest {
 
     /**
      * On a phone on its side 640 or 595 dp wide the label holds one bubble, 21 to 22 dp across, no room for a pill: a first note
-     * whose name cannot stand inside the circle ("Sol³") shows its colour alone, and one whose name can keeps it, whole and inside
+     * whose name cannot stand inside the circle ("Sol³") shows its color alone, and one whose name can keeps it, whole and inside
      * the outline (English "C♯⁵" and "G⁴", Croatian and German "cis²" and "gis²").
      */
     @Test
-    fun on_a_one_bubble_cover_a_name_that_fits_no_pill_leaves_its_colour_alone() {
+    fun on_a_one_bubble_cover_a_name_that_fits_no_pill_leaves_its_color_alone() {
         val hr = Locale.forLanguageTag("hr")
         val de = Locale.GERMAN
         val cases = listOf(
@@ -542,8 +542,8 @@ class SlotDrawerTest {
     }
 
     /**
-     * At night the chosen colour is as light as the text, so the open tile's number takes the ink every bright fill takes
-     * ([InkOnFill]) and the others the text's colour (since 2026-12-12, when the numbers took the sweets' place). The night
+     * At night the chosen color is as light as the text, so the open tile's number takes the ink every bright fill takes
+     * ([InkOnFill]) and the others the text's color (since 2026-12-12, when the numbers took the sweets' place). The night
      * theme inside [LocaleProvider], which brings its own (the pixel test traps).
      */
     @Test
@@ -561,7 +561,7 @@ class SlotDrawerTest {
         val open = tilePixels("Book 1, open now")
         val other = tilePixels("Book 2, 3 notes")
         assertTrue("the open tile's number is in the ink: ${numberShare(open, InkOnFill)}", numberShare(open, InkOnFill) > 0.02f)
-        assertTrue("another tile's number is in the text's colour: ${numberShare(other, DarkFluteColors.text)}", numberShare(other, DarkFluteColors.text) > 0.02f)
+        assertTrue("another tile's number is in the text's color: ${numberShare(other, DarkFluteColors.text)}", numberShare(other, DarkFluteColors.text) > 0.02f)
     }
 
     /** The share of a tile's number's room (its upper half, clear of the spine and the edge) within a little of [color]. */

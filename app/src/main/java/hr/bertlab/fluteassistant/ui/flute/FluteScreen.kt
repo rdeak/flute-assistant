@@ -284,7 +284,7 @@ class FluteActions(
  * in yellow, the held one growing in a yellow band over its notes and its names, with every note's name in a pill right
  * under it, in the same room, so notes and names line up and scroll together, and under the names the row of what each
  * note earned in the last "Your turn". The keys: the octave pills, the seven letter keys and the tools' row with the erase
- * key ([FluteActions.onEraseLast], off, a grey key, while the tune is empty) at its end. Play ([FluteActions.onTogglePlayback])
+ * key ([FluteActions.onEraseLast], off, a gray key, while the tune is empty) at its end. Play ([FluteActions.onTogglePlayback])
  * is faded while the tune is empty and Listen to me ([FluteActions.onYourTurn]) while it holds no note.
  *
  * While the tune runs ([FluteUiState.isRunning]: Play, or Your turn with the microphone open, or a
@@ -306,7 +306,7 @@ class FluteActions(
  *
  * A tap on the tune's tab on the first screen ([FluteActions.onSlotsOpen]) opens the slot drawer
  * ([SlotDrawer], since 2026-12-10; the shelf screen before): the six slots ([FluteUiState.shelf]) rise from the tab's foot
- * over whatever screen is shown, the open one's cover in the chosen colour (`FluteColors.chosen`). A tap on a tile is
+ * over whatever screen is shown, the open one's cover in the chosen color (`FluteColors.chosen`). A tap on a tile is
  * [FluteActions.onSlot] with its index, the open one's too; Back, a swipe down and a tap outside are
  * [FluteActions.onDrawerDismiss], which changes nothing. The drawer is the view model's ([FluteUiState.drawer]), so it
  * stays open while the phone turns; while it is open the screen under it is silent to a screen reader and takes no tap.

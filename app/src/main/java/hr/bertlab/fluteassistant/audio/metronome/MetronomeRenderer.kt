@@ -10,7 +10,7 @@ import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 /**
  * Turns a [MetronomeConfig] into a continuous stream of PCM blocks.
  *
- * Owns the [ClickScheduler] (timeline), the two synthesised click samples, and the set of
+ * Owns the [ClickScheduler] (timeline), the two synthesized click samples, and the set of
  * clicks currently sounding ("voices"), which it mixes into each block. Clicks that overlap
  * block boundaries carry across calls. The output is scaled by [OUTPUT_GAIN] and passed through
  * [SoftLimiter] so overlapping clicks can never hard-clip.
@@ -34,14 +34,14 @@ class MetronomeRenderer(
 
     private val scheduler = ClickScheduler(sampleRate, holds)
 
-    // Synthesised here, when the renderer is built, so the first beat finds them ready.
+    // Synthesized here, when the renderer is built, so the first beat finds them ready.
     private val accent = ClickSynth.render(ClickVariant.ACCENT, sampleRate)
     private val beat = ClickSynth.render(ClickVariant.BEAT, sampleRate)
     private val voices = ArrayList<Voice>(8)
     private var framePosition = 0L
     private var lastConfig: MetronomeConfig? = null
 
-    /** The clicks materialised so far: only the first [sounding] of a session get a voice. */
+    /** The clicks materialized so far: only the first [sounding] of a session get a voice. */
     private var clicks = 0
 
     /**
@@ -62,7 +62,7 @@ class MetronomeRenderer(
         }
         lastConfig = config
 
-        // Queue every click that begins inside this block. Clicks are only materialised when
+        // Queue every click that begins inside this block. Clicks are only materialized when
         // their block is rendered, so a meter change applies to the very next click too.
         while (scheduler.nextFrame < blockEnd) {
             val click = scheduler.next(config)

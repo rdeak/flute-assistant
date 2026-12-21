@@ -32,7 +32,7 @@ import kotlin.coroutines.CoroutineContext
 /**
  * A file Android hands the app, read off the main thread, checked and offered to the shelf (stage 2, spec "The file's
  * way in"), on real files under the test's cache folder: the same on the JVM (Robolectric) and on the emulator. What is
- * logged says how the file was labelled and how many bytes it had, never its name or address.
+ * logged says how the file was labeled and how many bytes it had, never its name or address.
  */
 @RunWith(AndroidJUnit4::class)
 class FileOpenerTest {

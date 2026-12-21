@@ -37,7 +37,7 @@ private val TieStroke = Stroke(StaffGeometry.TIE_WIDTH, cap = StrokeCap.Round)
 /**
  * Draws one step where [layout] puts its pieces, in dp: the current step's rectangle first ([drawLitBand], [lit] or
  * [growing] under a held key), under all of the step. The pieces in [stemTops] (their ordinals among the step's lengths,
- * since 2026-11-25) are joined to their neighbours by a beam (`BeamLayer`): each draws its stem up to the y given and no
+ * since 2026-11-25) are joined to their neighbors by a beam (`BeamLayer`): each draws its stem up to the y given and no
  * flag. [slid]: on a running staff, how far the step's start has slid out at the row's left, for a lit head to go with it
  * ([StaffGeometry.litShare]).
  */
@@ -58,18 +58,18 @@ internal fun DrawScope.drawStep(
         drawLitBand(layout.width, (item as? Sounding)?.let { yOf(it.pitch.place) }, ink, under, namesRow, MarkGeometry.marksFoot(underMarks))
     }
     for (x in layout.bars) drawLine(ink.line, Offset(x, TOP_LINE_Y), Offset(x, BOTTOM_LINE_Y), BAR_LINE_WIDTH)
-    // Each piece's head centre and length.
+    // Each piece's head center and length.
     val pieces = layout.heads.zip(step.parts.filterIsInstance<StepPart.Length>().map { it.length })
     val sign = step.sign
     when (item) {
         is Sounding -> {
             val position = item.pitch.place // a black note on its letter's place
-            // The current note, on its rectangle, is its letter's colour, its name's (since 2026-12-01, Rainbow, the colour
+            // The current note, on its rectangle, is its letter's color, its name's (since 2026-12-01, Rainbow, the color
             // of its name pill; a stronger shade from the evening of 2026-11-30); every other note is the staff's ink.
             val color = if (lit) ink.litNote(item.pitch) else ink.line
             pieces.forEachIndexed { at, (cx, length) ->
                 // A lit head that has slid out is not drawn: a whole note's is wider than the others and stood a dp
-                // inside the row's edge in its letter's colour, and a dotted half's dot beside it.
+                // inside the row's edge in its letter's color, and a dotted half's dot beside it.
                 if (lit && StaffGeometry.litShare(cx, slid) == 0f) return@forEachIndexed
                 drawNote(cx, position, length, ink, color, signed = at == 0 && sign != null, stemTop = stemTops[at])
             }
@@ -121,13 +121,13 @@ internal fun DrawScope.drawLitRect(left: Float, top: Float, right: Float, bottom
  * One note at [position] in the music font's symbols (since 2026-11-24, spec `2026-11-24-flute-staff-music-symbols-design.md`),
  * all of it in [color]: the staff's ink as a book prints it, the font's own shapes with no edge (since
  * 2026-11-30, the user's "like paper"; spec `2026-11-30-flute-notes-like-paper-design.md`, which took back the notes'
- * own colours of 2026-11-28, as those had taken back 2026-11-24's coloured heads inside an ink edge): a stem up on the
+ * own colors of 2026-11-28, as those had taken back 2026-11-24's colored heads inside an ink edge): a stem up on the
  * right (none for a whole note) and an eighth's flag (a dotted eighth's too) or a sixteenth's two (since 2026-11-25); a
  * beamed piece's stem ([stemTop], the beam's top edge over it) runs up into its beam, with no flag; a filled head
  * (sixteenth to dotted quarter) and an open one (half, dotted half, whole), whose hollow shows the card as a book's
  * does (the lit rectangle, under the current note); a dotted value's dot (the dotted quarter's and the dotted eighth's since 2026-11-25, drawn only by a split or a
  * tie run). All of it is drawn in [color]: the staff's ink, but for the current note, on its rectangle ([drawLitBand]),
- * which is its letter's colour (since 2026-12-01, Rainbow, the colour of its name pill; a stronger shade from the evening
+ * which is its letter's color (since 2026-12-01, Rainbow, the color of its name pill; a stronger shade from the evening
  * of 2026-11-30). Its ledger lines are the staff's, always in the ink.
  */
 private fun DrawScope.drawNote(cx: Float, position: Int, length: NoteValue, ink: StaffInk, color: Color, signed: Boolean, stemTop: Float? = null) {
@@ -163,7 +163,7 @@ private fun DrawScope.drawNote(cx: Float, position: Int, length: NoteValue, ink:
 }
 
 /**
- * [key]'s signs after the clef (since stage 2), each centred in its room ([StaffGeometry.keySigns]) at a note's sign's
+ * [key]'s signs after the clef (since stage 2), each centered in its room ([StaffGeometry.keySigns]) at a note's sign's
  * size, in the staff's ink, as every note's own sign but the current note's is (since 2026-11-30). In the staff's own
  * dp, as the clef is drawn.
  */
@@ -182,13 +182,13 @@ private fun DrawScope.drawStaffSymbol(
     color: Color = ink.line,
 ) = drawMusicSymbol(ink.symbols, symbol, x, y, StaffGeometry.EM * share, color, align)
 
-/** The ties between the heads of one note, centred at [heads] at height [y], in [color]: the staff's ink, or the current note's shade (since 2026-11-30): always under them, away from the stems. */
+/** The ties between the heads of one note, centered at [heads] at height [y], in [color]: the staff's ink, or the current note's shade (since 2026-11-30): always under them, away from the stems. */
 private fun DrawScope.drawTies(heads: List<Float>, y: Float, color: Color) {
     for ((from, to) in heads.zipWithNext()) drawPath(tiePath(from, to, y), color, style = TieStroke)
 }
 
 /**
- * One piece of a rest centred on [cx] in the music font's symbols, in the staff's ink (since 2026-11-24; `mutedText`
+ * One piece of a rest centered on [cx] in the music font's symbols, in the staff's ink (since 2026-11-24; `mutedText`
  * before), lit or not: a playing or chosen one stands on its rectangle ([drawLitBand]). The eighth and the quarter rest stand
  * on the middle line at [StaffGeometry.REST_SHARE] (the sixteenth rest too, since 2026-11-25, as a book sets it); the
  * half rest sits on the middle line and the whole rest hangs from the line above it at [StaffGeometry.REST_BLOCK_SHARE],

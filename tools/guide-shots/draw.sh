@@ -20,7 +20,7 @@
 # Needs the headless emulator (AVD Medium_Phone_API_37.0, started with -no-audio, see CLAUDE.md).
 set -u
 cd "$(dirname "$0")/../.." || exit 2
-. tools/screens-common.sh # adb, the six languages, the page colour, the status bar's demo mode
+. tools/screens-common.sh # adb, the six languages, the page color, the status bar's demo mode
 CLASS=app/src/androidTest/java/hr/bertlab/fluteassistant/ui/GuideShots.kt
 RAW=$(mktemp -d)
 MODE=phone

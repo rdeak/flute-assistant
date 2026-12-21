@@ -54,7 +54,7 @@ import hr.bertlab.fluteassistant.ui.common.drawLedgerLines
 import hr.bertlab.fluteassistant.ui.common.drawMusicSymbol
 import hr.bertlab.fluteassistant.ui.common.drawMusicSymbolPath
 import hr.bertlab.fluteassistant.ui.common.drawStaffLines
-import hr.bertlab.fluteassistant.ui.common.drawTextCentred
+import hr.bertlab.fluteassistant.ui.common.drawTextCentered
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.noteText
 import hr.bertlab.fluteassistant.ui.common.reduceMotion
@@ -103,7 +103,7 @@ private const val PILL_NAME_ROOM = PILL_WIDTH - 2 * ScaleStaffGeometry.PILL_OUTL
 /** The least a pill's name shrinks to, in dp. */
 private const val PILL_NAME_FLOOR = 11f
 
-/** The pill's name's style at [font] dp, its colour given where it is drawn. */
+/** The pill's name's style at [font] dp, its color given where it is drawn. */
 private fun Density.pillStyle(font: Float) = TextStyle(fontSize = font.dp.toSp(), fontWeight = FontWeight.ExtraBold)
 
 /**
@@ -127,7 +127,7 @@ private var SemanticsPropertyReceiver.scaleStaffMotion by ScaleStaffMotionKey
 /**
  * The scales game's compact running staff (spec `2026-12-03-notes-scales-game-design.md`, "What she sees"; the user's pick
  * A of the mockups): the music font's clef and the key signature, the notes she has played as filled heads in their
- * letters' colours with the ink edge (Hear's heads, no stems and no lengths: this game says nothing of rhythm), each with
+ * letters' colors with the ink edge (Hear's heads, no stems and no lengths: this game says nothing of rhythm), each with
  * its name in a pill under it, and the next place as Hear's ❓ slot, a pale yellow capsule with a dashed outline. The
  * tonic stands in the slot at the start, and so does a note after its second miss, with its head, its sign and a dashed
  * pill and no ❓. The newest notes stand at the right; once the columns are full ([ScaleStaffGeometry.columns]) each new
@@ -212,21 +212,21 @@ internal fun ScaleStaff(round: ScaleState, key: KeySignature, modifier: Modifier
             val slotX = px(slotDp + motion.shake())
 
             // A head with its ledger lines and its sign, and the name pill under its column, which is clipped at [namesFrom] on the left.
-            fun note(sprite: DrawnHead, name: AnnotatedString, font: Float, centreX: Float, namesFrom: Float) {
+            fun note(sprite: DrawnHead, name: AnnotatedString, font: Float, centerX: Float, namesFrom: Float) {
                 val y = yOf(sprite.pitch.place)
-                drawLedgerLines(colors.text, sprite.pitch.place, centreX, ledgerHalf, width = line, yOf = ::yOf)
+                drawLedgerLines(colors.text, sprite.pitch.place, centerX, ledgerHalf, width = line, yOf = ::yOf)
                 sprite.sign?.let { sign ->
                     drawMusicSymbol(
-                        symbols, MusicSymbols.of(sign), centreX + px(ScaleStaffGeometry.signOffset(sign, gap)), y, headEm, colors.text, GlyphAlign.CENTER,
+                        symbols, MusicSymbols.of(sign), centerX + px(ScaleStaffGeometry.signOffset(sign, gap)), y, headEm, colors.text, GlyphAlign.CENTER,
                     )
                 }
                 drawMusicSymbol(
-                    symbols, MusicSymbols.NOTE_BLACK, centreX, y, headEm, noteColor(sprite.pitch), GlyphAlign.CENTER,
+                    symbols, MusicSymbols.NOTE_BLACK, centerX, y, headEm, noteColor(sprite.pitch), GlyphAlign.CENTER,
                     edge = colors.outline, edgeWidth = px(ScaleStaffGeometry.headEdge(gap)),
                 )
-                // Her own note: the letter's colour filled. The note the slot gives: a dashed outline in the colour, the card's fill.
+                // Her own note: the letter's color filled. The note the slot gives: a dashed outline in the color, the card's fill.
                 clipRect(left = namesFrom) {
-                    val pill = Offset(centreX - px(PILL_WIDTH) / 2, px(frame.pillsTop))
+                    val pill = Offset(centerX - px(PILL_WIDTH) / 2, px(frame.pillsTop))
                     val pillSize = Size(px(PILL_WIDTH), px(PILL_HEIGHT))
                     val corner = CornerRadius(NamePill.corner(pillSize.height))
                     if (sprite.shown) {
@@ -249,7 +249,7 @@ internal fun ScaleStaff(round: ScaleState, key: KeySignature, modifier: Modifier
                         maxLines = 1,
                         softWrap = false,
                     )
-                    drawTextCentred(text, Offset(centreX, pill.y + pillSize.height / 2f))
+                    drawTextCentered(text, Offset(centerX, pill.y + pillSize.height / 2f))
                 }
             }
 
@@ -267,7 +267,7 @@ internal fun ScaleStaff(round: ScaleState, key: KeySignature, modifier: Modifier
                 )
                 if (drawn.slotAsks) {
                     val question = measurer.measure(QUESTION_EMOJI, TextStyle(fontSize = px(ScaleStaffGeometry.QUESTION_SIZE).toSp()))
-                    drawTextCentred(question, Offset(slotX, topLeft.y + slot.height / 2))
+                    drawTextCentered(question, Offset(slotX, topLeft.y + slot.height / 2))
                 }
             }
             // The notes she has played: clipped at the key signature's side, so the oldest slides off and never over the clef; the heads,

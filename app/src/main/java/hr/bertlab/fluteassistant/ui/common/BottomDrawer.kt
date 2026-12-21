@@ -60,7 +60,7 @@ import kotlinx.coroutines.launch
  * scrim took no tap and a 20 px drag closed it. This one is laid out in the tab, so it zooms with it, takes the text size
  * the tab takes and stands beside the rail on a phone on its side.
  *
- * The card is the tab's card ([FluteTheme]'s card colour, its pale border), round at its top corners, with a handle; what it
+ * The card is the tab's card ([FluteTheme]'s card color, its pale border), round at its top corners, with a handle; what it
  * holds ([content]) stands in a column [DrawerSide] in from its sides.
  */
 @Composable

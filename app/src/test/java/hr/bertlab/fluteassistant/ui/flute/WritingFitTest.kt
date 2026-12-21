@@ -50,7 +50,7 @@ class WritingFitTest {
         // 915 x 411: 296, room for a plain tune at full size, never more.
         assertEquals(1f, StaffGeometry.fit(true, 1f, 296f, 0f).scale, 0f)
         assertEquals(296f / 320f, StaffGeometry.fit(true, 1f, 296f, needed(place(96))).scale, 0.0001f)
-        // The staff keeps the room it needs and no more: it stands in the card's middle (the screen centres it).
+        // The staff keeps the room it needs and no more: it stands in the card's middle (the screen centers it).
         val fit = StaffGeometry.fit(true, 1f, 296f, needed(place(84)), under = 12f)
         assertEquals(needed(place(84)), fit.room, 0f)
         assertEquals(12f, fit.under, 0f)

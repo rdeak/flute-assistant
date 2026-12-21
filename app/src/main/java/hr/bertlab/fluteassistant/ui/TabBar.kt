@@ -112,7 +112,7 @@ internal fun TabBar(selected: AppTab, onSelect: (AppTab) -> Unit, drumBeating: B
  * How a tab looks on the bar or the rail, every size in dp: the [emoji] at the most (a short cell draws it smaller,
  * [TabItem]); the [word] at normal text, the least it shrinks to ([wordFloor]) and the most it grows with the text
  * size, as a share of its size at normal text ([wordGrowth]); the room either side of the word; the [pill] the emoji
- * stands in, in the chosen colour (`FluteColors.chosen`, yellow until 2026-12-01) and outlined on the open tab, fully rounded ([pillShape]) at any size a short cell draws it; how
+ * stands in, in the chosen color (`FluteColors.chosen`, yellow until 2026-12-01) and outlined on the open tab, fully rounded ([pillShape]) at any size a short cell draws it; how
  * far the metronome's drum [hop]s on a beat.
  * In dp and not sp, so that large text does not grow the emoji out of its cell, and as a floor in sp doubles at the
  * largest text and cut "Metronome".
@@ -132,12 +132,12 @@ internal data class TabLook(
 
 /**
  * The bottom bar's tabs, in its 66 dp (the rail's two are `SideRail`'s): a 26 dp emoji in a 60 x 40 dp pill, the word
- * 14 dp under it. Since 2026-11-25 the open tab's fill (the chosen colour since 2026-12-01) and outline stand around its emoji only (the user's pick B from
+ * 14 dp under it. Since 2026-11-25 the open tab's fill (the chosen color since 2026-12-01) and outline stand around its emoji only (the user's pick B from
  * true-size renders, "go with b"): until then they were the whole cell, the word stood low in it where the 22 dp
  * corners curve in, and "Metronom" ran into them on a 412 dp phone (the user: "metronom in croatian looks different when
  * selected than all other tabs"). A first fix that day gave the word 10 dp either side and a floor of 8, which cleared
  * the corners but drew Metronom smaller than the other words ("I don't like how metronom look now"); with no outline
- * round a word, the word has 2 dp either side, from its neighbours, and its floor is 9 again: on a 412 dp phone the
+ * round a word, the word has 2 dp either side, from its neighbors, and its floor is 9 again: on a 412 dp phone the
  * five Croatian words are one size (`TabBarTest`), English "Metronome" a tenth smaller, and a 360 dp phone shrinks both
  * long words.
  */
@@ -163,9 +163,9 @@ private val TabPillMargin = 1.dp
 internal fun tabPillTag(tab: AppTab): String = "tabPill:${tab.name}"
 
 /**
- * One tab, on the bottom bar or the rail: an emoji in a pill over a word, the open tab's pill the chosen colour with an ink outline
+ * One tab, on the bottom bar or the rail: an emoji in a pill over a word, the open tab's pill the chosen color with an ink outline
  * (since 2026-11-25; the whole cell was the pill before, `BarLook`). Every tab lays its pill out, open or not, so
- * opening one moves nothing; the whole cell is the button, and its press shows on the pill, from the pill's centre
+ * opening one moves nothing; the whole cell is the button, and its press shows on the pill, from the pill's center
  * ([showPressesOnPill]). While the drum beats the metronome's 🥁 hops on [drumFlash], over its still pill and not cut
  * by it, and a screen reader hears that tab as "Playing". The bar and the rail each pass their own [look], in dp, which
  * this turns into the word's sizes: there is no default, as a floor in sp cut "Metronome".
@@ -173,8 +173,8 @@ internal fun tabPillTag(tab: AppTab): String = "tabPill:${tab.name}"
  * The tab measures its own cell (since 2026-11-17; the rail used to work the cell's height out by hand from its
  * paddings and guess the lines' heights). The word is measured first and keeps its size. Under the pill stands the line
  * a word takes at its full size, measured ([TAB_WORD_LINE]) and the same in every cell, and each word stands on that
- * line's baseline, so a word drawn smaller where its cell is narrow stands on its neighbours' line and its picture where
- * theirs are (since 2026-11-28: each cell centred its own picture and word, and "Metronome", drawn smaller, stood higher
+ * line's baseline, so a word drawn smaller where its cell is narrow stands on its neighbors' line and its picture where
+ * theirs are (since 2026-11-28: each cell centered its own picture and word, and "Metronome", drawn smaller, stood higher
  * and its drum lower; `assertTabsStandAlike`). The pill, at [TabLook.pill], takes what that line and the gap leave, and
  * is laid out smaller, down to [TAB_EMOJI_FLOOR] of its size, where that is less than it needs: a cut word is worse
  * than a small picture. It is laid out at the size it is drawn, so its outline
@@ -201,15 +201,15 @@ internal fun TabItem(
     val lines = rememberTextMeasurer()
     val presses = remember { MutableInteractionSource() }
     val pillPresses = remember { MutableInteractionSource() }
-    val pillCentre = remember { mutableStateOf(Offset.Zero) }
-    LaunchedEffect(presses, pillPresses) { showPressesOnPill(presses, pillPresses) { pillCentre.value } }
+    val pillCenter = remember { mutableStateOf(Offset.Zero) }
+    LaunchedEffect(presses, pillPresses) { showPressesOnPill(presses, pillPresses) { pillCenter.value } }
     Layout(
         content = {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .testTag(tabPillTag(tab))
-                    .onSizeChanged { pillCentre.value = Offset(it.width / 2f, it.height / 2f) },
+                    .onSizeChanged { pillCenter.value = Offset(it.width / 2f, it.height / 2f) },
             ) {
                 // The fill, the outline and the press under the emoji, which is not clipped: the drum's hop lifts it
                 // over the pill's top, and a clip cut its sticks off.
@@ -255,7 +255,7 @@ internal fun TabItem(
         val word = wordBox.measure(Constraints(maxWidth = constraints.maxWidth, maxHeight = wordRoom))
         // The line every tab's word stands on, measured at the word's full size and not at the size this word was drawn
         // at: a word that gave way to its cell is shorter, and the cell laid out round it stood its picture lower and its
-        // word higher than its neighbours' (2026-11-28).
+        // word higher than its neighbors' (2026-11-28).
         val line = lines.measure(TAB_WORD_LINE, wordStyle.copy(fontSize = wordSize), softWrap = false, maxLines = 1, density = this, layoutDirection = layoutDirection)
         val slot = minOf(line.size.height, wordRoom)
         val scale = if (inside == Constraints.Infinity) 1f else ((inside - slot - gap).toFloat() / fullHeight).coerceIn(TAB_EMOJI_FLOOR, 1f)
@@ -276,7 +276,7 @@ internal fun TabItem(
 }
 
 /**
- * Draws this at its own size, or smaller, about its centre, where the room it is given (less [margin] above and below)
+ * Draws this at its own size, or smaller, about its center, where the room it is given (less [margin] above and below)
  * is shorter than it: a tab's emoji in its pill. It is never squeezed, which cut an emoji whose line stood taller than
  * its pill (the review of 2026-11-25).
  */
@@ -293,15 +293,15 @@ private fun Modifier.drawnToFit(margin: Dp): Modifier = layout { measurable, con
 }
 
 /**
- * Shows the presses on a tab's cell ([cell]) on its pill ([pill]), each from the pill's [centre]: a press's place is the
+ * Shows the presses on a tab's cell ([cell]) on its pill ([pill]), each from the pill's [center]: a press's place is the
  * cell's, which started the pill's ripple off to one side, or under the pill for a press on the word (the review of
  * 2026-11-25). Focus and hover pass as they are; a release or a cancel lets go of the press the pill shows.
  */
-internal suspend fun showPressesOnPill(cell: InteractionSource, pill: MutableInteractionSource, centre: () -> Offset) {
+internal suspend fun showPressesOnPill(cell: InteractionSource, pill: MutableInteractionSource, center: () -> Offset) {
     val shown = mutableMapOf<PressInteraction.Press, PressInteraction.Press>()
     cell.interactions.collect { interaction ->
         when (interaction) {
-            is PressInteraction.Press -> PressInteraction.Press(centre()).also {
+            is PressInteraction.Press -> PressInteraction.Press(center()).also {
                 shown[interaction] = it
                 pill.emit(it)
             }

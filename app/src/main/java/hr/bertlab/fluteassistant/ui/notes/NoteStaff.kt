@@ -73,7 +73,7 @@ private const val COLUMN_STEP = 0.16f
  * be done, why first one is marked and second is not"). Every note still to find stands on the staff as a tall
  * dashed capsule in its column, so the child sees where a note goes and how many are left. Its half width is
  * [SLOT_HALF_WIDTH] pitches, or [SLOT_STEP_SHARE] of a column step where that is less (a narrow staff), so
- * neighbours keep a gap; its corners are round to the half width, the whole of its ends.
+ * neighbors keep a gap; its corners are round to the half width, the whole of its ends.
  */
 private const val SLOT_HALF_WIDTH = 1f
 private const val SLOT_STEP_SHARE = 0.42f
@@ -151,22 +151,22 @@ private const val LEDGER_HALF = 1f
 
 /**
  * The staff of the round in [state]. A treble staff that fills whatever height it is given: the places shown are
- * [StaffNotes.visiblePositions] of [NotesRound.practiceNotes] (the staff and its two neighbouring spaces,
+ * [StaffNotes.visiblePositions] of [NotesRound.practiceNotes] (the staff and its two neighboring spaces,
  * plus the ledger-line notes only as far as a chosen note needs them), and the size of a place
  * follows from the height, so the fewer places the bigger they are. Every place is a
- * full-width band, the spaces faintly tinted, the lines thick in the text colour, the clef
+ * full-width band, the spaces faintly tinted, the lines thick in the text color, the clef
  * faint at the left.
  *
  * The child answers by touch and slide: a finger down puts a see-through note on the nearest
  * place ([placing], reported through [onPlacingChange]) and turns its band yellow; it follows
  * the finger with a small tick at each new place, and lifting the finger answers that place
  * through [onNoteTapped]. Sliding off the staff cancels. Each of [NotesRound.wrongTaps] gets a cross,
- * the latest ([NotesRound.lastWrongTap]) with an arrow pointing up or down towards [NotesRound.currentMidi]; once
- * [NotesRound.solved], the note sits on its place in its letter's colour with sparkles. The staff takes
+ * the latest ([NotesRound.lastWrongTap]) with an arrow pointing up or down toward [NotesRound.currentMidi]; once
+ * [NotesRound.solved], the note sits on its place in its letter's color with sparkles. The staff takes
  * no touch while the answer shows, nor while the phrase sounds ([NotesRound.phrasePlaying]).
  *
  * In Hear the staff holds the whole [NotesRound.phrase] across the width, one column a note
- * ([phraseColumns]): the first [NotesRound.placed] notes sit in their columns in their letters' colours
+ * ([phraseColumns]): the first [NotesRound.placed] notes sit in their columns in their letters' colors
  * (never with sparkles or dashes, as they are given or done), and everything else above, the
  * far places' dashed ledger stubs, the see-through note, the crosses and the sparkles of the
  * last note, belongs to the column of the note to place, [NotesRound.placed]. In Find the [NotesRound.phrase] is
@@ -334,13 +334,13 @@ private fun StaffDrawing(state: NotesRound, placing: Int?, visible: IntRange) {
             colors.mutedText.copy(alpha = NoteStaffSymbols.CLEF_ALPHA),
         )
 
-        fun emoji(text: String, centre: Offset, sizePx: Float, alpha: Float = 1f) {
+        fun emoji(text: String, center: Offset, sizePx: Float, alpha: Float = 1f) {
             val layout = measurer.measure(text, emojiStyle.copy(fontSize = (sizePx / density / fontScale).sp))
-            val topLeft = centre - Offset(layout.size.width / 2f, layout.size.height / 2f)
+            val topLeft = center - Offset(layout.size.width / 2f, layout.size.height / 2f)
             if (alpha >= 1f) {
                 drawText(layout, topLeft = topLeft)
             } else {
-                // A layer, not drawText's alpha: that fades the colour the text is painted in, and an emoji brings its own.
+                // A layer, not drawText's alpha: that fades the color the text is painted in, and an emoji brings its own.
                 val bounds = Rect(topLeft, layout.size.toSize()).inflate(sizePx * 0.25f)
                 fadePaint.alpha = alpha
                 drawContext.canvas.saveLayer(bounds, fadePaint)
@@ -350,7 +350,7 @@ private fun StaffDrawing(state: NotesRound, placing: Int?, visible: IntRange) {
         }
 
         // The slot of a note still to find, under every note. The note to place has a pale yellow and an outline in
-        // the text colour (the outline colour is nearly the card's own at night); the later ones only a light outline.
+        // the text color (the outline color is nearly the card's own at night); the later ones only a light outline.
         // The ❓ gives way to the see-through note while a finger is down, and to the crosses and the arrow while a
         // wrong tap stands: they are drawn over the middle of the column, where the ❓ is.
         val slotTop = yOf(visible.last) - pitch / 2
@@ -358,10 +358,10 @@ private fun StaffDrawing(state: NotesRound, placing: Int?, visible: IntRange) {
         // The slot's dashes, and the see-through note's: 6 dp on, 4 off.
         val slotDashes = PathEffect.dashPathEffect(floatArrayOf(SLOT_DASH_ON.dp.toPx(), SLOT_DASH_OFF.dp.toPx()))
         fun slot(index: Int) {
-            val centreX = size.width * columns[index]
+            val centerX = size.width * columns[index]
             val current = index == placed
             val lit = sounding == index
-            val topLeft = Offset(centreX - slotHalf, slotTop)
+            val topLeft = Offset(centerX - slotHalf, slotTop)
             val slotSize = Size(slotHalf * 2, slotBottom - slotTop)
             val fill = when {
                 lit -> Sun.copy(alpha = SLOT_LIT_ALPHA)
@@ -371,7 +371,7 @@ private fun StaffDrawing(state: NotesRound, placing: Int?, visible: IntRange) {
             drawSlot(topLeft, slotSize, fill, if (current) colors.text else colors.border, Stroke(lineWidth, pathEffect = slotDashes))
             if (wrongTaps.isEmpty() && (!current || placing == null)) {
                 emoji(
-                    QUESTION_EMOJI, Offset(centreX, (slotTop + slotBottom) / 2), pitch * if (lit) SLOT_MARK_LIT else SLOT_MARK,
+                    QUESTION_EMOJI, Offset(centerX, (slotTop + slotBottom) / 2), pitch * if (lit) SLOT_MARK_LIT else SLOT_MARK,
                     alpha = if (current || lit) 1f else SLOT_MARK_LATER_ALPHA,
                 )
             }
@@ -404,20 +404,20 @@ private fun StaffDrawing(state: NotesRound, placing: Int?, visible: IntRange) {
             stubs()
         }
 
-        // A found or placed note is the music font's filled head in its letter's colour with an ink edge (since
+        // A found or placed note is the music font's filled head in its letter's color with an ink edge (since
         // 2026-11-24, the user's pick B); the see-through note under a finger stays a drawn dashed oval of the head's size.
         val headEdge = NoteStaffSymbols.HEAD_EDGE.dp.toPx()
-        fun head(position: Int, fill: Color, dashed: Boolean = false, centreX: Float = x) {
-            drawLedgerLines(colors.text, position, centreX, ledgerHalf, width = lineWidth, yOf = ::yOf)
+        fun head(position: Int, fill: Color, dashed: Boolean = false, centerX: Float = x) {
+            drawLedgerLines(colors.text, position, centerX, ledgerHalf, width = lineWidth, yOf = ::yOf)
             if (dashed) {
                 val half = Size(NoteStaffSymbols.headHalfWidth(space), NoteStaffSymbols.headHalfHeight(space))
-                val topLeft = Offset(centreX - half.width, yOf(position) - half.height)
+                val topLeft = Offset(centerX - half.width, yOf(position) - half.height)
                 val headSize = Size(half.width * 2, half.height * 2)
                 drawOval(fill, topLeft, headSize)
                 drawOval(colors.outline, topLeft, headSize, style = Stroke(lineWidth, pathEffect = slotDashes))
             } else {
                 drawMusicSymbol(
-                    symbols, MusicSymbols.NOTE_BLACK, centreX, yOf(position), NoteStaffSymbols.headEm(space), fill,
+                    symbols, MusicSymbols.NOTE_BLACK, centerX, yOf(position), NoteStaffSymbols.headEm(space), fill,
                     GlyphAlign.CENTER, edge = colors.outline, edgeWidth = headEdge,
                 )
             }
@@ -425,8 +425,8 @@ private fun StaffDrawing(state: NotesRound, placing: Int?, visible: IntRange) {
 
         // The halo of the note sounding, behind its head: a pitch round it, or less where the next capsule's edge is
         // nearer (a column step less the slot's half width), so it never reaches the next slot.
-        fun halo(position: Int, centreX: Float) = drawCircle(
-            Sun.copy(alpha = HALO_ALPHA), min(pitch * HALO_RADIUS, columnStepPx - slotHalf), Offset(centreX, yOf(position)),
+        fun halo(position: Int, centerX: Float) = drawCircle(
+            Sun.copy(alpha = HALO_ALPHA), min(pitch * HALO_RADIUS, columnStepPx - slotHalf), Offset(centerX, yOf(position)),
         )
 
         // Hear: the notes of the phrase already on the staff, each in its own column.
@@ -434,23 +434,23 @@ private fun StaffDrawing(state: NotesRound, placing: Int?, visible: IntRange) {
             val position = StaffNotes.positionOf(midi)
             if (position in visible) {
                 if (sounding == index) halo(position, size.width * columns[index])
-                head(position, fill, centreX = size.width * columns[index])
+                head(position, fill, centerX = size.width * columns[index])
             }
         }
         // The last note's own halo goes under the crosses with the others; its head is drawn with its sparkles.
         if (solved && sounding == placed && currentPosition in visible) halo(currentPosition, x)
 
         for (position in wrongPositions) {
-            val centre = Offset(x, yOf(position))
+            val center = Offset(x, yOf(position))
             val radius = pitch * CROSS_RADIUS
-            drawCircle(colors.track, radius, centre)
-            drawCircle(colors.mutedText, radius, centre, style = Stroke(lineWidth))
+            drawCircle(colors.track, radius, center)
+            drawCircle(colors.mutedText, radius, center, style = Stroke(lineWidth))
             val arm = radius * 0.4f
             val cross = 4.dp.toPx()
-            drawLine(colors.mutedText, centre + Offset(-arm, -arm), centre + Offset(arm, arm), cross, StrokeCap.Round)
-            drawLine(colors.mutedText, centre + Offset(arm, -arm), centre + Offset(-arm, arm), cross, StrokeCap.Round)
+            drawLine(colors.mutedText, center + Offset(-arm, -arm), center + Offset(arm, arm), cross, StrokeCap.Round)
+            drawLine(colors.mutedText, center + Offset(arm, -arm), center + Offset(-arm, arm), cross, StrokeCap.Round)
             if (position == lastWrongPosition && currentPosition != position) {
-                emoji(if (currentPosition > position) UP_EMOJI else DOWN_EMOJI, centre + Offset(pitch * 1.4f, 0f), pitch * 0.8f)
+                emoji(if (currentPosition > position) UP_EMOJI else DOWN_EMOJI, center + Offset(pitch * 1.4f, 0f), pitch * 0.8f)
             }
         }
         if (solved && currentPosition in visible) {

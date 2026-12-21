@@ -9,7 +9,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * The corners of every note-name pill, a note's name on its letter's colour: nearly square, the same share of the pill's
+ * The corners of every note-name pill, a note's name on its letter's color: nearly square, the same share of the pill's
  * height everywhere, [CORNER] on the flute's names, which are [HEIGHT] tall (since 2026-12-12, the user's liking for the square
  * pills a throwaway build showed on 2026-12-11; 13 before, round). The flute's names row and its piano's pills took it that day,
  * Fingers' pill and the scales game's names the same evening (the user's pick A of three drawn on the emulator: this share

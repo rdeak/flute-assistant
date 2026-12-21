@@ -299,7 +299,7 @@ class ChosenPartScreenTest {
     private fun wordsBox(layoutNow: Layout): DpRect = if (layoutNow.sideways) knobRow() else topRow()
 
     /**
-     * The words stand whole, centred, where [layoutNow] puts them for [tune] (since 2026-12-17): the knob's row on its side, the
+     * The words stand whole, centered, where [layoutNow] puts them for [tune] (since 2026-12-17): the knob's row on its side, the
      * page's top row upright with the flute alone, and none beside this class's open piano upright (the user's pick B).
      */
     private fun assertWordsWhere(case: String, tune: Score, layoutNow: Layout) {
@@ -310,8 +310,8 @@ class ChosenPartScreenTest {
         val box = wordsBox(layoutNow)
         val seen = bounds(words)
         assertTrue("$case: the words $seen stand in $box", seen.isInside(box))
-        assertNear("$case: the words are centred across", middle(box.left, box.right), middle(seen.left, seen.right), 1f)
-        assertNear("$case: the words are centred down", middle(box.top, box.bottom), middle(seen.top, seen.bottom), 1f)
+        assertNear("$case: the words are centered across", middle(box.left, box.right), middle(seen.left, seen.right), 1f)
+        assertNear("$case: the words are centered down", middle(box.top, box.bottom), middle(seen.top, seen.bottom), 1f)
     }
 
     /** Play of [tune] at step [at], the part chosen, as the view model runs it. */
@@ -346,7 +346,7 @@ class ChosenPartScreenTest {
                     }
                     seen += band
                 }
-                assertSameBounds("$each: a colour change moves nothing", seen[0], seen[1])
+                assertSameBounds("$each: a color change moves nothing", seen[0], seen[1])
             }
         }
     }
@@ -423,7 +423,7 @@ class ChosenPartScreenTest {
             val inner = DpRect(across - 3.dp, down + 7.dp, across + 3.dp, down + 10.dp)
             val card = count(inner) { it.isNear(colors.card) }
             val through = count(inner) { it.isNear(colors.partBand) }
-            assertTrue("${if (dark) "night" else "day"}: the ✕ is filled with the card's colour ($card px)", card > 60)
+            assertTrue("${if (dark) "night" else "day"}: the ✕ is filled with the card's color ($card px)", card > 60)
             assertEquals("${if (dark) "night" else "day"}: no band shows inside the ✕", 0, through)
         }
         atNight(false)
@@ -741,10 +741,10 @@ class ChosenPartScreenTest {
         }
     }
 
-    /** Drags the page left, the tune on towards its end, until [left] is about nothing ([dragUntil]). */
+    /** Drags the page left, the tune on toward its end, until [left] is about nothing ([dragUntil]). */
     private fun dragLeftUntil(case: String, left: () -> Dp) = dragUntil(case, toRight = false, left)
 
-    /** Drags the page right, the tune back towards its start, until [left] is about nothing ([dragUntil]). */
+    /** Drags the page right, the tune back toward its start, until [left] is about nothing ([dragUntil]). */
     private fun dragRightUntil(case: String, left: () -> Dp) = dragUntil(case, toRight = true, left)
 
     /**
@@ -891,7 +891,7 @@ class ChosenPartScreenTest {
         show(FluteUiState(score = longer, chosenPart = ChosenPart(40, 42)))
         val right = flute().right
         node(PART_CLEAR_TAG).assertExists()
-        // Dragged back towards the tune's start until the part's first step stands 5 dp past the row's right edge.
+        // Dragged back toward the tune's start until the part's first step stands 5 dp past the row's right edge.
         dragRightUntil("the part off to the right") { right + 5.dp - band().left }
         val band = band()
         assertNear("no band in view: it is nothing wide", 0.dp, band.right - band.left, 0.5f)
@@ -1820,7 +1820,7 @@ class ChosenPartScreenTest {
     @Test
     fun a_drag_inwards_from_the_rows_left_edge_on_the_first_handle_does_not_scroll_the_row() {
         // The page stands at the part's first step, its first handle over the clef, in the left edge's zone: a drag to the right
-        // takes the part's first step off and never scrolls the row back (an edge counts for a finger moving towards it).
+        // takes the part's first step off and never scrolls the row back (an edge counts for a finger moving toward it).
         show(FluteUiState(score = longer, chosenPart = ChosenPart(20, 22)))
         val before = rowNow()
         val box = handle(PART_FIRST_HANDLE_TAG)
@@ -1844,7 +1844,7 @@ class ChosenPartScreenTest {
         compose.mainClock.autoAdvance = false
         compose.onRoot().performTouchInput { down(at) }
         compose.mainClock.advanceTimeByFrame()
-        // Past the touch slop (16 dp on the JVM, 8 on most phones) towards the edge.
+        // Past the touch slop (16 dp on the JVM, 8 on most phones) toward the edge.
         var x = 0.dp
         while (x < 24.dp) {
             x += 4.dp
@@ -2225,14 +2225,14 @@ class ChosenPartScreenTest {
     }
 
     @Test
-    fun the_veil_fades_the_steps_before_the_part_in_the_cards_colour_under_the_stones() {
+    fun the_veil_fades_the_steps_before_the_part_in_the_cards_color_under_the_stones() {
         needsDevice()
         show(countingIn(duet, ChosenPart(4, 6), stone = 1))
         for (dark in listOf(false, true)) {
             atNight(dark)
             val colors = if (dark) DarkFluteColors else LightFluteColors
             val light = if (dark) "night" else "day"
-            // The card's colour at the veil's share over the staff's ink: what the ink under the veil shows as.
+            // The card's color at the veil's share over the staff's ink: what the ink under the veil shows as.
             val faded = Color(
                 red = colors.card.red * PartGeometry.VEIL + colors.text.red * (1 - PartGeometry.VEIL),
                 green = colors.card.green * PartGeometry.VEIL + colors.text.green * (1 - PartGeometry.VEIL),
@@ -2253,9 +2253,9 @@ class ChosenPartScreenTest {
             val band = band()
             val onPart = count(DpRect(band.left + 4.dp, under, band.right - 4.dp, flute.bottom)) { it.isNear(colors.text, 0.06f) }
             assertTrue("$light: the part's ink is whole ($onPart px)", onPart > 500)
-            // The stones stand over the veil in their own colour.
-            val stoneColour = stones().sumOf { stone -> count(stone.inset(1.dp)) { it.isNear(colors.border, 0.04f) } }
-            assertTrue("$light: the stones stand over the veil ($stoneColour px)", stoneColour > 100)
+            // The stones stand over the veil in their own color.
+            val stoneColor = stones().sumOf { stone -> count(stone.inset(1.dp)) { it.isNear(colors.border, 0.04f) } }
+            assertTrue("$light: the stones stand over the veil ($stoneColor px)", stoneColor > 100)
         }
     }
 

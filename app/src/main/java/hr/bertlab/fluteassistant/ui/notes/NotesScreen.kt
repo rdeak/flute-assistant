@@ -229,7 +229,7 @@ fun NotesContent(
 
 /**
  * An open game, top to bottom: the back row (the round ⬅️ key and, while a note is asked for, the feedback line, [FeedbackLine],
- * or Hold's, in the room beside it), then one hero row (the streak's flames, the note to find in its letter's colour or,
+ * or Hold's, in the room beside it), then one hero row (the streak's flames, the note to find in its letter's color or,
  * in Hear, the speaker bubble that plays the phrase again, and the "Pick" button that opens the note picker; the headline
  * once the round is over; "Which notes?" while choosing), then the stage with the staff, or the round summary, or the
  * picker, whose own big OK button closes it (the Pick button hides meanwhile; the ⬅️ and the phone's Back close it too),
@@ -516,7 +516,7 @@ private fun ReportShown(shown: Boolean, report: (Boolean) -> Unit) {
 
 /**
  * The row at the head of every game screen upright, [BackRowHeight] tall: the round ⬅️ key ([GameBackKey]) at its start and
- * the one line of words ([words]) in the room beside it, centred on the key's middle, which only a note being asked for has.
+ * the one line of words ([words]) in the room beside it, centered on the key's middle, which only a note being asked for has.
  * The key never moves between the question, the picker and the summary. In place of the game pills' 64 dp and 5 under them
  * and the line's 40, with the gap between (spec `2026-12-03-notes-game-grid-design.md`).
  */
@@ -618,7 +618,7 @@ private val PickWordHeight = 36.dp
 
 /**
  * The least the summary's headline shrinks to, so the longest one stays whole beside Pick at twice the text on a
- * 360 dp phone: "💪 Keep practising!" needs a font of at most about 22.7 dp in its 204 dp there (18 sp cut it on a 411 dp phone,
+ * 360 dp phone: "💪 Keep practicing!" needs a font of at most about 22.7 dp in its 204 dp there (18 sp cut it on a 411 dp phone,
  * 16 on a 360 dp one). A cut word is worse than a small one. In dp since 2026-12-03, as a word's floor is (`ui/CLAUDE.md`:
  * a floor in sp doubles at the largest text): 11 dp is 11 sp at the normal text size and the same at every other, where it was
  * 11 sp, 22 dp at twice the text. The headline still takes the largest size that fits, so what shows at twice the text is
@@ -629,7 +629,7 @@ internal val HeadlineFloor = 11.dp
 /**
  * The row above the stage while a note is asked for in Find or Hear, [HeroRowHeight] tall as on every screen: the streak's
  * flames at the start (one per note found first time in a row, up to [MAX_FLAMES], nothing at zero), the note in its
- * letter's colour in the middle (the speaker bubble in Hear, which would give the answer away; it waits while a finger is
+ * letter's color in the middle (the speaker bubble in Hear, which would give the answer away; it waits while a finger is
  * [placing] a note), and the Pick button ([pick]) at the end with a bead for every chosen letter.
  */
 @Composable
@@ -758,7 +758,7 @@ internal fun StreakFlames(streak: Int, modifier: Modifier = Modifier) {
 }
 
 /**
- * "🎒 Pick" over a bead with its letter in the colour of each letter among the chosen notes ([LetterDots], sized by
+ * "🎒 Pick" over a bead with its letter in the color of each letter among the chosen notes ([LetterDots], sized by
  * [uprightBeadSize]), solid for a letter whose chosen notes are all known ([progress]) and pale otherwise. As on the
  * sideways button,
  * the backpack is in dp, as a picture, and the word keeps clear of the rounded ends and shrinks to fit the
@@ -830,7 +830,7 @@ internal fun uprightBeadSize(letters: Int): Dp = when {
 }
 
 /**
- * The colour of each letter among [practiceNotes], lowest first: one dot of the Pick button each, with
+ * The color of each letter among [practiceNotes], lowest first: one dot of the Pick button each, with
  * whether the letter is known, which is when every chosen note of it is ([NoteProgress.isKnown]). C4 and
  * C5 are one letter and one dot.
  */
@@ -839,10 +839,10 @@ internal fun letterDotColors(practiceNotes: Set<Int>, progress: NoteProgress): L
 
 /**
  * A bead of [size] for each letter among [practiceNotes], [gap] apart, lowest first: what the Pick
- * button says about the chosen notes ([BeadRow]). A bead is the letter's colour once every chosen note of it is
+ * button says about the chosen notes ([BeadRow]). A bead is the letter's color once every chosen note of it is
  * known ([progress]) and its pale tint before, with its letter in the middle (since 2026-12-01, the
- * user's pick A; spec `2026-12-01-letters-on-balloons-and-beads-design.md`: a colour-blind child reads
- * the letter where the colours look alike; dots of 10 dp, 3 apart, before).
+ * user's pick A; spec `2026-12-01-letters-on-balloons-and-beads-design.md`: a color-blind child reads
+ * the letter where the colors look alike; dots of 10 dp, 3 apart, before).
  */
 @Composable
 internal fun LetterDots(
@@ -866,9 +866,9 @@ internal data class Bead(val color: Color, val label: String, val solid: Boolean
 
 /**
  * The beads of the Pick button, [size] across and [gap] apart, one for each of [beads] and, with [more], one plain bead after
- * them that says "…" (the chosen are more than fit: no figure, the tab shows no number). A bead is its letter's colour when
+ * them that says "…" (the chosen are more than fit: no figure, the tab shows no number). A bead is its letter's color when
  * [Bead.solid] and the pale tint of it when not, with its label in the middle: 2/3 of the bead in dp, so large text cannot
- * push it out, ink on a solid bead and on a tint the picker's keys' colour ([labelOn]); a picture, so hidden from a screen
+ * push it out, ink on a solid bead and on a tint the picker's keys' color ([labelOn]); a picture, so hidden from a screen
  * reader, which hears the button's name. A label wider than its bead leaves inside the outline (a scales key's "B♭", "fis") shrinks
  * to fit, to [BeadLabelFloor] in dp, and only a label that cannot fit at the floor widens its bead into a pill ([fitBeadLabel]).
  * Tagged `pick_dots`, so a test can find the row, as the button's own semantics swallow it. The notes game's [LetterDots] and Pick's tiles
@@ -905,8 +905,8 @@ internal fun beadLetterStyle(size: Dp, density: Density): TextStyle {
 }
 
 /**
- * One of [BeadRow]'s beads, [size] across: [bead]'s colour when solid and its pale tint before, its label in [letterStyle] fitted
- * ([fitBeadLabel], by the row's one [measurer]) in ink on a solid bead and on a tint the picker's keys' colour ([labelOn]). [modifier]
+ * One of [BeadRow]'s beads, [size] across: [bead]'s color when solid and its pale tint before, its label in [letterStyle] fitted
+ * ([fitBeadLabel], by the row's one [measurer]) in ink on a solid bead and on a tint the picker's keys' color ([labelOn]). [modifier]
  * goes on the bead's own box, before its size and clip, so what it draws may reach past the bead (the scales tray's ring, 2026-12-08).
  */
 @Composable
@@ -925,7 +925,7 @@ internal fun PickBead(
     BeadFace(ground, bead.label, if (bead.solid) InkOnFill else labelOn(ground, colors.text), size, fit.style, modifier = modifier, width = fit.width)
 }
 
-/** [BeadRow]'s plain "…" bead, [size] across. Its dots sit low in their line box (the line is centred, the glyph rests on the baseline): lifted an eighth of the bead. */
+/** [BeadRow]'s plain "…" bead, [size] across. Its dots sit low in their line box (the line is centered, the glyph rests on the baseline): lifted an eighth of the bead. */
 @Composable
 internal fun PlainBead(size: Dp, modifier: Modifier = Modifier, letterStyle: TextStyle = beadLetterStyle(size)) {
     val colors = FluteTheme.colors
@@ -1053,7 +1053,7 @@ internal fun StaffWithBurst(
 }
 
 /**
- * The question itself, [size] across: the note to find in its letter's colour, or in Hear the speaker that plays the
+ * The question itself, [size] across: the note to find in its letter's color, or in Hear the speaker that plays the
  * phrase again, which waits while a finger is [placing] a note (that is answering, not asking to hear).
  */
 @Composable

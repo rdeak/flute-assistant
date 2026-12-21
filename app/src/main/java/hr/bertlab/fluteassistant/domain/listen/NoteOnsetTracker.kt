@@ -15,7 +15,7 @@ import kotlin.math.abs
  * a note is sounding once the last
  * [ListenRules.LOCK_FRAMES] counted frames agree within [ListenRules.LOCK_CENTS]; the median
  * of [ListenRules.SMOOTHING_WINDOW] frames names it; a sound that has only drifted past the
- * halfway point to a neighbouring note keeps the old note until it has lasted
+ * halfway point to a neighboring note keeps the old note until it has lasted
  * [ListenRules.SWITCH_FRAMES], while a clear step (further than
  * [ListenRules.NEAR_CENTS]) switches at once.
  *
@@ -34,9 +34,9 @@ import kotlin.math.abs
  * under the note's recent level is a stop, and the tone back [RESTART_RISE] over the stop's
  * floor within [RESTART_FRAMES] frames is the note started again, a fresh [Onset] of whatever
  * pitch locks then. The same note merely going on is not a new note; a slow drift past the
- * halfway point to a neighbour (a long note sagging as the breath runs out) moves the sounding
+ * halfway point to a neighbor (a long note sagging as the breath runs out) moves the sounding
  * note, as the tuner's ring would move, but is no new note either: nobody played one. Unsteady
- * frames do not count towards the gap: a wobble inside a held note must not make it two.
+ * frames do not count toward the gap: a wobble inside a held note must not make it two.
  */
 class NoteOnsetTracker(
     val rules: Rules = Rules(),
@@ -172,7 +172,7 @@ class NoteOnsetTracker(
      * where G sounded. Null between notes.
      */
     private var soundingHz: Double? = null
-    /** Shown frames in a row whose note is a neighbour of [sounding] within reach; see [identify]. */
+    /** Shown frames in a row whose note is a neighbor of [sounding] within reach; see [identify]. */
     private var driftFrames = 0
     /** Whether the last [identify] moved [sounding] by a drift rather than a clear step or a fresh start. */
     private var drifted = false
@@ -313,7 +313,7 @@ class NoteOnsetTracker(
     }
 
     /**
-     * A frame that did not count. While a note sounds it counts towards the gap only when its
+     * A frame that did not count. While a note sounds it counts toward the gap only when its
      * [level] fell well under the note's ([GAP_LEVEL_RATIO]) or back to the room's [floor]
      * (within [FLOOR_MARGIN]); between notes every such frame counts, and teaches the floor.
      * [ListenRules.HOLD_FRAMES] such frames in a row end the note at any level: that long is
@@ -341,7 +341,7 @@ class NoteOnsetTracker(
      * was sounding, when it is the sounding note, or when it is a clear step away: further than
      * [ListenRules.NEAR_CENTS] from the sounding note's written pitch or, with [Rules.stepFromSounding],
      * from where it was sounding ([soundingHz]: a slurred semitone on a flute off pitch); a drift that has
-     * only passed the halfway point to a neighbour waits for [ListenRules.SWITCH_FRAMES] shown
+     * only passed the halfway point to a neighbor waits for [ListenRules.SWITCH_FRAMES] shown
      * frames in a row, one frame back on the sounding note starting the count again.
      */
     private fun identify(median: Double): Int {
@@ -375,7 +375,7 @@ class NoteOnsetTracker(
         private const val RUN_FRAMES = 64
 
         /**
-         * While a note sounds, an uncounted frame is quiet enough to count towards the gap only
+         * While a note sounds, an uncounted frame is quiet enough to count toward the gap only
          * under this share of the note's mean level (the level is the engine's 0..1 dB-style
          * scale, so half of a note at -20 dBFS is about -40 dBFS, a 20 dB drop). A tongued gap
          * falls to the room's noise; the gate blinking on a breathy tone keeps the note's level.

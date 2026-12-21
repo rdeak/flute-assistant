@@ -35,21 +35,21 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-/** Rows a [ValueWheel] shows at once: the chosen value and one neighbour on each side. */
+/** Rows a [ValueWheel] shows at once: the chosen value and one neighbor on each side. */
 private const val WHEEL_VISIBLE_ITEMS = 3
 
 /**
- * How much of the muted text colour a neighbour keeps. The neighbours are 24 sp bold, so they
+ * How much of the muted text color a neighbor keeps. The neighbors are 24 sp bold, so they
  * need 3:1 against the ground they sit on (`ThemeContrastTest` pins it on every ground).
  */
-internal const val NEIGHBOUR_ALPHA = 0.75f
+internal const val NEIGHBOR_ALPHA = 0.75f
 
 /**
  * A vertical drum of values, three visible: the one in the middle is the chosen one, the
- * neighbours above and below are small and faded. Scrolling snaps to whole rows and every
- * notch ticks; the centred index is reported as soon as it changes, so whatever the wheel
- * drives follows live. Tapping a neighbour scrolls to it; tapping the middle calls
- * [onCentreClick]. A [selectedIndex] change from elsewhere (assistive technology, another
+ * neighbors above and below are small and faded. Scrolling snaps to whole rows and every
+ * notch ticks; the centered index is reported as soon as it changes, so whatever the wheel
+ * drives follows live. Tapping a neighbor scrolls to it; tapping the middle calls
+ * [onCenterClick]. A [selectedIndex] change from elsewhere (assistive technology, another
  * control) moves the drum. [description] is the accessibility name of the whole drum.
  */
 @Composable
@@ -60,21 +60,21 @@ fun ValueWheel(
     label: (Int) -> String,
     description: String,
     modifier: Modifier = Modifier,
-    onCentreClick: () -> Unit = {},
+    onCenterClick: () -> Unit = {},
     itemHeight: Dp = 48.dp,
     // The line must be taller than the glyphs or Text clips the bottom of the digits.
-    centreStyle: TextStyle = MaterialTheme.typography.displayLarge.copy(fontSize = 64.sp, lineHeight = 76.sp),
-    neighbourStyle: TextStyle = MaterialTheme.typography.titleLarge,
-    centreColor: Color = MaterialTheme.colorScheme.onSurface,
+    centerStyle: TextStyle = MaterialTheme.typography.displayLarge.copy(fontSize = 64.sp, lineHeight = 76.sp),
+    neighborStyle: TextStyle = MaterialTheme.typography.titleLarge,
+    centerColor: Color = MaterialTheme.colorScheme.onSurface,
 ) {
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = selectedIndex)
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
-    val centredIndex by remember(listState) { derivedStateOf { listState.centredIndex() } }
+    val centeredIndex by remember(listState) { derivedStateOf { listState.centeredIndex() } }
 
     // Wheel -> value: as soon as another row sits in the middle, it is the value.
-    LaunchedEffect(centredIndex) {
-        val index = centredIndex ?: return@LaunchedEffect
+    LaunchedEffect(centeredIndex) {
+        val index = centeredIndex ?: return@LaunchedEffect
         if (index != selectedIndex) {
             onSelectedIndexChange(index)
             haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
@@ -82,10 +82,10 @@ fun ValueWheel(
     }
     // Value -> wheel: a change from elsewhere moves the drum.
     LaunchedEffect(selectedIndex) {
-        if (!listState.isScrollInProgress && centredIndex != selectedIndex) listState.scrollToItem(selectedIndex)
+        if (!listState.isScrollInProgress && centeredIndex != selectedIndex) listState.scrollToItem(selectedIndex)
     }
 
-    val neighbourColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = NEIGHBOUR_ALPHA)
+    val neighborColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = NEIGHBOR_ALPHA)
 
     LazyColumn(
         state = listState,
@@ -98,20 +98,20 @@ fun ValueWheel(
             .semantics { contentDescription = description },
     ) {
         items(count = itemCount, key = { it }) { index ->
-            val isCentre = index == centredIndex
+            val isCenter = index == centeredIndex
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(itemHeight)
                     .clickable(interactionSource = null, indication = null) {
-                        if (isCentre) onCentreClick() else scope.launch { listState.animateScrollToItem(index) }
+                        if (isCenter) onCenterClick() else scope.launch { listState.animateScrollToItem(index) }
                     },
             ) {
                 Text(
                     text = label(index),
-                    style = if (isCentre) centreStyle else neighbourStyle,
-                    color = if (isCentre) centreColor else neighbourColor,
+                    style = if (isCenter) centerStyle else neighborStyle,
+                    color = if (isCenter) centerColor else neighborColor,
                     overflow = TextOverflow.Visible,
                     softWrap = false,
                 )
@@ -121,8 +121,8 @@ fun ValueWheel(
 }
 
 /** Index of the row whose middle is nearest the middle of the viewport, or null before layout. */
-private fun LazyListState.centredIndex(): Int? {
+private fun LazyListState.centeredIndex(): Int? {
     val info = layoutInfo
-    val centre = (info.viewportStartOffset + info.viewportEndOffset) / 2
-    return info.visibleItemsInfo.minByOrNull { abs(it.offset + it.size / 2 - centre) }?.index
+    val center = (info.viewportStartOffset + info.viewportEndOffset) / 2
+    return info.visibleItemsInfo.minByOrNull { abs(it.offset + it.size / 2 - center) }?.index
 }

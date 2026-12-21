@@ -71,7 +71,7 @@ import kotlin.math.sin
  * to a screen reader.
  */
 
-/** Which way the arrow over the head joint points: in towards the body, or out. */
+/** Which way the arrow over the head joint points: in toward the body, or out. */
 internal enum class JointArrow { PUSH_IN, PULL_OUT }
 
 /** The picture of [card], scaled to fill [modifier]'s size without changing its shape; silent to a screen reader. */
@@ -179,7 +179,7 @@ private fun EachNotePicture() {
  */
 internal fun fluteWidth(jointGap: Float): Dp = HeadJointFluteWidth * ((GRID_WIDTH + jointGap) / GRID_WIDTH)
 
-/** A long held note: a bar in the note's colour with an ink outline. */
+/** A long held note: a bar in the note's color with an ink outline. */
 @Composable
 private fun LongNote(color: Color, width: Int = 80) {
     Box(
@@ -205,7 +205,7 @@ private fun ChevronDisc(left: Boolean) {
     }
 }
 
-/** The note's home ring: dashed and empty, or filled in its colour with the tuner's green tick. */
+/** The note's home ring: dashed and empty, or filled in its color with the tuner's green tick. */
 @Composable
 internal fun NoteRing(midi: Int, filled: Boolean) {
     val colors = FluteTheme.colors
@@ -357,7 +357,7 @@ private class Grid(private val scope: DrawScope, private val unit: Float) {
      */
     fun ringFront(color: Color) = with(scope) {
         val cased = color.luminance() > 0.5f
-        // Angles are counted as on paper (anticlockwise from the right, y up); the canvas counts clockwise.
+        // Angles are counted as on paper (counterclockwise from the right, y up); the canvas counts clockwise.
         fun arc(stroke: Float, arcColor: Color) =
             ringArc(arcColor, startAngle = -RING_HEAD_BASE, sweepAngle = RING_HEAD_BASE + 90f, Stroke(stroke * unit, cap = StrokeCap.Round))
         if (cased) arc(7f + 2 * CASING, InkOnFill)
@@ -410,7 +410,7 @@ private const val HEAD_END = 118f
 private const val BODY_END = 290f
 private val BODY_KEYS = listOf(150f, 172f, 194f, 226f, 248f, 270f)
 
-/** The roll ring round the tube at the hole: its centre, radii, where its arrowhead starts and ends, and its half width. */
+/** The roll ring round the tube at the hole: its center, radii, where its arrowhead starts and ends, and its half width. */
 private const val RING_X = 63f
 private const val RING_RX = 26f
 private const val RING_RY = 48f

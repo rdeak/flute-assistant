@@ -32,7 +32,7 @@ takes over while it plays.
   order they read upright; Play low in the right column. The ring is `SidewaysGeometry.ringSize`, at most 304
   dp, and also at most the card's inside height and half its inside width, so a small phone shrinks it and
   leaves the bubbles their room (they may fall below upright's 52 dp at the 640 floor: six beats are about 23
-  dp there). The bubbles are up to 68 dp (animal 36 sp). The − and + are 56 dp, 28 apart, centred under the
+  dp there). The bubbles are up to 68 dp (animal 36 sp). The − and + are 56 dp, 28 apart, centered under the
   bubbles, not beside them, because beside them the bubbles would shrink below their upright 52. The
   flute's speed panel shows this same composable with OK in Play's place, so it takes the caller's
   `TempoWheelState`.

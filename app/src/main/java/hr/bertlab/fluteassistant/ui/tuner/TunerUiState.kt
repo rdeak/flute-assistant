@@ -37,7 +37,7 @@ data class TunerUiState(
     /**
      * In [TunerMode.IDENTIFY], the note whose home ring is shown while a note is heard: the
      * reading's own note, except that [TunerViewModel] holds it through a drift just past the
-     * halfway point to a neighbouring note until the sound has stayed there for
+     * halfway point to a neighboring note until the sound has stayed there for
      * [ListenRules.SWITCH_FRAMES], so the ring never flickers between two notes. Null means
      * the reading's own note.
      */
@@ -64,7 +64,7 @@ data class TunerUiState(
 
     /**
      * The note the pitch window's home ring stands for: the chosen note when tuning to one; when
-     * identifying, the identified note while a note is heard and null (a grey ring) in silence.
+     * identifying, the identified note while a note is heard and null (a gray ring) in silence.
      */
     val homeMidi: Int?
         get() = when (mode) {
@@ -106,7 +106,7 @@ data class TunerUiState(
      * or below (a beginner's overblown or underblown note, cured by air speed rather than
      * fingers) is told apart from any other note. [TargetMismatch.NONE] when it is the chosen
      * note however sharp or flat (anything within [ListenRules.NEAR_CENTS] of it, even past the
-     * halfway point to the neighbouring semitone), in silence, and when identifying. The same
+     * halfway point to the neighboring semitone), in silence, and when identifying. The same
      * band applies around the octave above and below (1200 cents), so an octave that is also
      * flat or sharp is still the octave.
      */
@@ -156,8 +156,8 @@ data class TunerUiState(
         }
 
     /**
-     * Whether the flute's pressed keys are in the note's colour (since 2026-11-18, the calmer Tune view): while it helps,
-     * before a sound (how to play the note) and when another note or octave is heard; grey (a quiet one, readable at night too) while the right note sounds,
+     * Whether the flute's pressed keys are in the note's color (since 2026-11-18, the calmer Tune view): while it helps,
+     * before a sound (how to play the note) and when another note or octave is heard; gray (a quiet one, readable at night too) while the right note sounds,
      * flat, sharp or in tune, so the eyes go to the window. In Which? nothing is ever another note, so it is lit only in
      * silence, where it has no note to show.
      */

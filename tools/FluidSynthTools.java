@@ -120,8 +120,8 @@ final class FluidSynthTools {
     }
 
     /**
-     * The soundfont's acknowledgements and its MIT license, which go after each voice's own words into the LICENSE.txt beside
-     * its files: MIT asks for its notice in every copy, and the soundfont for its acknowledgements in any derivative work.
+     * The soundfont's acknowledgments and its MIT license, which go after each voice's own words into the LICENSE.txt beside
+     * its files: MIT asks for its notice in every copy, and the soundfont for its acknowledgments in any derivative work.
      */
     static final String NOTICE = """
         FluidR3 (original version) by Frank Wen Copyright (c) 2000-02

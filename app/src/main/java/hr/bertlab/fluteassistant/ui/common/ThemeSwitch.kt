@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.dp
 import hr.bertlab.fluteassistant.R
 
 /**
- * One round button beside the flag that turns the app's colours from day to night and back: a
+ * One round button beside the flag that turns the app's colors from day to night and back: a
  * moon by day (tap it for night) and a sun by night (tap it for day), so the picture says what
  * the tap does, as Play shows while stopped. No words: the picture needs no translation. A
  * screen reader hears it as a "Dark theme" switch that is on at night. Stateless about the

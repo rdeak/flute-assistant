@@ -383,7 +383,7 @@ class NotesScreenTest {
         val last = row.right.value - pick.left.value - bead / 2
         for ((cx, dx) in listOf(first to maxOf(0f, radius - first), last to maxOf(0f, last - (pick.width.value - radius)))) {
             val reach = hypot(dx, cy - radius) + bead / 2
-            assertTrue("at $fontScale x the bead at $cx reaches $reach from its end's centre, the outline's inside is $inside", reach <= inside)
+            assertTrue("at $fontScale x the bead at $cx reaches $reach from its end's center, the outline's inside is $inside", reach <= inside)
         }
     }
 
@@ -667,11 +667,11 @@ class NotesScreenTest {
     }
 
     /**
-     * The line stands level with the ⬅️'s middle, in Find, in Hear and in Hold: a 40 dp line in the 48 dp row is centred on the
+     * The line stands level with the ⬅️'s middle, in Find, in Hear and in Hold: a 40 dp line in the 48 dp row is centered on the
      * key and not hung from the row's top (a line is as tall as its font makes it, and a short one must not ride high).
      */
     @Test
-    fun the_line_is_centred_on_the_back_key() {
+    fun the_line_is_centered_on_the_back_key() {
         showHold()
         fun assertLevel(where: String, words: String) {
             val key = compose.onNodeWithContentDescription(backToGames).getBoundsInRoot()
@@ -754,27 +754,27 @@ class NotesScreenTest {
     fun the_tile_words_keep_whole_at_twice_the_text_in_every_language() = assertTheTileWordsHold()
 
     /**
-     * The pictures are drawn in the theme's own colours, by day and by night: Find's staff in the text colour with its
-     * slot's yellow, Hear's two heads in their letters' colours (G and B), Hold's balloon in G's, and the scales game's
-     * rising run of four (E F G A) in their letters' colours on its staff.
+     * The pictures are drawn in the theme's own colors, by day and by night: Find's staff in the text color with its
+     * slot's yellow, Hear's two heads in their letters' colors (G and B), Hold's balloon in G's, and the scales game's
+     * rising run of four (E F G A) in their letters' colors on its staff.
      */
     private fun assertTheTilePicturesAreDrawn(dark: Boolean) {
         needsDevice()
         show(grid(), dark = dark)
         val ink = (if (dark) DarkFluteColors else LightFluteColors).text
         fun pixels(game: NotesGame): PixelMap = compose.onNodeWithTag("tile_picture_${game.name.lowercase()}", useUnmergedTree = true).captureToImage().toPixelMap()
-        fun PixelMap.has(colour: Color) = (0 until width).any { x -> (0 until height).any { y -> this[x, y].isNear(colour, 0.06f) } }
+        fun PixelMap.has(color: Color) = (0 until width).any { x -> (0 until height).any { y -> this[x, y].isNear(color, 0.06f) } }
         val find = pixels(NotesGame.FIND)
-        assertTrue("Find's staff lines are the theme's text colour $ink", find.has(ink))
+        assertTrue("Find's staff lines are the theme's text color $ink", find.has(ink))
         val hear = pixels(NotesGame.HEAR)
-        assertTrue("Hear's staff lines are the theme's text colour $ink", hear.has(ink))
-        assertTrue("Hear's first head is G's colour", hear.has(noteColor(67)))
-        assertTrue("Hear's second head is B's colour", hear.has(noteColor(71)))
-        assertTrue("Hold's balloon is G's colour", pixels(NotesGame.HOLD).has(noteColor(67)))
+        assertTrue("Hear's staff lines are the theme's text color $ink", hear.has(ink))
+        assertTrue("Hear's first head is G's color", hear.has(noteColor(67)))
+        assertTrue("Hear's second head is B's color", hear.has(noteColor(71)))
+        assertTrue("Hold's balloon is G's color", pixels(NotesGame.HOLD).has(noteColor(67)))
         val scales = pixels(NotesGame.SCALES)
-        assertTrue("the scales game's staff lines are the theme's text colour $ink", scales.has(ink))
+        assertTrue("the scales game's staff lines are the theme's text color $ink", scales.has(ink))
         listOf(64 to "E", 65 to "F", 67 to "G", 69 to "A").forEach { (midi, letter) ->
-            assertTrue("the scales game's run has a head in $letter's colour", scales.has(noteColor(midi)))
+            assertTrue("the scales game's run has a head in $letter's color", scales.has(noteColor(midi)))
         }
     }
 
@@ -835,7 +835,7 @@ class NotesScreenTest {
      * The place under a finger belongs to the question: when the question goes with the finger still down (the
      * round over here; a second finger on Pick would do the same), it goes too, so the next question does not
      * come back with the speaker bubble waiting and "Slide, let go" on it. Nor is the note under the finger
-     * answered: the staff going away cancels the touch, and a cancelled touch answers nothing.
+     * answered: the staff going away cancels the touch, and a canceled touch answers nothing.
      */
     @Test
     fun a_finger_left_down_is_forgotten_when_the_question_goes() {
@@ -854,14 +854,14 @@ class NotesScreenTest {
      * not a lift: nothing is answered, and the place goes, so the speaker bubble is ready again.
      */
     @Test
-    fun a_cancelled_touch_answers_nothing() {
+    fun a_canceled_touch_answers_nothing() {
         show(hearing())
         val staff = compose.onNodeWithContentDescription(hearStaffDescription)
         staff.performTouchInput { down(center) }
         compose.onNodeWithContentDescription("Hear it again").assertIsNotEnabled()
         staff.performTouchInput { cancel() }
         compose.waitForIdle()
-        assertTrue("a cancelled touch answered $tapped", tapped.isEmpty())
+        assertTrue("a canceled touch answered $tapped", tapped.isEmpty())
         compose.onNodeWithContentDescription("Hear it again").assertIsEnabled()
         compose.onNodeWithText("👆 Slide, let go").assertDoesNotExist()
     }
@@ -929,9 +929,9 @@ class NotesScreenTest {
     }
 
     /**
-     * The given note and the ones placed so far sit on the staff in their letters' colours, side by side
+     * The given note and the ones placed so far sit on the staff in their letters' colors, side by side
      * and not on top of each other: E and F of E F G A with two placed, G (the note to place) not yet.
-     * The centre of a head is its fill, whatever line or ledger line runs through it.
+     * The center of a head is its fill, whatever line or ledger line runs through it.
      */
     @Test
     fun hear_shows_the_given_and_placed_notes_on_the_staff() {
@@ -940,14 +940,14 @@ class NotesScreenTest {
         val image = compose.onNodeWithContentDescription(hearStaffDescription).captureToImage().toPixelMap()
         val visible = StaffNotes.visiblePositions(StaffNotes.DEFAULT_PRACTICE)
         val pitch = image.height / (visible.count() + 2f)
-        fun colourAt(column: Float, midi: Int): Int {
+        fun colorAt(column: Float, midi: Int): Int {
             val y = (visible.last - StaffNotes.positionOf(midi) + 1.5f) * pitch
             return image[(image.width * column).toInt(), y.toInt()].toArgb()
         }
-        assertEquals("E, the given note, at the first column", NoteLetterColors[2].toArgb(), colourAt(0.26f, 64))
-        assertEquals("F, placed, at the second column", NoteLetterColors[3].toArgb(), colourAt(0.42f, 65))
-        assertTrue("G is still to place, so its column is bare", colourAt(0.58f, 67) != NoteLetterColors[4].toArgb())
-        assertTrue("A is not asked yet, so its column is bare", colourAt(0.74f, 69) != NoteLetterColors[5].toArgb())
+        assertEquals("E, the given note, at the first column", NoteLetterColors[2].toArgb(), colorAt(0.26f, 64))
+        assertEquals("F, placed, at the second column", NoteLetterColors[3].toArgb(), colorAt(0.42f, 65))
+        assertTrue("G is still to place, so its column is bare", colorAt(0.58f, 67) != NoteLetterColors[4].toArgb())
+        assertTrue("A is not asked yet, so its column is bare", colorAt(0.74f, 69) != NoteLetterColors[5].toArgb())
     }
 
     @Test
@@ -1228,8 +1228,8 @@ class NotesScreenTest {
     }
 
     /**
-     * At night the slot of the note to find is outlined in the text colour (white), as the staff's lines are, and not in
-     * the outline colour, which is almost the card's own navy there: its left edge has bright pixels in a stretch of rows
+     * At night the slot of the note to find is outlined in the text color (white), as the staff's lines are, and not in
+     * the outline color, which is almost the card's own navy there: its left edge has bright pixels in a stretch of rows
      * clear of the lines.
      */
     @Test
@@ -1260,7 +1260,7 @@ class NotesScreenTest {
         showInWindow(DpSize(640.dp, 760.dp), asking(62).copy(game = NotesGame.HEAR, phrase = listOf(64, 62), placed = 1))
         compose.waitForIdle()
         val staff = staffPixels()
-        val centre = staff.width * 0.58f
+        val center = staff.width * 0.58f
         val r = staff.slotHalf
         assertTrue("this window is too small for a slot as wide as a place: $r px against a pitch of ${staff.pitch}", r >= staff.pitch - 1f)
         val stroke = 1.5f * staff.pxPerDp
@@ -1271,7 +1271,7 @@ class NotesScreenTest {
             val d = staff.slotBottom - y
             // Where the outline's outer edge is on this row: the circle of the rounded end, a stroke wider.
             val outer = if (d < r) sqrt((r + stroke) * (r + stroke) - (r - d) * (r - d)) else r + stroke
-            val poke = (centre - staff.pitch).toInt()..(centre - outer - 2f).toInt()
+            val poke = (center - staff.pitch).toInt()..(center - outer - 2f).toInt()
             examined += poke.count()
             assertFalse(
                 "the stub pokes out of the slot at row $y, $d px over the capsule's bottom",
@@ -1280,7 +1280,7 @@ class NotesScreenTest {
         }
         assertTrue("this window is too small to show a stub poking out: $examined px looked at", examined >= 10)
 
-        val middle = (centre - r / 2).toInt()..(centre + r / 2).toInt()
+        val middle = (center - r / 2).toInt()..(center + r / 2).toInt()
         assertTrue("the stub is still drawn inside the slot", rows.any { y -> middle.any { x -> staff[x, y].luminance() < 0.7f } })
     }
 
@@ -1416,28 +1416,28 @@ class NotesScreenTest {
     }
 
     /**
-     * A found note is the music font's filled head (since 2026-11-24, the user's pick B): its letter's colour with an ink
+     * A found note is the music font's filled head (since 2026-11-24, the user's pick B): its letter's color with an ink
      * edge, which keeps an E in sight on the yellow bands and halo (E a yellow until 2026-12-01, a gold since), by day and
      * at night.
      */
     @Test
-    fun a_found_note_is_its_letters_colour_with_an_ink_edge() = assertFoundNoteLook(dark = false)
+    fun a_found_note_is_its_letters_color_with_an_ink_edge() = assertFoundNoteLook(dark = false)
 
     @Test
-    fun a_found_note_is_its_letters_colour_with_an_ink_edge_at_night() = assertFoundNoteLook(dark = true)
+    fun a_found_note_is_its_letters_color_with_an_ink_edge_at_night() = assertFoundNoteLook(dark = true)
 
     private fun assertFoundNoteLook(dark: Boolean) {
         needsDevice()
         show(asking(64).copy(solved = true), dark = dark)
         val outline = if (dark) DarkFluteColors.outline else LightFluteColors.outline
         val staff = staffPixels(staffDescription)
-        assertTrue("dark $dark: the head is E's colour", staff.at(0.5f, 2).isNear(NoteLetterColors[2], 0.08f))
+        assertTrue("dark $dark: the head is E's color", staff.at(0.5f, 2).isNear(NoteLetterColors[2], 0.08f))
         assertTrue("dark $dark: an ink edge over the head", staff.columnAbove(0.5f, 2, 0.3f, 0.65f).any { it.isNear(outline, 0.08f) })
     }
 
     /**
      * An E sounding on its yellow halo (the plan's first review focus, when E was yellow; a gold since 2026-12-01): up the
-     * column from its middle, E's colour,
+     * column from its middle, E's color,
      * then the ink edge, then the halo's yellow, so the head stays apart from the halo, by day and at night. Hear's
      * given E with the phrase playing and the E sounding.
      */
@@ -1453,7 +1453,7 @@ class NotesScreenTest {
         val outline = if (dark) DarkFluteColors.outline else LightFluteColors.outline
         val staff = staffPixels()
         val column = phraseColumns(2)[0]
-        assertTrue("dark $dark: the head is E's colour", staff.at(column, 2).isNear(NoteLetterColors[2], 0.08f))
+        assertTrue("dark $dark: the head is E's color", staff.at(column, 2).isNear(NoteLetterColors[2], 0.08f))
         assertTrue("dark $dark: an ink edge over the head", staff.columnAbove(column, 2, 0.3f, 0.65f).any { it.isNear(outline, 0.08f) })
         assertTrue("dark $dark: the halo's yellow over the edge", staff.columnAbove(column, 2, 0.55f, 0.75f).any(::isYellowish))
     }
@@ -1890,12 +1890,12 @@ class NotesScreenTest {
     }
 
     /**
-     * The keys' colour rises as the summary opens: a key starts as full as its note was when the round began and
+     * The keys' color rises as the summary opens: a key starts as full as its note was when the round began and
      * ends where the round took it. E4 here went from nothing to half: before the rise the key's lower part is its
-     * pale tint, after it the letter's own colour. The spot is a quarter of the key up from its bottom, clear of the name.
+     * pale tint, after it the letter's own color. The spot is a quarter of the key up from its bottom, clear of the name.
      */
     @Test
-    fun the_keys_colour_rises_from_where_the_round_began() {
+    fun the_keys_color_rises_from_where_the_round_began() {
         needsDevice()
         compose.mainClock.autoAdvance = false
         show(over(8).copy(askedThisRound = setOf(64), grewThisRound = setOf(64), startProgress = NoteProgress.EMPTY, progress = NoteProgress(mapOf(64 to 4))))
@@ -1903,7 +1903,7 @@ class NotesScreenTest {
         fun spot(): Color {
             val block = compose.onNode(hasContentDescription("Your notes", substring = true))
             val image = block.captureToImage().toPixelMap()
-            // One key, centred in the block; its lower quarter, left of the middle (the name stands in the middle).
+            // One key, centered in the block; its lower quarter, left of the middle (the name stands in the middle).
             return image[image.width / 2 - image.width / 12, image.height - image.height / 4]
         }
         val before = spot()
@@ -1912,7 +1912,7 @@ class NotesScreenTest {
         val letter = noteColor(64)
         fun near(a: Color, b: Color) = abs(a.red - b.red) < 0.06f && abs(a.green - b.green) < 0.06f && abs(a.blue - b.blue) < 0.06f
         assertFalse("before the rise the lower part of the key is not yet $letter: $before", near(before, letter))
-        assertTrue("after the rise the lower part of the key is the letter's colour $letter: $after", near(after, letter))
+        assertTrue("after the rise the lower part of the key is the letter's color $letter: $after", near(after, letter))
     }
 
     /**
@@ -1996,19 +1996,19 @@ class NotesScreenTest {
      * Ten notes stand in two rows of five, and every key of both rows is as wide as the others: five of the
      * largest keys and their gaps are 342 dp and the stage is 339 dp inside on a 411 dp phone, so they shrink
      * a little, together and not the last one alone. The labels sit in the middle of their keys, so their
-     * centres are as far apart as a key and a gap are wide, the same all along both rows, give or take the
+     * centers are as far apart as a key and a gap are wide, the same all along both rows, give or take the
      * pixel each label is rounded to.
      */
     @Test
     fun the_keys_of_both_rows_are_as_wide_as_each_other() {
         show(over(8).copy(askedThisRound = tenNotes))
-        fun centres(names: List<String>) = names.map {
+        fun centers(names: List<String>) = names.map {
             compose.onNodeWithContentDescription(it, useUnmergedTree = true).getUnclippedBoundsInRoot().let { b -> (b.left + b.right) / 2 }
         }
-        val first = centres(listOf("C4", "D4", "E4", "F4", "G4"))
-        val second = centres(listOf("A4", "B4", "C5", "D5", "E5"))
+        val first = centers(listOf("C4", "D4", "E4", "F4", "G4"))
+        val second = centers(listOf("A4", "B4", "C5", "D5", "E5"))
         val steps = first.zipWithNext { a, b -> (b - a).value } + second.zipWithNext { a, b -> (b - a).value }
-        assertTrue("the keys are not as wide as each other: the centres are $steps dp apart", steps.max() - steps.min() < 1f)
+        assertTrue("the keys are not as wide as each other: the centers are $steps dp apart", steps.max() - steps.min() < 1f)
         assertTrue("the second row starts under the first: $first $second", abs((first.first() - second.first()).value) < 1f)
     }
 
@@ -2157,7 +2157,7 @@ class NotesScreenTest {
         val d = NoteLetterColors[1]
         val bottom = key[key.width / 2, (key.height * 0.9f).toInt()]
         val top = key[key.width / 2, (key.height * 0.15f).toInt()]
-        assertEquals("near the bottom the key is D's colour", d.toArgb(), bottom.toArgb())
+        assertEquals("near the bottom the key is D's color", d.toArgb(), bottom.toArgb())
         assertTrue("near the top the key is only tinted: green ${top.green} against D's ${d.green}", top.green - d.green > 0.1f)
         assertTrue("its tint is D's candy tint (since 2026-12-01), is $top", top.isNear(LightFluteColors.noteTints[1], 0.02f))
     }
@@ -2165,7 +2165,7 @@ class NotesScreenTest {
     /**
      * D4 at 4 of 8 in the [dark] theme or the light one: the key is half filled and the fill's edge runs through
      * the middle of its name. Gives the luminance of every pixel of the name's box above the edge and below it,
-     * 2 px clear of the edge, where the two colours of the name meet. The key has one name for a screen reader
+     * 2 px clear of the edge, where the two colors of the name meet. The key has one name for a screen reader
      * and for a test, in either tree, however it is drawn.
      */
     private fun halfLearnedLabel(dark: Boolean): Pair<List<Float>, List<Float>> {
@@ -2196,7 +2196,7 @@ class NotesScreenTest {
 
     /**
      * Night: above the fill the name stands on the dark tint and is the theme's light text, on the fill it is ink.
-     * One colour for the whole name lost half of it at 3 to 5 of 8 (ink on the dark tint is about 1.7:1).
+     * One color for the whole name lost half of it at 3 to 5 of 8 (ink on the dark tint is about 1.7:1).
      */
     @Test
     fun a_half_learned_key_keeps_its_whole_name_in_dark_mode() {
@@ -2217,7 +2217,7 @@ class NotesScreenTest {
 
     /**
      * Five dots for C D E F G, only C's chosen note learned: its dot is C's red and D's is the pale tint.
-     * The dots are as wide apart as the row says; the first and second dot's centres are sampled.
+     * The dots are as wide apart as the row says; the first and second dot's centers are sampled.
      */
     @Test
     fun the_pick_dots_are_solid_only_for_known_letters() {
@@ -2226,7 +2226,7 @@ class NotesScreenTest {
         val dots = compose.onNodeWithTag("pick_dots", useUnmergedTree = true).captureToImage().toPixelMap()
         val dot = dots.height // a dot is as tall as the row and as wide
         val pitch = (dots.width - dot) / 4f // five dots, four gaps
-        // Its letter stands in a bead's middle since 2026-12-01: the bead's own colour is the commonest inside its outline.
+        // Its letter stands in a bead's middle since 2026-12-01: the bead's own color is the commonest inside its outline.
         fun commonest(cx: Float): Color {
             val cy = dot / 2f
             val r = dot / 2f - 2 * compose.density.density
@@ -2269,7 +2269,7 @@ class NotesScreenTest {
         assertEquals(listOf("C", "D", "E", "F", "G", "A", "H"), beadLetters())
     }
 
-    /** The letters on Pick's beads, low to high (since 2026-12-01: a colour-blind child reads the letter, not the colour). */
+    /** The letters on Pick's beads, low to high (since 2026-12-01: a color-blind child reads the letter, not the color). */
     private fun beadLetters(): List<String> =
         compose.onAllNodes(hasAnyAncestor(hasTestTag("pick_dots")), useUnmergedTree = true).fetchSemanticsNodes()
             .mapNotNull { node -> node.config.getOrNull(SemanticsProperties.Text)?.joinToString("") }
@@ -2614,7 +2614,7 @@ class NotesScreenTest {
             val g = noteColor(67)
             return (0 until image.width).any { x -> (0 until image.height).any { y -> image[x, y].isNear(g, 0.08f) } }
         }
-        assertTrue("lit in G's colour while it waits", lit())
+        assertTrue("lit in G's color while it waits", lit())
         compose.change { hold.value = holding(balloon().copy(phase = HoldPhase.GROWING, line = HoldLine.STEADY)) }
         assertFalse("quiet while G sounds", lit())
         compose.change { hold.value = holding(balloon().copy(phase = HoldPhase.WAITING, heard = 69, line = HoldLine.CHECK_FINGERS)) }
@@ -2691,8 +2691,8 @@ class NotesScreenTest {
     }
 
     /**
-     * A flown balloon carries its letter (since 2026-12-01: to a red-green colour-blind child C, D, E and F are like
-     * mustard balloons). Five 28 dp places, 6 apart, centred in the row; the first balloon's body is centred 14 dp in and
+     * A flown balloon carries its letter (since 2026-12-01: to a red-green color-blind child C, D, E and F are like
+     * mustard balloons). Five 28 dp places, 6 apart, centered in the row; the first balloon's body is centered 14 dp in and
      * 11 dp under the place's top, which stands 2 dp down the 32 dp row. Within 3 dp of that middle, clear of the
      * outline: the letter's ink.
      */
@@ -2729,7 +2729,7 @@ class NotesScreenTest {
         // On the body's middle line 5.5 dp left of its middle: between the letter there since 2026-12-01 (about 3.6 dp of
         // ink either side) and the outline's inside (7.5 dp).
         fun at(place: Int) = image[((first + place * 34f - 5.5f) * density).roundToInt(), ((bounds.height.value / 2 - 3f) * density).roundToInt()]
-        assertTrue("the first try in C's colour: ${at(0)}", at(0).isNear(noteColor(60), 0.08f))
+        assertTrue("the first try in C's color: ${at(0)}", at(0).isNear(noteColor(60), 0.08f))
         assertTrue("the second try paler: ${at(1)}", at(1).luminance() > at(0).luminance() + 0.1f)
     }
 
@@ -2787,7 +2787,7 @@ class NotesScreenTest {
         assertEquals("no wobble", 0f, drawn().turn, 0f)
     }
 
-    /** The child's idea at her first test (2026-11-28): a full balloon pops, into confetti in its colour. */
+    /** The child's idea at her first test (2026-11-28): a full balloon pops, into confetti in its color. */
     @Test
     fun a_full_balloon_swells_and_pops_into_confetti() {
         showHold(holding(balloon().copy(phase = HoldPhase.GROWING, heldMs = 1900.0, line = HoldLine.STEADY)))
@@ -2891,7 +2891,7 @@ class NotesScreenTest {
         compose.onNodeWithTag("key_sparkle", useUnmergedTree = true).assertDoesNotExist()
     }
 
-    /** At night the outline to fill is drawn in the night's words colour: ink on the night card would all but vanish (Gate 1's render). */
+    /** At night the outline to fill is drawn in the night's words color: ink on the night card would all but vanish (Gate 1's render). */
     @Test
     fun the_outline_to_fill_shows_at_night() {
         needsDevice()
@@ -2995,7 +2995,7 @@ class NotesScreenTest {
 
     /**
      * A name pill's corners are every name pill's, nearly square (`NamePill`, since 2026-12-12; round ends before): a little in from
-     * the corner of G4's pill, along the diagonal, is G's colour, where a round end left the card showing. On a device, as the staff's
+     * the corner of G4's pill, along the diagonal, is G's color, where a round end left the card showing. On a device, as the staff's
      * other pictures: on the JVM the staff came out blank when the class ran together (alone it drew, and failed with round ends).
      */
     @Test
@@ -3010,7 +3010,7 @@ class NotesScreenTest {
             ys += y
             xs += x
         }
-        // The pill is the lowest of G's colour (its head stands higher, on the staff): the stretch a pill's height over its foot.
+        // The pill is the lowest of G's color (its head stands higher, on the staff): the stretch a pill's height over its foot.
         val pillHeight = ScaleStaffGeometry.PILL_HEIGHT * compose.density.density
         val foot = ys.max()
         val inPill = ys.indices.filter { ys[it] > foot - pillHeight }
@@ -3018,7 +3018,7 @@ class NotesScreenTest {
         val top = inPill.minOf { ys[it] }
         val inset = pillHeight * 2.5f / ScaleStaffGeometry.PILL_HEIGHT
         val corner = image[(left + inset).roundToInt(), (top + inset).roundToInt()]
-        assertTrue("in from the corner is G's colour, not the card: $corner", corner.isNear(g, 0.05f))
+        assertTrue("in from the corner is G's color, not the card: $corner", corner.isNear(g, 0.05f))
     }
 
     /** D major over two octaves, nine played, on the user's phone: four heads beside the slot (at 16 dp), then one more and the row goes a note. */
@@ -3325,7 +3325,7 @@ class NotesScreenTest {
         assertEquals(listOf("Round progress, 3 of 15 notes"), said)
     }
 
-    // The picture, on a device: a head is its letter's colour with an ink edge, and the slot is pale yellow with a dashed outline.
+    // The picture, on a device: a head is its letter's color with an ink edge, and the slot is pale yellow with a dashed outline.
 
     private val scaleCard = 365f to 360f
 
@@ -3337,12 +3337,12 @@ class NotesScreenTest {
     }
 
     /**
-     * The second head, A4 in the space over the G line: its middle is its letter's colour, an ink edge stands round it (read
+     * The second head, A4 in the space over the G line: its middle is its letter's color, an ink edge stands round it (read
      * along the head's own middle, across its left and right: the head fills its space, so the lines above and under it
-     * touch it, and their ink is the same colour by day), and its name stands under it in a pill of the same colour (read
+     * touch it, and their ink is the same color by day), and its name stands under it in a pill of the same color (read
      * left of the letters, which are ink).
      */
-    private fun assertAHeadIsItsLettersColourWithAnInkEdge(dark: Boolean) {
+    private fun assertAHeadIsItsLettersColorWithAnInkEdge(dark: Boolean) {
         needsDevice()
         val key = KeySignature(1)
         val round = scaleRound(scaleG4, Mode.MAJOR, Span.OCTAVE, played = 3)
@@ -3353,25 +3353,25 @@ class NotesScreenTest {
         val y = frame.yOf(scaleA4.place)
         val ink = (if (dark) DarkFluteColors else LightFluteColors).outline
         val middle = image[(x * d).roundToInt(), (y * d).roundToInt()]
-        assertTrue("A4's head is A's colour: $middle", middle.isNear(noteColor(scaleA4), 0.08f))
+        assertTrue("A4's head is A's color: $middle", middle.isNear(noteColor(scaleA4), 0.08f))
         // A strip 3 dp tall across the head's middle, a head and its edge wide: no line is in it (the nearest is half a gap off).
         val reach = ScaleStaffGeometry.headHalfWidth(frame.lineGap) + 2f
         val window = (-12..12).flatMap { dx -> (-4..4).map { dy -> image[((x + dx * reach / 12) * d).roundToInt(), ((y + dy * 0.4f) * d).roundToInt()] } }
         assertTrue("an ink edge round the head", window.any { it.isNear(ink, 0.08f) })
         val pill = image[((x - ScaleStaffGeometry.PILL_WIDTH / 2 + 4f) * d).roundToInt(), ((frame.pillsTop + ScaleStaffGeometry.PILL_HEIGHT / 2) * d).roundToInt()]
-        assertTrue("A4's name pill is A's colour: $pill", pill.isNear(noteColor(scaleA4), 0.08f))
+        assertTrue("A4's name pill is A's color: $pill", pill.isNear(noteColor(scaleA4), 0.08f))
     }
 
     @Test
-    fun scales_a_head_is_its_letters_colour_with_an_ink_edge() = assertAHeadIsItsLettersColourWithAnInkEdge(dark = false)
+    fun scales_a_head_is_its_letters_color_with_an_ink_edge() = assertAHeadIsItsLettersColorWithAnInkEdge(dark = false)
 
     @Test
-    fun scales_a_head_is_its_letters_colour_with_an_ink_edge_at_night() = assertAHeadIsItsLettersColourWithAnInkEdge(dark = true)
+    fun scales_a_head_is_its_letters_color_with_an_ink_edge_at_night() = assertAHeadIsItsLettersColorWithAnInkEdge(dark = true)
 
     /**
      * The clef is solid ink, as the mockup drew it (the gate ruling of 2026-12-03: no note passes over it on this staff, so
      * Hear's reason for a faint one does not hold): read at its highest point, over the top line, where no line, sign or
-     * head stands, the ink is the text colour itself and not a fainter one.
+     * head stands, the ink is the text color itself and not a fainter one.
      */
     private fun assertTheClefIsSolidInk(dark: Boolean) {
         needsDevice()
@@ -3384,7 +3384,7 @@ class NotesScreenTest {
         val topLine = frame.yOf(StaffNotes.LINE_POSITIONS.last())
         val ink = (if (dark) DarkFluteColors else LightFluteColors).text
         val region = (-3..3).flatMap { dx -> (3..13).map { up -> image[((tipX + dx * 0.5f) * d).roundToInt(), ((topLine - up) * d).roundToInt()] } }
-        assertTrue("the clef's tip is the text colour: the darkest of ${region.size} is ${region.minByOrNull { abs(it.luminance() - ink.luminance()) }}", region.any { it.isNear(ink, 0.08f) })
+        assertTrue("the clef's tip is the text color: the darkest of ${region.size} is ${region.minByOrNull { abs(it.luminance() - ink.luminance()) }}", region.any { it.isNear(ink, 0.08f) })
     }
 
     @Test
@@ -3421,7 +3421,7 @@ class NotesScreenTest {
     /** A chromatic scale over two octaves from C sharp (no key signature): [played] of its notes played at the first try. */
     private fun chromaticRound(played: Int) = scaleRound(Pitch(Letter.C, 1, 4), Mode.MAJOR, Span.TWO_OCTAVES, played = played, shape = Shape.CHROMATIC)
 
-    /** The longest run of ink-coloured pixels down the pixels of column [x] dp, from [top] to [bottom] dp, in dp. */
+    /** The longest run of ink-colored pixels down the pixels of column [x] dp, from [top] to [bottom] dp, in dp. */
     private fun longestInkRun(image: PixelMap, d: Float, x: Float, top: Float, bottom: Float, ink: Color): Float {
         var longest = 0
         var run = 0
@@ -3480,7 +3480,7 @@ class NotesScreenTest {
         val first = ScaleStaffGeometry.firstColumnX(scaleCard.first, key)
         val headsClip = ScaleStaffGeometry.clipLeft(first, frame.lineGap)
         val namesClip = ScaleStaffGeometry.pillsClipLeft(first)
-        // Anything on the card there: a pixel that is not the card's own colour, a half-covered one too (a sliver or a pixel's worth of a line).
+        // Anything on the card there: a pixel that is not the card's own color, a half-covered one too (a sliver or a pixel's worth of a line).
         val card = LightFluteColors.card
         fun PixelMap.anyDrawn(left: Float, right: Float, top: Float, bottom: Float) =
             ((left * d).roundToInt()..(right * d).roundToInt()).any { x -> ((top * d).roundToInt()..(bottom * d).roundToInt()).any { y -> !this[x, y].isNear(card, 0.1f) } }
@@ -4008,7 +4008,7 @@ class NotesScreenTest {
     }
 
     /**
-     * The button's inside is two lines, each a picture and its words (2026-12-04, in place of the drawing's emoji centred over both, since a
+     * The button's inside is two lines, each a picture and its words (2026-12-04, in place of the drawing's emoji centered over both, since a
      * seventh's second line could not be whole at 360 dp beside the bars and the emoji both): the emoji over the bars in one narrow column, the title over the
      * words in the other, the words lined up under the title and the bars before them.
      */
@@ -4329,11 +4329,11 @@ class NotesScreenTest {
         compose.onNode(SemanticsMatcher.keyIsDefined(ScaleStickerDrawnKey)).fetchSemanticsNode().config[ScaleStickerDrawnKey]
 
     /**
-     * A-flat is MIDI 68, which the app's own spelling writes as G-sharp: a key's sticker is the colour of the letter the key is
+     * A-flat is MIDI 68, which the app's own spelling writes as G-sharp: a key's sticker is the color of the letter the key is
      * named by, so A-flat major's is A's and F-sharp minor's F's, and its tint the pale one of that letter.
      */
     @Test
-    fun scales_a_sticker_is_its_keys_letter_in_colour_not_its_midis() {
+    fun scales_a_sticker_is_its_keys_letter_in_color_not_its_midis() {
         showSticker(KeyScale(ScaleKey.A_FLAT_MAJOR), ScaleProgress(mapOf(KeyScale(ScaleKey.A_FLAT_MAJOR) to 5)))
         val drawn = stickerDrawn()
         assertEquals(noteColor(Pitch(Letter.A, 0, 4)), drawn.letter)
@@ -4355,11 +4355,11 @@ class NotesScreenTest {
     }
 
     /**
-     * A chromatic scale's and a seventh's sticker (2026-12-04) is the colour of the note on it, as written: C♯ is C's, B♭ is B's,
+     * A chromatic scale's and a seventh's sticker (2026-12-04) is the color of the note on it, as written: C♯ is C's, B♭ is B's,
      * and its label is that note, named by its title.
      */
     @Test
-    fun scales_a_chromatic_scales_and_a_sevenths_sticker_is_its_notes_letter_in_colour() {
+    fun scales_a_chromatic_scales_and_a_sevenths_sticker_is_its_notes_letter_in_color() {
         var item by mutableStateOf<ScaleItem>(ChromaticScale.FROM_C_SHARP)
         val progress = ScaleProgress(mapOf(ChromaticScale.FROM_C_SHARP to 2, SeventhChord.DOMINANT_IN_B_FLAT to 5))
         compose.setContent { LocaleProvider(Locale.ENGLISH) { ScaleSticker(item, progress, 62.dp, 70.dp) } }
@@ -4375,13 +4375,13 @@ class NotesScreenTest {
     }
 
     @Test
-    fun scales_a_sticker_is_its_keys_letter_in_colour_on_a_device() {
+    fun scales_a_sticker_is_its_keys_letter_in_color_on_a_device() {
         needsDevice()
         showSticker(KeyScale(ScaleKey.A_FLAT_MAJOR), ScaleProgress(mapOf(KeyScale(ScaleKey.A_FLAT_MAJOR) to 5)))
         val image = compose.onNodeWithTag("sticker").captureToImage().toPixelMap()
         // Under the label, in the lower part of a full key: clear of the name, of the outline and of the shadow under it.
         val spot = image[image.width / 2, image.height * 4 / 5]
-        assertTrue("A-flat major's sticker is A's colour ${noteColor(Pitch(Letter.A, 0, 4))}: $spot", spot.isNear(noteColor(Pitch(Letter.A, 0, 4)), 0.08f))
+        assertTrue("A-flat major's sticker is A's color ${noteColor(Pitch(Letter.A, 0, 4))}: $spot", spot.isNear(noteColor(Pitch(Letter.A, 0, 4)), 0.08f))
     }
 
     @Test
@@ -4483,9 +4483,9 @@ class NotesScreenTest {
     }
 
     /**
-     * A sticker's colour moves to where the progress now is, from where the round began: [start] fifths to [end]. The clock is
+     * A sticker's color moves to where the progress now is, from where the round began: [start] fifths to [end]. The clock is
      * held, so the first frame is the start, the rise has not begun for 400 ms and takes 900, and after it the sticker stands at
-     * the end. A shown note takes a fifth back, so the colour also goes DOWN (`ScaleStickerDrawn.share`).
+     * the end. A shown note takes a fifth back, so the color also goes DOWN (`ScaleStickerDrawn.share`).
      */
     private fun assertTheStickersShareMoves(start: Int, end: Int) {
         compose.mainClock.autoAdvance = false
@@ -4514,12 +4514,12 @@ class NotesScreenTest {
     fun scales_the_stickers_fill_rises_after_a_round_with_no_shown_note() = assertTheStickersShareMoves(start = 2, end = 3)
 
     /**
-     * The sticker's colour rises as the summary opens, as a note's key does: it starts as full as the key was when the round
+     * The sticker's color rises as the summary opens, as a note's key does: it starts as full as the key was when the round
      * began and ends where the round took it. G major went from nothing to three fifths here: before the rise the key's lower
-     * part is its pale tint, after it the letter's own colour.
+     * part is its pale tint, after it the letter's own color.
      */
     @Test
-    fun scales_the_stickers_colour_rises_from_where_the_round_began() {
+    fun scales_the_stickers_color_rises_from_where_the_round_began() {
         needsDevice()
         compose.mainClock.autoAdvance = false
         showScales(
@@ -4536,7 +4536,7 @@ class NotesScreenTest {
         val after = spot()
         val letter = noteColor(Pitch(Letter.G, 0, 4))
         assertFalse("before the rise the lower part of the sticker is not yet $letter: $before", before.isNear(letter, 0.06f))
-        assertTrue("after the rise the lower part of the sticker is the letter's colour $letter: $after", after.isNear(letter, 0.06f))
+        assertTrue("after the rise the lower part of the sticker is the letter's color $letter: $after", after.isNear(letter, 0.06f))
     }
 
     // ---- Scales (2026-12-03): Pick, the keys and Minor as (`ScalesPicker.kt`; the rows Play and How far went on 2026-12-04), and the
@@ -4603,8 +4603,8 @@ class NotesScreenTest {
     private fun wordBounds(word: String): DpRect = compose.onNodeWithText(word).getBoundsInRoot()
 
     /**
-     * The picker as the drawing has it: the nine majors and the eight minors in two labelled rows (the label beside the stickers,
-     * the stickers wrapping under each other), then the labelled row of chips Minor as, then OK, in this order down the card; every
+     * The picker as the drawing has it: the nine majors and the eight minors in two labeled rows (the label beside the stickers,
+     * the stickers wrapping under each other), then the labeled row of chips Minor as, then OK, in this order down the card; every
      * word of [locale] there. [rows] are the three labels, [chips] the three chip words, [labels] the seventeen stickers' names.
      */
     private fun assertThePickerHasItsRows(locale: Locale, pick: String, title: String, ok: String, rows: List<String>, chips: List<String>, labels: List<String>) {
@@ -5011,7 +5011,7 @@ class NotesScreenTest {
     // ---- A level of Pick takes no touch for a double tap's time after it comes up (2026-12-04, as the grid of games): the second tap of
     // a double tap on a tile, or on a page's OK, must switch nothing the child did not tap ----
 
-    private fun centreOf(node: SemanticsNodeInteraction): Offset = node.fetchSemanticsNode().boundsInRoot.center
+    private fun centerOf(node: SemanticsNodeInteraction): Offset = node.fetchSemanticsNode().boundsInRoot.center
 
     /**
      * A double tap on the Scales tile: its first tap opens the page and its second lands where a sticker now stands, which switches
@@ -5023,16 +5023,16 @@ class NotesScreenTest {
         showScales(scalesUiState(), size = DpSize(360.dp, 602.dp))
         compose.mainClock.autoAdvance = false
         openScalesPicker()
-        val tile = centreOf(compose.onNodeWithTag(tileTag(ScaleKind.SCALE)))
+        val tile = centerOf(compose.onNodeWithTag(tileTag(ScaleKind.SCALE)))
         tapAt(tile) // the page comes up
         compose.onNodeWithText("Scales").assertIsDisplayed()
         val under = ScaleItems.of(ScaleKind.SCALE).firstOrNull { compose.onNodeWithTag(stickerTag(it)).fetchSemanticsNode().boundsInRoot.contains(tile) }
         assertTrue("a sticker stands where the tile was: the double tap would reach it", under != null)
         tapAt(tile) // the second tap of the double
-        val c = centreOf(compose.onNodeWithTag(stickerTag(KeyScale(ScaleKey.C_MAJOR))))
+        val c = centerOf(compose.onNodeWithTag(stickerTag(KeyScale(ScaleKey.C_MAJOR))))
         tapAt(c)
-        tapAt(centreOf(compose.onNodeWithText("harmonic")))
-        tapAt(centreOf(compose.onNodeWithText("OK")))
+        tapAt(centerOf(compose.onNodeWithText("harmonic")))
+        tapAt(centerOf(compose.onNodeWithText("OK")))
         assertEquals("nothing switched while the page was new", emptyList<ScaleItem>(), scaleItemsToggled)
         assertEquals(emptyList<Mode>(), scaleFormsToggled)
         compose.onNodeWithText("Scales").assertIsDisplayed()
@@ -5050,13 +5050,13 @@ class NotesScreenTest {
         showScales()
         compose.mainClock.autoAdvance = false
         openScalesPage(ScaleKind.ARPEGGIO)
-        val ok = centreOf(compose.onNodeWithText("OK"))
+        val ok = centerOf(compose.onNodeWithText("OK"))
         tapAt(ok) // back to the four pictures
         compose.onNodeWithText(picturesTitle).assertIsDisplayed()
         tapAt(ok) // the second tap of the double, on the pictures' OK
         compose.onNodeWithText(picturesTitle).assertIsDisplayed()
         compose.onNodeWithContentDescription("Your scale").assertDoesNotExist()
-        val chromatic = centreOf(compose.onNodeWithTag(tileTag(ScaleKind.CHROMATIC)))
+        val chromatic = centerOf(compose.onNodeWithTag(tileTag(ScaleKind.CHROMATIC)))
         tapAt(chromatic)
         compose.onNodeWithText("Chromatic").assertDoesNotExist()
         compose.mainClock.advanceTimeBy(doubleTapMillis + 100)
@@ -5069,14 +5069,14 @@ class NotesScreenTest {
     fun scales_the_four_pictures_take_no_touch_for_a_double_tap_as_pick_opens() {
         showScales()
         compose.mainClock.autoAdvance = false
-        tapAt(centreOf(compose.onNodeWithContentDescription("Choose scales")))
+        tapAt(centerOf(compose.onNodeWithContentDescription("Choose scales")))
         compose.onNodeWithText(picturesTitle).assertIsDisplayed()
-        tapAt(centreOf(compose.onNodeWithTag(tileTag(ScaleKind.SEVENTH))))
+        tapAt(centerOf(compose.onNodeWithTag(tileTag(ScaleKind.SEVENTH))))
         compose.onNodeWithText("Sevenths").assertDoesNotExist()
-        tapAt(centreOf(compose.onNodeWithText("OK")))
+        tapAt(centerOf(compose.onNodeWithText("OK")))
         compose.onNodeWithText(picturesTitle).assertIsDisplayed()
         compose.mainClock.advanceTimeBy(doubleTapMillis + 100)
-        tapAt(centreOf(compose.onNodeWithText("OK")))
+        tapAt(centerOf(compose.onNodeWithText("OK")))
         compose.onNodeWithText(picturesTitle).assertDoesNotExist()
         compose.onNodeWithContentDescription("Your scale").assertIsDisplayed()
     }
@@ -5087,8 +5087,8 @@ class NotesScreenTest {
         showScales()
         compose.mainClock.autoAdvance = false
         openScalesPicker()
-        tapAt(centreOf(compose.onNodeWithTag(tileTag(ScaleKind.SCALE)))) // the page comes up
-        tapAt(centreOf(compose.onNodeWithContentDescription("Back to the pictures"))) // at once
+        tapAt(centerOf(compose.onNodeWithTag(tileTag(ScaleKind.SCALE)))) // the page comes up
+        tapAt(centerOf(compose.onNodeWithContentDescription("Back to the pictures"))) // at once
         compose.onNodeWithText(picturesTitle).assertIsDisplayed()
         back.press(compose) // at once, on the pictures just come back
         repeat(tapFrames) { compose.mainClock.advanceTimeByFrame() }
@@ -5562,7 +5562,7 @@ class NotesScreenTest {
 
     /**
      * The ring is drawn round the thing being played: the sun's yellow a dp outside its bead, and not outside another bead; and it moves
-     * nothing, the ringed bead standing a bead and a gap from its neighbours as the others do. By pixels (a device's).
+     * nothing, the ringed bead standing a bead and a gap from its neighbors as the others do. By pixels (a device's).
      */
     @Test
     fun scales_the_ring_is_yellow_round_the_thing_being_played() {
@@ -6024,7 +6024,7 @@ class NotesScreenTest {
 
     /**
      * A solid bead for a learned key and its pale tint for one that is not yet, by pixels (a device's: the JVM draws no such picture). The
-     * round's own thing, G major here, is ringed, and the ring is drawn over its neighbours (`zIndex`), so its bead stands last among the
+     * round's own thing, G major here, is ringed, and the ring is drawn over its neighbors (`zIndex`), so its bead stands last among the
      * tray's beads in the semantics tree: the beads are taken left to right, as the tray lays them out.
      */
     @Test
@@ -6040,7 +6040,7 @@ class NotesScreenTest {
     }
 
     /**
-     * The plain bead's dots rest on the baseline of a line centred in the bead, so they sit low: its label is lifted, a letter's is not. The
+     * The plain bead's dots rest on the baseline of a line centered in the bead, so they sit low: its label is lifted, a letter's is not. The
      * tray never shows one (2026-12-08): Pick's Scales tile does, its beads ending in the plain one when more are chosen than it holds.
      */
     @Test
@@ -6049,10 +6049,10 @@ class NotesScreenTest {
         openScalesPicker()
         val row = compose.onNodeWithTag("pick_dots", useUnmergedTree = true).getBoundsInRoot()
         val middle = (row.top + row.bottom) / 2
-        fun centreOf(text: String): Dp = compose.onNodeWithText(text, useUnmergedTree = true).getBoundsInRoot().let { (it.top + it.bottom) / 2 }
-        val lift = middle - centreOf("…")
+        fun centerOf(text: String): Dp = compose.onNodeWithText(text, useUnmergedTree = true).getBoundsInRoot().let { (it.top + it.bottom) / 2 }
+        val lift = middle - centerOf("…")
         assertTrue("the dots' box is ${lift} above the bead's middle, an eighth of the bead (${row.height / 8}) and not less", abs((lift - row.height / 8).value) <= 0.5f)
-        assertTrue("a letter stands on the bead's middle: ${centreOf("C")} against $middle", abs((centreOf("C") - middle).value) <= 0.5f)
+        assertTrue("a letter stands on the bead's middle: ${centerOf("C")} against $middle", abs((centerOf("C") - middle).value) <= 0.5f)
     }
 
     /**
@@ -6194,7 +6194,7 @@ class NotesScreenTest {
         assertTrue("there is room for the most at 855 dp: $heights", abs((heights[3] - 46.dp).value) <= 0.5f)
     }
 
-    /** By night the staff's lines are the text colour on the dark card, and a head's ink edge stands against it (the real screen, not the staff alone). */
+    /** By night the staff's lines are the text color on the dark card, and a head's ink edge stands against it (the real screen, not the staff alone). */
     @Test
     fun scales_the_screen_by_night() {
         needsDevice()
@@ -6209,9 +6209,9 @@ class NotesScreenTest {
         // Between the lines, clear of every part: the card's own dark.
         val room = image[((bounds.width.value - 12f) * d).roundToInt(), (frame.yOf(StaffNotes.LINE_POSITIONS[1] + 1) * d).roundToInt()]
         assertTrue("the card is dark: $room", room.isNear(colors.card, 0.05f))
-        // A line, at the same x: the text colour.
+        // A line, at the same x: the text color.
         val line = (-1..1).map { dy -> image[((bounds.width.value - 12f) * d).roundToInt(), ((frame.yOf(StaffNotes.LINE_POSITIONS[1]) + dy * 0.5f) * d).roundToInt()] }
-        assertTrue("the staff's lines are the text colour ${colors.text}: $line", line.any { it.isNear(colors.text, 0.08f) })
+        assertTrue("the staff's lines are the text color ${colors.text}: $line", line.any { it.isNear(colors.text, 0.08f) })
         // The second head's ink edge, read along its middle across its left and right.
         val key = ScaleNotes.keyFor(scales.turn.scale)
         val x = ScaleStaffGeometry.firstColumnX(bounds.width.value, key) + ScaleStaffGeometry.COLUMN_STEP

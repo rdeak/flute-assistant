@@ -99,7 +99,7 @@ private const val PIANO_KEY_LIFT = 5f
  * The page on the first screen (since 2026-12-10, spec `2026-12-10-flute-tab-redesign-design.md`, "The page"): the whole
  * card's inside, its [StagePadding] its own, and in it the tune at [scale] ([PageGeometry.scale]).
  *
- * With a piano each part takes its half ([PageGeometry.split]), centred in it: the flute's staff with its corner picture
+ * With a piano each part takes its half ([PageGeometry.split]), centered in it: the flute's staff with its corner picture
  * over the clef, the band with the piano's corner picture at its left end and a thin divider, then the piano's lines, which
  * follow the flute's row ([staffPlace]). The page draws [page] ([FluteUiState.pageScore]; [needed] and [under] are its
  * room over and under the flute's lines, the caller's own where it has worked them out): at rest too, since 2026-12-16,
@@ -584,7 +584,7 @@ private fun PianoHalf(
 
 /**
  * The band between the flute's half and the piano's, [PageGeometry.BAND] tall, its left end the piano's corner (drawn over
- * it by the page): a thin line in the card's border colour from [DIVIDER_AFTER_PICTURE] right of the corner picture to the
+ * it by the page): a thin line in the card's border color from [DIVIDER_AFTER_PICTURE] right of the corner picture to the
  * page's edge. It holds no words since 2026-12-11 (Play's line stood there from stage 3, and a refused file's that morning,
  * where the user found "Get ready" read as the piano's).
  */
@@ -636,7 +636,7 @@ private fun PianoStrip(onClick: () -> Unit, modifier: Modifier = Modifier) {
             contentScale = ContentScale.Fit,
             modifier = Modifier.size(PageGeometry.CORNER_PICTURE.dp),
         )
-        // In the text's colour (since stage 5, the user: ""+" is still black on dark theme"), in dp as the picture is.
+        // In the text's color (since stage 5, the user: ""+" is still black on dark theme"), in dp as the picture is.
         val plus = StripPlusSize.asTextSize()
         Text(PLUS, color = colors.text, fontSize = plus, lineHeight = plus * 1.2f, maxLines = 1, modifier = Modifier.clearAndSetSemantics { })
     }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Themed-icon picture (Android 13+): @drawable/ic_app_art as one colour, which the launcher
-     tints. Each shape is its coloured outline's outer edge (6.5 px beyond the fill); the eyes are
+<!-- Themed-icon picture (Android 13+): @drawable/ic_app_art as one color, which the launcher
+     tints. Each shape is its colored outline's outer edge (6.5 px beyond the fill); the eyes are
      holes in the head with the pupils inside, and the dots are holes in the flute. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="48dp"

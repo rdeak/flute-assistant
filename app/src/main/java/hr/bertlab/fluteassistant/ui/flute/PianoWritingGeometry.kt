@@ -190,9 +190,9 @@ internal class PianoWritingGeometry private constructor(
         private const val PER_TICK = StaffGeometry.BEAT_WIDTH / PianoTime.PER_QUARTER
 
         /**
-         * Where the block's top stands in a box [box] tall: centred in all of it, as the instrument tabs stand over the box
+         * Where the block's top stands in a box [box] tall: centered in all of it, as the instrument tabs stand over the box
          * (upright since 2026-12-10, on its side since stage 5 of the redesign; on its side the 🪈 | 🎹 toggle stood in the box
-         * until then, and the block was centred under its shadow).
+         * until then, and the block was centered under its shadow).
          */
         fun blockTop(box: Float): Float = (box - BLOCK) / 2
 

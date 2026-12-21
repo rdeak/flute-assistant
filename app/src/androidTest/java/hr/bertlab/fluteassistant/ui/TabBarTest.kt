@@ -113,8 +113,8 @@ class TabBarTest {
 
     /**
      * Every tab stands on the same lines, its picture at one height and its word on one baseline, at every width and
-     * text size (2026-11-28, `assertTabsStandAlike`): a word drawn smaller than its neighbours stands on their baseline
-     * and keeps its picture where theirs are. Until then a cell centred its own picture and word, so English
+     * text size (2026-11-28, `assertTabsStandAlike`): a word drawn smaller than its neighbors stands on their baseline
+     * and keeps its picture where theirs are. Until then a cell centered its own picture and word, so English
      * "Metronome", a tenth smaller on a 412 dp phone, stood higher and its drum lower, and more so at large text.
      */
     @Test
@@ -218,7 +218,7 @@ class TabBarTest {
             return xs.flatMap { x -> ys.map { y -> pixels[x, y] } }
         }
         // At night the closed tab stands on the bar's navy card: its 🎼 is drawn white, and nothing of it is darker than
-        // the card. Google's untinted 🎼 is a slate grey (about 0.14), lighter than the navy but nowhere near white.
+        // the card. Google's untinted 🎼 is a slate gray (about 0.14), lighter than the navy but nowhere near white.
         val card = DarkFluteColors.card
         fun Color.isCard() = abs(red - card.red) < 0.02f && abs(green - card.green) < 0.02f && abs(blue - card.blue) < 0.02f
         val night = middle()

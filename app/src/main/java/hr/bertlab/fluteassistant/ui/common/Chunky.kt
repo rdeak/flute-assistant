@@ -86,7 +86,7 @@ internal fun Modifier.fadedUnless(enabled: Boolean, depth: Dp): Modifier =
 
 /**
  * The app's one pressable look: a [color] fill in [shape] with a thick [outline] and a solid
- * shadow [depth] below it, in the outline colour. While [pressed] it sinks onto its shadow.
+ * shadow [depth] below it, in the outline color. While [pressed] it sinks onto its shadow.
  * Only draws; the caller adds the gesture. The shadow is drawn outside the bounds, so leave
  * [depth] of room below.
  */
@@ -112,7 +112,7 @@ fun Modifier.chunky(
  * A [chunky] button. Plain by default; pass [selected] to make it one option of a group
  * (a radio button or a tab) or [checked] to make it an on/off choice, so assistive
  * technology hears the state. [color] fills it; text on a bright fill is ink, on the plain
- * raised colour it is the theme's text colour. A disabled button fades to [DISABLED_ALPHA].
+ * raised color it is the theme's text color. A disabled button fades to [DISABLED_ALPHA].
  */
 @Composable
 fun ChunkyButton(
@@ -161,7 +161,7 @@ fun ChunkyButton(
  * or two at a narrow width or large text rather than being cut short (the flute's Play and
  * Your turn). Sideways the button is taller than [BigActionHeight] ([height]), and the icon and word
  * grow with it, to read from a music stand. Buttons that stand together on a phone on its side share one [wordSize]
- * ([rememberSharedWordSize], since stage 5 of the flute's redesign): the word that size, centred on up to two balanced lines.
+ * ([rememberSharedWordSize], since stage 5 of the flute's redesign): the word that size, centered on up to two balanced lines.
  */
 @Composable
 fun BigActionButton(
@@ -264,7 +264,7 @@ internal fun rememberSharedWordSize(words: List<String>, width: Dp, height: Dp, 
     }
 }
 
-/** A big button's word at [size] when it shares one ([BigActionButton]'s `wordSize`): centred, on balanced lines. */
+/** A big button's word at [size] when it shares one ([BigActionButton]'s `wordSize`): centered, on balanced lines. */
 @Composable
 internal fun bigActionWordStyle(size: TextUnit): TextStyle = wordStyle(MaterialTheme.typography.titleMedium, size)
 

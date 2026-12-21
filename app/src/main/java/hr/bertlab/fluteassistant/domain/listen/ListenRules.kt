@@ -40,8 +40,8 @@ object ListenRules {
     const val SWITCH_FRAMES = 12
     /**
      * A pitch this close to a note still counts as that note, flat or sharp, even when its
-     * nearest note is the semitone neighbour. An embouchure drift stays under half a semitone,
-     * while a wrong fingering lands near a whole other note, so the neighbour played in tune
+     * nearest note is the semitone neighbor. An embouchure drift stays under half a semitone,
+     * while a wrong fingering lands near a whole other note, so the neighbor played in tune
      * (100 cents away) still counts as another note. The tuner applies the band around the
      * chosen note and around the octave above and below it, and when identifying keeps the ring
      * on a note while the sound stays this close. The pitch window is unchanged: it pins at fifty.

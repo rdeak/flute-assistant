@@ -83,7 +83,7 @@ internal fun PageTab(joined: Boolean, modifier: Modifier = Modifier, width: Dp =
                     drawRect(colors.card, topLeft = Offset(line, size.height - line), size = Size(size.width - 2 * line, line))
                 }
             }
-            // The app's pressable look, in the card's colours: no ink outline and no shadow, as it is part of the page.
+            // The app's pressable look, in the card's colors: no ink outline and no shadow, as it is part of the page.
             .chunky(PageTabShape, fill, colors.border, depth = 0.dp),
     ) {
         Box(Modifier.padding(bottom = OutlineWidth), contentAlignment = Alignment.Center) { content() }
@@ -93,7 +93,7 @@ internal fun PageTab(joined: Boolean, modifier: Modifier = Modifier, width: Dp =
 /**
  * The tune's tab (since 2026-12-10, spec `2026-12-10-flute-tab-redesign-design.md`, "The first screen (upright)"): a
  * [PageTab] standing on the page's top edge at its right, joined to the card, so it reads as part of the tune. Since stage 6
- * (2026-12-11) it has two halves, each [TuneTabWidth] wide, split by a thin line in the card's border colour: the open
+ * (2026-12-11) it has two halves, each [TuneTabWidth] wide, split by a thin line in the card's border color: the open
  * [slot]'s number ([SlotNumber]; its sweet until 2026-12-12) with a ▾, a tap on which is [onSlots] (the slot drawer), and 📂,
  * a tap on which is [onLoad] (the Load drawer). Each half takes the tab's whole height to the touch, over its foot too, so each is at least 48 dp each way.
  * While a tune runs it is not there: the run's words stand in its row (since 2026-12-11; it faded in its place from stage

@@ -63,7 +63,7 @@ import hr.bertlab.fluteassistant.ui.common.TabSide
 import hr.bertlab.fluteassistant.ui.common.WordFloor
 import hr.bertlab.fluteassistant.ui.common.drawMusicSymbol
 import hr.bertlab.fluteassistant.ui.common.drawStaffLines
-import hr.bertlab.fluteassistant.ui.common.drawTextCentred
+import hr.bertlab.fluteassistant.ui.common.drawTextCentered
 import hr.bertlab.fluteassistant.ui.common.fitOrScroll
 import hr.bertlab.fluteassistant.ui.common.labelRes
 import hr.bertlab.fluteassistant.ui.common.noteColor
@@ -95,7 +95,7 @@ internal fun GameGrid(games: List<NotesGame>, onOpen: (NotesGame) -> Unit, modif
 }
 
 /**
- * Two tiles to a row, [GridGap] apart. An odd last tile stands centred under the others and as wide as they are, so three
+ * Two tiles to a row, [GridGap] apart. An odd last tile stands centered under the others and as wide as they are, so three
  * games are two on top and one under, and four are two by two.
  *
  * Below [TileMinHeight] a row the grid scrolls, so a tile never shrinks under its picture and its word at large text
@@ -278,7 +278,7 @@ internal fun PictureAtScale(scale: Float, picture: @Composable () -> Unit) {
 
 /**
  * A picture tile of the notes tab, the grid's games' and, since 2026-12-04, Pick's four pictures' (`ScalePictures.kt`): a
- * [ChunkyButton]-style card in [shape] (white by day, the raised colour by night, the ink outline, [depth] of shadow, the press) with
+ * [ChunkyButton]-style card in [shape] (white by day, the raised color by night, the ink outline, [depth] of shadow, the press) with
  * its [picture] over its [word] and whatever comes [under] them, [gap] apart and [air] from the outline. The word is one line, at
  * [wordSize] at most, and shrinks to [WordFloor] before it is cut, in dp as the pills' did, since a floor in sp doubles at the largest
  * text; the picture keeps its size in dp. [wordModifier] goes on the word after its width (Pick's tiles cap its height and hide it from
@@ -327,9 +327,9 @@ internal fun PictureTile(
 
 /**
  * What [game] looks like, in the pieces its own screen draws: Find, a staff with Find's ❓ slot; Hear, a staff with two
- * heads placed in their letters' colours and the slot for the next; Hold, its balloon in G's colour with its letter
+ * heads placed in their letters' colors and the slot for the next; Hold, its balloon in G's color with its letter
  * ([BalloonStill], Hold's own drawing); Scales (2026-12-03), a rising run of four heads, E F G A in their letters'
- * colours, and the slot for the next note.
+ * colors, and the slot for the next note.
  */
 @Composable
 private fun GamePicture(game: NotesGame, modifier: Modifier) {
@@ -346,7 +346,7 @@ private fun GamePicture(game: NotesGame, modifier: Modifier) {
 }
 
 /**
- * The notes the pictures draw: G4 on the staff's second line and B4 on its third, and G's colour on Hold's balloon; the
+ * The notes the pictures draw: G4 on the staff's second line and B4 on its third, and G's color on Hold's balloon; the
  * scales game's run E4 (the bottom line), F4, G4 and A4, a step apart.
  */
 private const val NOTE_G4 = 67
@@ -366,12 +366,12 @@ private val MiniSignGap = 1.dp
 
 /**
  * A head of a [MiniStaff]: where it stands across, [at] a share of the picture's width, and its written [pitch], which places it on the
- * staff and colours it (its letter's colour, so G♯ is G's); a sharp pitch has its ♯ before it (since 2026-12-04, Pick's chromatic tile).
+ * staff and colors it (its letter's color, so G♯ is G's); a sharp pitch has its ♯ before it (since 2026-12-04, Pick's chromatic tile).
  */
 internal data class MiniHead(val at: Float, val pitch: Pitch)
 
 /**
- * A small staff for a tile: five lines in the theme's text colour, a head at each of [heads] (in its letter's colour with the ink edge
+ * A small staff for a tile: five lines in the theme's text color, a head at each of [heads] (in its letter's color with the ink edge
  * the staff's heads have, a sharp's ♯ in the music font before it, as the scales staff draws a sign) and, at the [slotAt] share of the
  * width, Find's slot, a pale yellow capsule with a dashed outline and its ❓, the note still to find; no slot with [slotAt] null (Pick's
  * four pictures, since 2026-12-04, `ScalePictures.kt`). Sized in dp so it does not follow the text size.
@@ -381,7 +381,7 @@ internal fun MiniStaff(heads: List<MiniHead>, slotAt: Float?, modifier: Modifier
     val colors = FluteTheme.colors
     val measurer = rememberTextMeasurer()
     val symbols = rememberMusicPaint()
-    val headColours = heads.map { noteColor(it.pitch) }
+    val headColors = heads.map { noteColor(it.pitch) }
     Canvas(modifier) {
         val top = (size.height - MiniStaffHeight.toPx()) / 2
         val gap = MiniGap.toPx()
@@ -389,15 +389,15 @@ internal fun MiniStaff(heads: List<MiniHead>, slotAt: Float?, modifier: Modifier
         val bottom = top + MiniStaffHeight.toPx() / 2 + 2 * gap
         drawStaffLines(colors.text, 4.dp.toPx(), size.width - 4.dp.toPx(), 1.4.dp.toPx()) { staffY(it, bottom, gap) }
         heads.forEachIndexed { index, head ->
-            val centre = Offset(head.at * size.width, staffY(head.pitch.place, bottom, gap))
+            val center = Offset(head.at * size.width, staffY(head.pitch.place, bottom, gap))
             val half = Size(MiniHeadHalf.width.toPx(), MiniHeadHalf.height.toPx())
             if (head.pitch.alter > 0) {
-                val x = centre.x - half.width - MiniSignGap.toPx() - ScaleStaffGeometry.signHalfWidth(Accidental.SHARP, gap)
-                drawMusicSymbol(symbols, MusicSymbols.SHARP, x, centre.y, MusicSymbols.em(gap), colors.text, GlyphAlign.CENTER)
+                val x = center.x - half.width - MiniSignGap.toPx() - ScaleStaffGeometry.signHalfWidth(Accidental.SHARP, gap)
+                drawMusicSymbol(symbols, MusicSymbols.SHARP, x, center.y, MusicSymbols.em(gap), colors.text, GlyphAlign.CENTER)
             }
-            rotate(-20f, pivot = centre) {
-                drawOval(headColours[index], centre - Offset(half.width, half.height), half * 2f)
-                drawOval(colors.outline, centre - Offset(half.width, half.height), half * 2f, style = Stroke(1.2.dp.toPx()))
+            rotate(-20f, pivot = center) {
+                drawOval(headColors[index], center - Offset(half.width, half.height), half * 2f)
+                drawOval(colors.outline, center - Offset(half.width, half.height), half * 2f, style = Stroke(1.2.dp.toPx()))
             }
         }
         if (slotAt == null) return@Canvas
@@ -411,6 +411,6 @@ internal fun MiniStaff(heads: List<MiniHead>, slotAt: Float?, modifier: Modifier
         )
         // The emoji at 15 dp, whatever the text size: the canvas's own conversion keeps a dp a dp.
         val mark = measurer.measure(QUESTION_EMOJI, TextStyle(fontSize = 15.dp.toSp()))
-        drawTextCentred(mark, Offset(slotLeft.x + slotHalf, slotTop + slot.height / 2))
+        drawTextCentered(mark, Offset(slotLeft.x + slotHalf, slotTop + slot.height / 2))
     }
 }

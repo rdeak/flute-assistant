@@ -84,7 +84,7 @@ abstract class AppModule {
         @IoDispatcher
         fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
 
-        /** One for the whole app, never cancelled: a save started there is finished whatever the screen does. */
+        /** One for the whole app, never canceled: a save started there is finished whatever the screen does. */
         @Provides
         @Singleton
         @ApplicationScope

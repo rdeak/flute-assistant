@@ -279,7 +279,7 @@ def build(session, folder):
     height = c_top + c_h + 40
 
     w('<svg id="timeline" width="%d" height="%d" viewBox="0 0 %d %d" role="img" aria-label="The run on a timeline">' % (width, height, width, height))
-    # time axis ticks (every second, labelled every 1, 2 or 5 s)
+    # time axis ticks (every second, labeled every 1, 2 or 5 s)
     step = 1 if px >= 50 else (2 if px >= 25 else 5)
     for sec in range(0, int(math.ceil(duration)) + 1):
         x = x_sec(sec)

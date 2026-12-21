@@ -34,9 +34,9 @@ class SlotNumberTest {
         )
     }
 
-    /** Where even the first note's pill is wider than the label (the 18 dp cover of a 640 dp phone on its side), it shows its colour alone. */
+    /** Where even the first note's pill is wider than the label (the 18 dp cover of a 640 dp phone on its side), it shows its color alone. */
     @Test
-    fun `a first pill wider than the label shows its colour alone`() {
+    fun `a first pill wider than the label shows its color alone`() {
         assertEquals(listOf(CoverMark(18f, named = false)), coverMarks(listOf(25f, 18f), bubble = 18f, room = 18f, gap = 2f))
         assertEquals(listOf(CoverMark(18f, named = true)), coverMarks(listOf(18f, 25f), bubble = 18f, room = 18f, gap = 2f))
     }

@@ -170,7 +170,7 @@ class CreditsTest {
     }
 
     @Test
-    fun the_credits_leave_out_the_licence() {
+    fun the_credits_leave_out_the_license() {
         show()
         logo().performTouchInput { longClick() }
         compose.onNodeWithText("General Public License", substring = true).assertDoesNotExist()
@@ -193,7 +193,7 @@ class CreditsTest {
 
     /**
      * The flute's sound is the flute of the soundfont MuseScore General (MIT, since 2026-11-30), and the piano's its piano
-     * (2026-12-09): the line names both, its makers and the licence.
+     * (2026-12-09): the line names both, its makers and the license.
      */
     @Test
     fun the_credits_attribute_the_flute_s_sound() {

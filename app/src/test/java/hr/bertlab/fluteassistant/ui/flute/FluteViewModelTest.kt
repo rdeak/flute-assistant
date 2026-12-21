@@ -2642,7 +2642,7 @@ class FluteViewModelTest {
     }
 
     @Test
-    fun `a waiting join is cancelled by play, listening, a book, the speed panel and leaving the tab`() = runTest(dispatcher) {
+    fun `a waiting join is canceled by play, listening, a book, the speed panel and leaving the tab`() = runTest(dispatcher) {
         val vm = viewModel()
         val actions = listOf<Pair<String, FluteViewModel.() -> Unit>>(
             "play" to { togglePlayback() },

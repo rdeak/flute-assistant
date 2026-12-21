@@ -120,7 +120,7 @@ private fun scaleLineWords(scales: ScaleUiState): ScaleLineWords {
 /**
  * The tab's one line in the scales game, in [FeedbackLine]'s place (the back row's, beside the ⬅️) and sizes: "🪈 Start on G4"
  * before the first note, "❓ Play the next note", "👀 Try again", "👀 This one: F♯5" and "🎉 That's it!" ([ScaleLine]), or, in
- * the error colour, that the microphone failed, as on the tuner and in Hold. "That's it!" bounces in. It shrinks to
+ * the error color, that the microphone failed, as on the tuner and in Hold. "That's it!" bounces in. It shrinks to
  * [WordFloor] before it cuts a word (the longest Croatian line stays whole at twice the text on a 360 dp phone), and a caller
  * short of room breaks it between words ([maxLines]). A screen reader hears each new line by itself, without its emoji
  * ([AnnouncedLine], since 2026-12-02), "Try again" again for each new miss ([ScaleState.missCount]: the words are the same
@@ -265,7 +265,7 @@ internal fun spanRes(span: Span): Int = when (span) {
  * ([ScaleNameButton]: a tap takes the thing one step further, [onFurther]), the whole width since 2026-12-08 (spec
  * `2026-12-08-scales-bigger-staff-and-pick-tray-design.md`, "The hero row upright": Pick, which stood at its end, is the tray under it,
  * [ScaleRowAndTray]). After a second miss the name gives its place to the wanted note's fingering ([FingeringDiagram], lit in the
- * note's colour, named as the note is written), in the middle of the row, until she plays it.
+ * note's color, named as the note is written), in the middle of the row, until she plays it.
  */
 @Composable
 internal fun ScalesHeroRow(scales: ScaleUiState, onFurther: () -> Unit) {
@@ -309,7 +309,7 @@ internal fun ScaleName(scales: ScaleUiState, onFurther: () -> Unit, modifier: Mo
  * Inside, two lines, each a picture and its words: the kind's emoji at 22 dp (🪜 a scale, 🔺 an arpeggio, 🌈 a chromatic scale,
  * 🔻 a seventh; 26 until 2026-12-07, [NamePicture]) and the title; under them the bars of how far ([RangeBars]) and the range in
  * words, small and muted ("two octaves"; a seventh's kind before it, "dominant, two octaves": [scaleRangeWords]). The pictures stand in one narrow column and the words
- * in the other, so the words line up under the title (2026-12-04, in place of the drawing's emoji centred over both lines: beside
+ * in the other, so the words line up under the title (2026-12-04, in place of the drawing's emoji centered over both lines: beside
  * the bars and the emoji both, a seventh's second line could not be whole on a 360 dp phone, "dominantni, dvije oktave" needing 134
  * dp at [WordFloor] where the bars beside the emoji left under 120). The words shrink to [WordFloor] before they are cut and keep to their lines' heights at large text; the
  * pictures are sized in dp. No figure anywhere.
@@ -343,7 +343,7 @@ internal fun ScaleNameButton(scales: ScaleUiState, onFurther: () -> Unit, modifi
             },
     ) {
         Row(modifier = Modifier.padding(start = NameStart, end = NameSide), horizontalArrangement = Arrangement.spacedBy(NameGap)) {
-            // The pictures' column, the emoji's own width: the emoji centred on its line over the bars, which stand at the column's end,
+            // The pictures' column, the emoji's own width: the emoji centered on its line over the bars, which stand at the column's end,
             // a dp further from the curve that their foot comes near (1 dp right of the emoji's middle, which the eye does not see).
             Column(modifier = Modifier.width(NamePicture), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.height(NameTitleLine), contentAlignment = Alignment.Center) {
@@ -452,7 +452,7 @@ private var SemanticsPropertyReceiver.rangeBarsDrawn by RangeBarsDrawnKey
 
 /**
  * How far a scale goes, as a picture (2026-12-04, the spec's "How far"): three bars rising left to right, the first [filled] in the
- * text's colour and the rest outlined in the border's, as the approved drawing has them (20 x 15 dp, bars 4.5 wide and 5, 9 and 13
+ * text's color and the rest outlined in the border's, as the approved drawing has them (20 x 15 dp, bars 4.5 wide and 5, 9 and 13
  * tall). A picture in dp, so large text does not grow it into the words; a screen reader hears nothing of it (the button says the
  * range in words) and no number.
  */
@@ -487,7 +487,7 @@ private const val BAR_CORNER = 1.2f
 /**
  * What the scales game's round came to, in place of the staff, as one message like the notes game's (the user's pick of
  * 2026-11-10): a hopping trophy (higher, with a sparkle either side, after a round with every note right first time), the
- * sticker of the thing played large, its colour rising from where the round began ([ScaleUiState.startProgress]) to where it stands now,
+ * sticker of the thing played large, its color rising from where the round began ([ScaleUiState.startProgress]) to where it stands now,
  * and one big button to go again. The headline is the hero row's; no number is on the screen, and a screen reader hears the
  * round's score on the trophy and the thing's name on the sticker. It fits as the notes game's summary does ([fitSummary]):
  * the trophy gives way to the room that leaves, and only below its floor does the column scroll.
@@ -519,7 +519,7 @@ internal fun ScalesSummary(scales: ScaleUiState, onPlayAgain: () -> Unit, modifi
 internal val SummaryStickerSize = DpSize(88.dp, 100.dp)
 
 /**
- * The summary's sticker in its row, upright and on its side: the thing of the round, its colour rising from where the round
+ * The summary's sticker in its row, upright and on its side: the thing of the round, its color rising from where the round
  * began. The room over it keeps its star off what stands above it (the trophy, the headline), and the row is as tall as the
  * key and its shadow, as the keys' rows are.
  */
@@ -538,7 +538,7 @@ internal fun SummarySticker(scales: ScaleUiState) {
 }
 
 /**
- * What [ScaleSticker] draws, as the tests read it ([ScaleStickerDrawnKey]): the [letter]'s colour that fills it, the [tint]
+ * What [ScaleSticker] draws, as the tests read it ([ScaleStickerDrawnKey]): the [letter]'s color that fills it, the [tint]
  * under the fill, how much it is filled ([share], 0 to 1, as it is now while it rises) and whether it is [learned].
  */
 internal data class ScaleStickerDrawn(val letter: Color, val tint: Color, val share: Float, val learned: Boolean)
@@ -549,12 +549,12 @@ private var SemanticsPropertyReceiver.scaleStickerDrawn by ScaleStickerDrawnKey
 /**
  * A thing of the scales game as a sticker (a key's scale or arpeggio, since 2026-12-04 also a chromatic scale or a seventh), [NoteKey]'s
  * look ([StickerFace], the one both draw): the pale tint of its note's letter ([noteColor] of [ScaleItem.note], the letter it is written
- * on, so A♭ major is A's and F♯ minor F's), which the letter's colour fills from the bottom as far as the thing is learned (a fifth of it
+ * on, so A♭ major is A's and F♯ minor F's), which the letter's color fills from the bottom as far as the thing is learned (a fifth of it
  * for each, [ScaleProgress.fifthsOf]), a star over the corner once it is learned ([ScaleProgress.isLearned]), and its label
  * ([scaleItemLabel]) in ink on a light ground and the theme's text on a dark one (both where the fill's edge crosses the name, as a
  * note's key draws it). The progress is a picture, so no number is on it; a screen reader hears its spoken name ("F♯ minor", an
  * arpeggio's "F♯ minor arpeggio": [scaleSpokenName]), and "learned" after it once the star is there. With [onClick] it is the picker's button, to switch it off; without, a plain sticker in
- * the same look, for the summary. With [from], the progress a round began with, the colour starts as high as the thing was then and
+ * the same look, for the summary. With [from], the progress a round began with, the color starts as high as the thing was then and
  * rises (or sinks, after a miss) to where [progress] has it, a little after the sticker appears. The star hangs outside the outline:
  * whatever holds a sticker must not clip it.
  *
@@ -595,7 +595,7 @@ internal fun ScaleSticker(
     )
 }
 
-/** How much of a sticker the colour fills for [item]: nothing at 0, all of it at [ScaleProgress.LEARNED_AT]. */
+/** How much of a sticker the color fills for [item]: nothing at 0, all of it at [ScaleProgress.LEARNED_AT]. */
 private fun shareOf(progress: ScaleProgress, item: ScaleItem): Float =
     progress.fifthsOf(item).coerceIn(0, ScaleProgress.LEARNED_AT).toFloat() / ScaleProgress.LEARNED_AT
 

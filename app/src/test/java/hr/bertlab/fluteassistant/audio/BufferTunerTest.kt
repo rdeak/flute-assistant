@@ -17,19 +17,19 @@ class BufferTunerTest {
 
     @Test
     fun `an output starts with three blocks of its track's buffer, not all of it`() {
-        assertEquals(3 * block, tuner.startFrames(learntFrames = 0))
+        assertEquals(3 * block, tuner.startFrames(learnedFrames = 0))
     }
 
     @Test
     fun `a track smaller than three blocks is used whole`() {
-        assertEquals(2000, BufferTuner(blockFrames = block, capacityFrames = 2000).startFrames(learntFrames = 0))
+        assertEquals(2000, BufferTuner(blockFrames = block, capacityFrames = 2000).startFrames(learnedFrames = 0))
     }
 
     @Test
     fun `an output starts where the one before it got to`() {
-        assertEquals(5 * block, tuner.startFrames(learntFrames = 5 * block))
-        assertEquals("never under three blocks", 3 * block, tuner.startFrames(learntFrames = block))
-        assertEquals("never over the track's buffer", track, tuner.startFrames(learntFrames = 10 * block))
+        assertEquals(5 * block, tuner.startFrames(learnedFrames = 5 * block))
+        assertEquals("never under three blocks", 3 * block, tuner.startFrames(learnedFrames = block))
+        assertEquals("never over the track's buffer", track, tuner.startFrames(learnedFrames = 10 * block))
     }
 
     @Test

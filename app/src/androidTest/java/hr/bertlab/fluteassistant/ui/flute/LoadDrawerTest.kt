@@ -81,7 +81,7 @@ class LoadDrawerTest {
 
     private var frame: MutableState<Frame>? = null
 
-    /** The colours of the theme the drawer is drawn in (LocaleProvider's, which follows the phone). */
+    /** The colors of the theme the drawer is drawn in (LocaleProvider's, which follows the phone). */
     private var colors: FluteColors? = null
 
     /** The drawer alone over a tab of [size] upright, or a phone [phone] on its side; a second call changes what it shows. */
@@ -121,7 +121,7 @@ class LoadDrawerTest {
     private fun file(words: String = "A file on the phone") = compose.onNodeWithText(words)
 
     /** [actual] is [expected] within a little, as a picture's edges blend. */
-    private fun assertColour(case: String, expected: Color, actual: Color) = assertTrue(
+    private fun assertColor(case: String, expected: Color, actual: Color) = assertTrue(
         "$case: $actual, not $expected",
         abs(expected.red - actual.red) < 0.06f && abs(expected.green - actual.green) < 0.06f && abs(expected.blue - actual.blue) < 0.06f,
     )
@@ -202,7 +202,7 @@ class LoadDrawerTest {
         assertNear("12 dp apart", 12.dp, b.left - a.right)
         assertNear("as wide as each other", a.right - a.left, b.right - b.left)
         assertTrue("the line ${line.bottom} over the tiles ${a.top}", line.bottom <= a.top)
-        assertNear("the line centred over the tiles", (a.left + b.right) / 2, (line.left + line.right) / 2)
+        assertNear("the line centered over the tiles", (a.left + b.right) / 2, (line.left + line.right) / 2)
         listOf(a, b, line).forEach { assertInside("upright", it, room) }
     }
 
@@ -284,7 +284,7 @@ class LoadDrawerTest {
     /**
      * A tile is a raised button, as the mockup the user picked draws it (`.tile2`) and as the slot drawer's covers are: the
      * plain raised fill, the ink outline and the ink shadow under it (the final review of 2026-12-11, Important 1: the tiles
-     * were the card's own colours with its pale border and no shadow, which is what a place that cannot be pressed looks like).
+     * were the card's own colors with its pale border and no shadow, which is what a place that cannot be pressed looks like).
      */
     @Test
     fun a_tile_is_a_raised_button_with_the_ink_outline_and_its_shadow() {
@@ -296,9 +296,9 @@ class LoadDrawerTest {
         fun at(x: Dp, y: Dp): Color = with(compose.density) { picture[(x - room.left).roundToPx(), (y - room.top).roundToPx()] }
         for ((name, tile) in listOf("the website tile" to bounds(web()), "the file tile" to bounds(file()))) {
             val middle = tile.top + (tile.bottom - tile.top) / 2
-            assertColour("$name's outline", theme.outline, at(tile.left + OutlineWidth / 2, middle))
-            assertColour("$name's fill", theme.raised, at(tile.left + OutlineWidth + 3.dp, middle))
-            assertColour("$name's shadow", theme.outline, at(tile.left + (tile.right - tile.left) / 2, tile.bottom + 2.dp))
+            assertColor("$name's outline", theme.outline, at(tile.left + OutlineWidth / 2, middle))
+            assertColor("$name's fill", theme.raised, at(tile.left + OutlineWidth + 3.dp, middle))
+            assertColor("$name's shadow", theme.outline, at(tile.left + (tile.right - tile.left) / 2, tile.bottom + 2.dp))
         }
     }
 

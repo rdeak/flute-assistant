@@ -40,7 +40,7 @@ internal object ScalesSidewaysGeometry {
     /**
      * The dots' strip across the card's foot: the dots' own [ScaleStaffGeometry.DOTS_HEIGHT], 40 dp, and 4 under them (36 dp until
      * 2026-12-08, for the 32 dp row). The row stands in the middle of it, 2 dp clear above and under, and the lowest dot has 2 dp of air
-     * under it in the row ([ScaleStaffGeometry.dotCentreY]): its foot is 4 dp over the card's. The staff's height on a phone with the
+     * under it in the row ([ScaleStaffGeometry.dotCenterY]): its foot is 4 dp over the card's. The staff's height on a phone with the
      * words under it is what this takes off the card: 218 dp on 640 x 360, which gives the tallest round (places 1 to 20) a line gap of
      * 15.6 dp, not 16.
      */

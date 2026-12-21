@@ -17,13 +17,13 @@ import kotlin.random.Random
  * the current one and does what a round cannot: the sound, the waits, the storage and the log.
  */
 data class NotesRound(
-    /** The notes the child is practising, MIDI numbers from StaffNotes.ALL; never empty. */
+    /** The notes the child is practicing, MIDI numbers from StaffNotes.ALL; never empty. */
     val practiceNotes: Set<Int>,
     /** The note being asked. */
     val currentMidi: Int,
     /** Notes tapped by mistake for the current question; each marked with a cross until it is answered. */
     val wrongTaps: Set<Int> = emptySet(),
-    /** The latest of [wrongTaps]: its cross gets the arrow pointing towards the right place. */
+    /** The latest of [wrongTaps]: its cross gets the arrow pointing toward the right place. */
     val lastWrongTap: Int? = null,
     /** True from the right tap until the next note appears: the place is green and the note sounds. */
     val solved: Boolean = false,

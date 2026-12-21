@@ -14,7 +14,6 @@ import hr.bertlab.fluteassistant.audio.metronome.BeatEvent
 import hr.bertlab.fluteassistant.audio.metronome.ClickHold
 import hr.bertlab.fluteassistant.audio.metronome.MetronomePlayer
 import hr.bertlab.fluteassistant.audio.tuner.TunerEngine
-import hr.bertlab.fluteassistant.audio.tuner.listenIn
 import hr.bertlab.fluteassistant.core.MonotonicClock
 import hr.bertlab.fluteassistant.core.log.LogTags
 import hr.bertlab.fluteassistant.core.log.Logger
@@ -31,6 +30,7 @@ import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.flute.BookStore
 import hr.bertlab.fluteassistant.domain.flute.ChosenPart
 import hr.bertlab.fluteassistant.domain.flute.ListenRecorder
+import hr.bertlab.fluteassistant.domain.flute.Listening
 import hr.bertlab.fluteassistant.domain.flute.Often
 import hr.bertlab.fluteassistant.domain.flute.Opened
 import hr.bertlab.fluteassistant.domain.flute.PartEdit
@@ -68,13 +68,17 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 import kotlin.math.roundToLong
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 
 /**
@@ -137,7 +141,7 @@ import kotlin.time.TimeSource
  * bar line's too since 2026-12-15; key or breath, the key that changed it (key with an index: a split hold went on with its
  * step, chosen again); or play, listen, book, speed, leave, part, ok or back (writing left, since 2026-12-10) when that let
  * it go; or sticker, a sticker put on the chosen step; since 2026-11-24), `flute.join` (waiting: true when the ⌒ key set a
- * join, false when its second tap cancelled one or there was nothing to join from), `flute.join_cancel` (reason: rest,
+ * join, false when its second tap canceled one or there was nothing to join from), `flute.join_cancel` (reason: rest,
  * breath, erase, select, play, listen, book, speed, leave, part, ok, back (writing left, since 2026-12-10), or stickers,
  * the sticker key opened: a waiting join dropped), `flute.sign` (waiting: true when the ♯♭ key set a sign, false when its
  * second tap dropped it, since 2026-11-17), `flute.sign_cancel` (reason: erase, play, listen, book, speed, leave, part, ok,
@@ -190,7 +194,7 @@ import kotlin.time.TimeSource
  * `silent` line is followed by one with over when its screen closes, since 2026-12-11), `flute.listen_error`
  * (message) and `flute.mic` (granted). Since stage 2 (a file opened with the app): `flute.file_placed` (book: the open slot it went into, since 2026-12-10, replaced:
  * the book held a tune, notes: its steps, key: its fifths, pickup: in sixteenths) and `flute.library_open` (the Load drawer's 🌍, the credits' button until 2026-12-11; opened: whether a browser took the page), and from the file opener `flute.file_open` (type, bytes)
- * and `flute.file_refused` (reason); never a word of the file. `flute.stop` and `flute.listen_stop` take reason file too.
+ * and `flute.file_refused` (reason); never a word of the file. `flute.stop` and `flute.listen_stop` take the reason `file` too.
  * Since 2026-12-15 (the part of the tune Play plays): `flute.part_choose` (from, to: the chosen part's first and last step;
  * how: hold, a long press and its drag, handle, one of the band's two handles, or reader, a screen reader's choice; once the
  * choice settles, the finger lifted, a reader's at once) and `flute.part_clear` (reason: x, the band's ✕; slot, another slot
@@ -321,8 +325,8 @@ class FluteViewModel @Inject constructor(
      * current slot") nothing waits: what runs stops, a held key ends with the length it made, a waiting ♯♭ or ⌒ and the
      * sticker face close (reason `file`), and a tune goes into the open slot at once ([placeInOpenSlot]); a refusal leaves
      * the slot as it was and its line shows ([FluteUiState.refused]). Either way writing, the speed panel, a drawer and the
-     * microphone card close, the first screen shows, a Listen to me asked for before it is not started by the phone's yes
-     * ([askingMic]), and [FluteUiState.fileCame] tells the frame to show the flute tab. Null is the inbox emptied: nothing.
+     * microphone card close and the first screen shows. A Listen to me asked for before it is not started by the phone's
+     * yes ([askingMic]), and [FluteUiState.fileCame] tells the frame to show the flute tab. Null is the inbox emptied: nothing.
      */
     private fun onIncoming(opened: Opened?) {
         if (opened == null) return
@@ -337,7 +341,7 @@ class FluteViewModel @Inject constructor(
     }
 
     /**
-     * A file's [tune] goes into the open slot, over what it held (the user at stage 2: "in case full is choosen override
+     * A file's [tune] goes into the open slot, over what it held (the user at stage 2: "in case full is chosen override
      * whatever it is inside"): the staff shows it, the metronome takes its speed and beat, and a refusal's line goes. `flute.file_placed`: `replaced` is the open book as the child sees it now, not as it was last stored (M7).
      */
     private fun placeInOpenSlot(tune: Score) {
@@ -637,21 +641,21 @@ class FluteViewModel @Inject constructor(
             if (first != null) countIn(tick, first, timetable)
             // Each moment at its own time from here: a main thread that was late catches up, never drifts.
             val start = playClock.markNow()
-            for (moment in performance.moments) {
-                val wait = moment.atMs - start.elapsedNow().inWholeMilliseconds
-                if (wait > 0) delay(wait)
+            for ((atMs, index, at, click, pianoStep, asks) in performance.moments) {
+                val wait = atMs - start.elapsedNow().inWholeMilliseconds
+                if (wait > 0) delay(wait.milliseconds)
                 _state.update {
                     it.copy(
-                        playing = Playing(moment.index, moment.at),
-                        beatPulse = if (moment.click) it.beatPulse + 1 else it.beatPulse,
-                        pianoStep = moment.pianoStep ?: it.pianoStep,
+                        playing = Playing(index, at),
+                        beatPulse = if (click) it.beatPulse + 1 else it.beatPulse,
+                        pianoStep = pianoStep ?: it.pianoStep,
                     )
                 }
-                val asks = moment.asks.filter(::awake)
-                if (asks.isNotEmpty()) tonePlayer.play(asks, volume)
+                val sounding = asks.filter(::awake)
+                if (sounding.isNotEmpty()) tonePlayer.play(sounding, volume)
             }
             val rest = performance.lengthMs - start.elapsedNow().inWholeMilliseconds
-            if (rest > 0) delay(rest)
+            if (rest > 0) delay(rest.milliseconds)
             playbackJob = null
             _state.update(::ended)
             logger.d(LogTags.FLUTE, "flute.play_done")
@@ -737,16 +741,16 @@ class FluteViewModel @Inject constructor(
             val shown = last?.let { clickOf(it, beats).coerceAtMost(leadIn - 1) } ?: stone
             _state.update { it.copy(playing = Playing(first, stone = shown), beatPulse = it.beatPulse + 1) }
             stone = shown + 1
-            if (stone < leadIn) sinceStone = launch { delay(clickMs) }
+            if (stone < leadIn) sinceStone = launch { delay(clickMs.milliseconds) }
         }
         if (tick != null && !tick.over) {
             val heardInMs = last?.msUntilAudible() ?: 0L
             viewModelScope.launch {
-                delay(heardInMs + TICK_OUT_MS)
+                delay((heardInMs + TICK_OUT_MS).milliseconds)
                 endPlayTick(tick)
             }
         }
-        delay(timetable.leadGapMs.roundToLong())
+        delay(timetable.leadGapMs.roundToLong().milliseconds)
     }
 
     /**
@@ -761,7 +765,7 @@ class FluteViewModel @Inject constructor(
             sinceStone?.join()
             return null
         }
-        val event = withTimeoutOrNull(if (stone == 0) BeatEvent.MAX_WAIT_MS else clickMs * 3 / 2) {
+        val event = withTimeoutOrNull((if (stone == 0) BeatEvent.MAX_WAIT_MS else clickMs * 3 / 2).milliseconds) {
             var found: BeatEvent? = null
             while (found == null) {
                 val next = tick.clicks.receiveCatching().getOrNull() ?: break // closed: the session ended by itself
@@ -810,14 +814,18 @@ class FluteViewModel @Inject constructor(
         // a row, and the main thread is busiest right after a judged note, when the staff scrolls and the animal hops, which
         // is just when the next note's gap frames arrive. The finer frames: a short note is heard by them. A failure ends
         // the listening.
-        listenJob = engine.listenIn(viewModelScope, finer = true, onFrame = ::onBeatFrame) { e ->
-            logger.w(LogTags.FLUTE, "flute.listen_error", "message" to e.message, error = e)
-            endListening()
-        }
+        listenJob = engine.pitchFrames(finer = true)
+            .onEach { onBeatFrame(it) }
+            .catch { e ->
+                if (e !is Exception) throw e
+                logger.w(LogTags.FLUTE, "flute.listen_error", "message" to e.message, error = e)
+                endListening()
+            }
+            .launchIn(viewModelScope)
     }
 
     /**
-     * A new run on the beat. Its session opens first, so the tick's `metronome.start` line, the flute.listen line and
+     * A new run on the beat. Its session opens first, so the tick's `metronome.start` line, the `flute.listen` line and
      * the first hop are in it (the final review of 2026-11-27). Then its tick starts, for the run
      * ([MetronomePlayer.Owner.RUN]: a metronome ticking is ended, and the run's starts from its count-in's first click),
      * at the knob's speed and beat, silent with the switch off; when the player will not start it there is no run, and
@@ -899,7 +907,7 @@ class FluteViewModel @Inject constructor(
         val place = timetable.placeAt(click) ?: return
         viewModelScope.launch {
             val waitMs = event.msUntilAudible()
-            if (waitMs > 0) delay(waitMs)
+            if (waitMs > 0) delay(waitMs.milliseconds)
             if (beatRun?.session != event.sessionId) return@launch
             _state.update { it.copy(beatPlace = place, beatPulse = it.beatPulse + 1) }
         }
@@ -1352,7 +1360,7 @@ class FluteViewModel @Inject constructor(
 
     /**
      * The letter key [key] (null: the rest key) went down: the writer adds its step or goes on with the
-     * one let go of, and it grows from there while the key stays down. A new step is a write to
+     * one let go of, and it grows from there while the key stays down. A new step changes
      * the tune and is saved; a hold that only goes on is not.
      */
     private fun press(key: Int?) {
@@ -1397,8 +1405,8 @@ class FluteViewModel @Inject constructor(
     }
 
     /**
-     * A press [part]'s writer took at [now]: the step before it, if a key was held, is logged as ended, and its own grows
-     * from there while the key stays down. A new step is a write to the tune and is saved; a hold that only goes on is not,
+     * A press [part]'s writer took at [now]: the step before it, if a key was held, is logged as ended, and its own step
+     * grows from there while the key stays down. A new step changes the tune and is saved; a hold that only goes on is not,
      * and says so (`flute.rejoin`, `flute.piano_rejoin`, with the note gone on with as its note's line names it: E♭ for E's
      * key when the sign wrote it).
      */
@@ -1435,7 +1443,7 @@ class FluteViewModel @Inject constructor(
             while (true) {
                 val held = maxOf(waited, clock.nowMillis() - pressedAt)
                 val at = HoldLength.nextChangeMs(held, pulse, top)
-                delay(at - held)
+                delay((at - held).milliseconds)
                 waited += at - held
                 grow(HoldLength.of(maxOf(waited, clock.nowMillis() - pressedAt), pulse, top))
                 written()
@@ -1456,8 +1464,8 @@ class FluteViewModel @Inject constructor(
     }
 
     /**
-     * [part]'s held key is let go: its note stops sounding (the flute's at once; the piano's when the finger let go of it,
-     * [ringOn], only after the rejoin window, [pianoRinging]), and its step takes the length [heldMs] makes, by default the
+     * [part]'s held key is let go: its note stops sounding (the flute's at once; the piano's, once the finger has let go of
+     * it, [ringOn], only after the rejoin window, [pianoRinging]), and its step takes its length from [heldMs], by default the
      * time since its press, stops growing, shows that length and is saved. Nothing held: nothing happens.
      */
     private fun letGo(part: Part, heldMs: Long? = null, ringOn: Boolean = false) {
@@ -1478,7 +1486,7 @@ class FluteViewModel @Inject constructor(
     /** A screen reader's tap: the key just pressed is let go after one beat of the writing pace through [letGo], if it is [stillHeld] then. */
     private fun letGoAfterTap(stillHeld: () -> Boolean, letGo: (Long) -> Unit) {
         activationJob = viewModelScope.launch {
-            delay(ScoreWriter.TAP_MS)
+            delay(ScoreWriter.TAP_MS.milliseconds)
             if (stillHeld()) letGo(ScoreWriter.TAP_MS)
         }
     }
@@ -1517,8 +1525,8 @@ class FluteViewModel @Inject constructor(
     /**
      * Shows what the writer holds: the tune, the key under a finger, whether a join or a sign waits, the octave and the chosen
      * step. The one place the chosen part moves (since 2026-12-15): the flute's line the writer holds is read against the
-     * state's own, which still stands as it was before the write, and the part follows its notes ([partAfterWrite]); every
-     * write the keys make comes through here (what replaces the whole tune, [load], [openBook] and [placeInOpenSlot], copies
+     * state's own, which still stands as it was before the change, and the part follows its notes ([partAfterWrite]); every
+     * change the keys make comes through here (what replaces the whole tune, [load], [openBook] and [placeInOpenSlot], copies
      * `writer.score` itself and clears the part instead).
      */
     private fun written() {
@@ -1543,7 +1551,7 @@ class FluteViewModel @Inject constructor(
     /**
      * [state]'s chosen part once the writer's line has changed from the state's (since 2026-12-15, [PartEdit.after]), null
      * when it is gone. Where the edit was is the state's own chosen step and caret, which still stand as they were before the
-     * write ([PartEdit.near]): a run of equal steps leaves the place open and the keys' own place says which one was meant.
+     * change ([PartEdit.near]): a run of equal steps leaves the place open and the keys' own place says which one was meant.
      */
     private fun partAfterWrite(state: FluteUiState): ChosenPart? {
         val part = state.chosenPart ?: return null
@@ -1770,7 +1778,7 @@ class FluteViewModel @Inject constructor(
     /**
      * A sticker on the open face: it is put on the step the writer names (the chosen one, else the last that is not a
      * breath) or taken off ([ScoreWriter.stick]), saved, and the face closes and lets the choice go. One that writes
-     * nothing (staccato, accent or tenuto on a rest, a grey key) does nothing.
+     * nothing (staccato, accent or tenuto on a rest, a key that is off) does nothing.
      */
     fun onSticker(sticker: Sticker) {
         val chosen = writer.selected
@@ -1831,7 +1839,7 @@ class FluteViewModel @Inject constructor(
     }
 
     /**
-     * A tap on the stage beside the notes (since 2026-11-24, the user: "when user tap on white section with metronom and
+     * A tap on the stage beside the notes (since 2026-11-24, the user: "when user tap on white section with metronome and
      * notes, but does not select any note it should deselect currently selected note"): the chosen step is let go, and
      * the caret goes to the end (since 2026-12-12; the piano's too since 2026-12-15, with 🎹 chosen). Nothing while the tune
      * runs or while a key is held ([ScoreWriter.placeCaret]: a second finger must not end the choice under the held key).
@@ -1884,10 +1892,10 @@ class FluteViewModel @Inject constructor(
         // Undispatched: the chord sounds before the tap returns.
         pianoTapJob = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
             var at = 0L
-            for (moment in moments) {
-                if (moment.atMs > at) delay(moment.atMs - at)
-                at = moment.atMs
-                tonePlayer.play(moment.asks, TONE_VOLUME)
+            for ((atMs, _, _, _, _, asks) in moments) {
+                if (atMs > at) delay((atMs - at).milliseconds)
+                at = atMs
+                tonePlayer.play(asks, TONE_VOLUME)
             }
         }
     }
@@ -1907,7 +1915,7 @@ class FluteViewModel @Inject constructor(
         tonePlayer.noteOn(NoteMath.midiToFrequency(note.midi), TONE_VOLUME)
         // A tied note is one note, all of its length (since 2026-11-25; one line item since 2026-11-26).
         tapSoundJob = viewModelScope.launch {
-            delay(Playback.durationMs(note.duration, pulse()))
+            delay(Playback.durationMs(note.duration, pulse()).milliseconds)
             tonePlayer.noteOff()
         }
     }
@@ -1933,7 +1941,7 @@ class FluteViewModel @Inject constructor(
         stopRinging()
         pianoRinging = midi
         pianoRingJob = viewModelScope.launch {
-            delay(ScoreWriter.HOLD_REJOIN_MS)
+            delay(ScoreWriter.HOLD_REJOIN_MS.milliseconds)
             pianoRinging = null
             pianoRingJob = null
             pianoKeyOff(midi)
@@ -2005,16 +2013,16 @@ class FluteViewModel @Inject constructor(
     }
 
     /**
-     * Every write to the tune comes through here: it is saved to the open book, with the
+     * Every change to the tune comes through here: it is saved to the open book, with the
      * metronome's speed and beat it is written at, and any marks of a "Your turn", keyed
      * by step, no longer fit it. Since 2026-12-11 none stand by then (they are shown on a run's screen alone, and every
-     * write ends the run first, taking them with it): the clearing here stays so a write that did not end it first could
+     * change ends the run first, taking them with it): the clearing here stays so a change that did not end it first could
      * never leave marks on the wrong steps.
      */
     private fun save() {
         if (_state.value.marks.isNotEmpty()) _state.update { it.withoutMarks() }
         // A piano written away folds with it, so the next one written from the dashed 🎹 ＋ comes back folded (the plan's call
-        // P4; the final review of stage 1). Read from the writer: the state may not hold the write yet.
+        // P4; the final review of stage 1). Read from the writer: the state may not hold the change yet.
         if (!writer.score.piano.hasNotes) foldQuietly()
         store()
     }

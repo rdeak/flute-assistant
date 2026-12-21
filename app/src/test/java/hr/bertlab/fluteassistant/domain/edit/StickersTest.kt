@@ -99,7 +99,7 @@ class StickersTest {
 
     @Test
     fun `staccato accent and tenuto write nothing on a rest`() {
-        // Spec: "On a rest, staccato, accent and tenuto are off (grey) and write nothing; the fermata and loud and soft work".
+        // Spec: "On a rest, staccato, accent and tenuto are off (gray) and write nothing; the fermata and loud and soft work".
         val writer = writer(n(60, 4), s(4))
         val before = writer.score
         assertTrue(writer.stickers().open)
@@ -109,7 +109,7 @@ class StickersTest {
             assertSame(before, writer.score)
             assertNull(Stickers.applied(Marks.NONE, sticker, rest = true))
         }
-        assertTrue(writer.stickersOpen) // a grey key closes nothing
+        assertTrue(writer.stickersOpen) // a gray key closes nothing
         assertTrue(writer.canStick(Sticker.FERMATA))
         assertEquals(Stuck(1, MarkKind.FERMATA, on = true), writer.stick(Sticker.FERMATA))
         assertEquals(Stuck(1, MarkKind.PP, on = true), writer.put(Sticker.PP))
@@ -258,7 +258,7 @@ class StickersTest {
 
     @Test
     fun `the key is off on an empty tune and on a chosen breath`() {
-        // Spec: "Off (a grey key) with no step to put a sticker on".
+        // Spec: "Off (a gray key) with no step to put a sticker on".
         val empty = ScoreWriter()
         assertNull(empty.stickerTarget())
         assertEquals(Face(open = false, dropped = Dropped()), empty.stickers())

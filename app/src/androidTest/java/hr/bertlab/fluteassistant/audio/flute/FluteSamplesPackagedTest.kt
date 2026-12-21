@@ -18,7 +18,7 @@ import kotlin.math.abs
 
 /**
  * The flute's voice as the app gets it (`AppModule.provideFluteSamples`, the app's assets), where the JVM tests read
- * the files from the source folder: every note and its steady note are packaged and read, the soundfont's licence is
+ * the files from the source folder: every note and its steady note are packaged and read, the soundfont's license is
  * beside them, and the tuner's note plays from them.
  */
 @RunWith(AndroidJUnit4::class)
@@ -39,12 +39,12 @@ class FluteSamplesPackagedTest {
         }
     }
 
-    /** MIT asks for its notice in every copy, and the soundfont for its acknowledgements: a WAV carries no text, so the app does. */
+    /** MIT asks for its notice in every copy, and the soundfont for its acknowledgments: a WAV carries no text, so the app does. */
     @Test
-    fun theSoundfontsLicenceIsInTheApp() {
+    fun theSoundfontsLicenseIsInTheApp() {
         val text = context.assets.open("${FluteSamples.FOLDER}/LICENSE.txt").bufferedReader().use { it.readText() }
         for (words in listOf("Permission is hereby granted", "Frank Wen", "Michael Cowgill", "S. Christian Collins", "MuseScore_General")) {
-            assertTrue("\"$words\" is in the licence text", words in text)
+            assertTrue("\"$words\" is in the license text", words in text)
         }
     }
 

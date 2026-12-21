@@ -60,7 +60,7 @@ private val SleepUp = 8.dp
  * showed there with its 💤 from stage 3). While the tune runs it is the part's nap key (since stage 3 upright, and on its
  * side since stage 5, in place of Play's picture keys over Stop): a white key [CORNER_KEY] dp drawn, the picture in it, a
  * tap [onNap] putting the part to sleep or waking it; to a screen reader a switch called "Flute" or "Piano", on while
- * [awake]. It stands still: no ring, no hop (the user, 2026-12-09). Asleep the key is grey ([FluteTheme]'s track), the
+ * [awake]. It stands still: no ring, no hop (the user, 2026-12-09). Asleep the key is gray ([FluteTheme]'s track), the
  * picture as faint as an off key's ([OFF_CONTENT_ALPHA]) with a 💤 at its top right.
  */
 @Composable

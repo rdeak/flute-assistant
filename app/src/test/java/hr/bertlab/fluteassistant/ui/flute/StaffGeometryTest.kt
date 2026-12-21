@@ -636,7 +636,7 @@ class StaffGeometryTest {
 
     @Test
     fun `the arrow beside the last note's bubble stays inside a running row's end`() {
-        // The arrow stands right of the bubble, centred in the step's first beat; a one-beat step at the row's end leaves
+        // The arrow stands right of the bubble, centered in the step's first beat; a one-beat step at the row's end leaves
         // only the end padding past it (the emulator showed it cut to a sliver with the 4 dp of before, 2026-11-14).
         val reach = StaffGeometry.BEAT_WIDTH / 2 + StaffGeometry.PITCH_ARROW_X + StaffGeometry.PITCH_ARROW_SIZE / 2
         assertTrue(reach <= StaffGeometry.BEAT_WIDTH + StaffGeometry.endPadding(running = true))
@@ -856,7 +856,7 @@ class StaffGeometryTest {
 
     /**
      * A slur passes under the signs of the notes it reaches, as under their heads (the final review's look, 2026-11-16: it
-     * ran through the foot of C♯4's sharp): the sign's ink reaches [StaffGeometry.SIGN_BELOW] under its head's centre.
+     * ran through the foot of C♯4's sharp): the sign's ink reaches [StaffGeometry.SIGN_BELOW] under its head's center.
      */
     private fun assertTheSlurClearsTheSign(vararg midis: Int, signed: Int) {
         val tune = midis.mapIndexed { k, midi -> note(midi, HoldLength.EIGHTH, joined = k > 0) }

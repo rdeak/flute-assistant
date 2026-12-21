@@ -361,7 +361,7 @@ class FluteWritingScreenTest {
 
     /**
      * Nothing moves for the caret (the plan review): a room that came and went with each tap slid the steps under the
-     * child's finger, and a second tap of C landed on its neighbour.
+     * child's finger, and a second tap of C landed on its neighbor.
      */
     @Test
     fun a_tap_on_a_step_does_not_move_a_step() {

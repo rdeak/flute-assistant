@@ -6,7 +6,7 @@ package hr.bertlab.fluteassistant.audio.flute
 import hr.bertlab.fluteassistant.audio.SoftLimiter
 import hr.bertlab.fluteassistant.domain.perform.PlayAsk
 import hr.bertlab.fluteassistant.domain.tuner.NoteMath
-import java.util.Queue
+import kotlinx.coroutines.channels.Channel
 
 /**
  * What the UI asks of the flute voice, and of the piano beside it in the flute's stream (since 2026-12-08); queued for
@@ -94,7 +94,7 @@ internal sealed interface ToneCommand {
  */
 internal class ToneRenderLoop(
     private val synth: SustainedToneSynth,
-    private val commands: Queue<ToneCommand>,
+    private val commands: Channel<ToneCommand>,
     private val sampleRate: Int,
     blockFrames: Int,
     bufferFrames: Int,
@@ -152,9 +152,11 @@ internal class ToneRenderLoop(
     private fun applyCommands(): Boolean {
         var asked = false
         while (true) {
-            apply(commands.poll() ?: return asked)
+            val command = commands.tryReceive().getOrNull() ?: break
+            apply(command)
             asked = true
         }
+        return asked
     }
 
     private fun apply(command: ToneCommand) {

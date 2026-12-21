@@ -229,7 +229,7 @@ class AudioTrackMetronomePlayer @Inject constructor(
             try {
                 stream = LowLatencyStream.open() // may throw on unsupported formats
                 val track = stream.track
-                if (!stream.isInitialised) {
+                if (!stream.isInitialized) {
                     logger.w(LogTags.METRONOME, "metronome.error", "reason" to "track_uninitialised", "rate" to stream.sampleRate)
                     return
                 }
@@ -240,7 +240,7 @@ class AudioTrackMetronomePlayer @Inject constructor(
                     "capacityFrames" to stream.capacityFrames,
                 )
 
-                val renderer = MetronomeRenderer(stream.sampleRate, audible, sounding, holds) // synthesises its clicks now, not on the first beat
+                val renderer = MetronomeRenderer(stream.sampleRate, audible, sounding, holds) // synthesizes its clicks now, not on the first beat
                 val timestamp = AudioTimestamp()
 
                 track.play()

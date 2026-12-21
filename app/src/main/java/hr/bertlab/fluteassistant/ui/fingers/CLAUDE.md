@@ -22,12 +22,12 @@ committed).
   since 2026-12-12; round ends before) over the chart (`ui/common/FingeringDiagram`, the
   one the tuner and Listen to me show), with two brackets under the chart and "Left hand" and "Right hand" under them
   (`NoteRow`'s `ChartWithHands`, which measures its lines and estimates none). The hand names are the row's own text
-  in dp, never drawn into the picture, so a 360 dp phone or large text cannot push them into the keys. Each is centred
+  in dp, never drawn into the picture, so a 360 dp phone or large text cannot push them into the keys. Each is centered
   on its bracket and kept inside it, a span along the chart in the picture's units (`FingeringGeometry.LEFT_HAND_SPAN`,
   8 to 150 of 340, and `RIGHT_HAND_SPAN`, 154 to 334, since 2026-11-25), so it follows its keys when a tablet's row is wider.
 - The staff is drawn from a cut of Bravura renamed "Flute Assistant Music" (`res/font/flute_music.otf`, made by
   `tools/cut-music-font.py`; OFL, `NOTICE`; the symbols and their measured sizes in `ui/common/MusicSymbols`, which the
-  flute tab's staff reads too since the same day): the clef, the whole note (its hollow in the letter's colour), the sharp
+  flute tab's staff reads too since the same day): the clef, the whole note (its hollow in the letter's color), the sharp
   and the flat, all in the theme's ink, sized in dp; a sign stands left of its note's ledger lines. It asks for an 8.2 dp
   line gap and room for C♯4's sharp and B♭6's flat (108 dp tall, `SymbolStaff.TALL`) and gives way on a short tab, where
   a sign may reach 1 dp into the row's 5 dp padding.
@@ -59,7 +59,7 @@ committed).
   only a waiting ♯♭, so the way back finds the same note, C♯ included (`FingerPickTest`).
 - ♯♭ works as on the flute tab (`domain/fingers/FingerPick`): one tap waits, the next letter shows its black note in
   the app's one spelling (C♯ E♭ F♯ G♯ B♭, `NoteSpelling.blackOf`, the rule the flute's key reads too) and spends it,
-  D and A are off (grey keys, `../CLAUDE.md`) while it waits, a second tap cancels it, leaving the tab drops it (`MainScreen`'s
+  D and A are off (gray keys, `../CLAUDE.md`) while it waits, a second tap cancels it, leaving the tab drops it (`MainScreen`'s
   `onLeaveTab` calls `leave()`). The chosen note's key is down in its ring and names that note (C♯ while C♯ is on
   the screen); a tap on it shows the white note again. Every key acts as the finger goes down, as on the flute tab.
 - The keys are buttons, the chosen one heard as selected and the others with no "not selected", and no radio group:

@@ -11,7 +11,6 @@ import hr.bertlab.fluteassistant.audio.metronome.BeatEvent
 import hr.bertlab.fluteassistant.audio.metronome.MetronomePlayer
 import hr.bertlab.fluteassistant.audio.tuner.ReferenceTonePlayer
 import hr.bertlab.fluteassistant.audio.tuner.TunerEngine
-import hr.bertlab.fluteassistant.audio.tuner.listenIn
 import hr.bertlab.fluteassistant.core.MonotonicClock
 import hr.bertlab.fluteassistant.core.log.LogTags
 import hr.bertlab.fluteassistant.core.log.Logger
@@ -49,6 +48,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -558,15 +561,21 @@ class NotesViewModel internal constructor(
         val isOpen: Boolean get() = job?.isActive == true
 
         /**
-         * Opens the microphone ([listenIn]): its frames to [onFrame] until the flow ends ([onEnd]) or fails ([onFailed]). A
+         * Opens the microphone ([TunerEngine.pitchFrames]): its frames to [onFrame] until the flow ends ([onEnd]) or fails ([onFailed]). A
          * flow that fails before its first suspension (a microphone that would not open) has run [onFailed] before there is
          * a job to keep, so the ear is closed here and not by [close], which would not find it open.
          */
         fun open(onFrame: (PitchFrame) -> Unit, onEnd: () -> Unit, onFailed: (Exception) -> Unit) {
-            job = engine.listenIn(viewModelScope, onFrame = onFrame, onEnd = onEnd) { e ->
-                job = null
-                onFailed(e)
-            }.takeIf { it.isActive }
+            job = engine.pitchFrames()
+                .onEach { onFrame(it) }
+                .onCompletion { e -> if (e == null) onEnd() }
+                .catch { e ->
+                    if (e !is Exception) throw e
+                    job = null
+                    onFailed(e)
+                }
+                .launchIn(viewModelScope)
+                .takeIf { it.isActive }
         }
 
         /** Closes the microphone; false, with nothing done, if it was closed. */

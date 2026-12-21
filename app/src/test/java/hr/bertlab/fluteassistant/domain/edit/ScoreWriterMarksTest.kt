@@ -128,7 +128,7 @@ class ScoreWriterMarksTest {
                     atoms(item).filter(only).forEach { allowed.merge(it, 1, Int::plus) }
                 }
                 // The second of two items that may join loses its articulations, and what the first has a kind of: a
-                // step written in another's place may become a note or a silence, so any two neighbours may join.
+                // step written in another's place may become a note or a silence, so any two neighbors may join.
                 fun allowJoin(first: LineItem?, second: LineItem?) {
                     if (first == null || second == null || first == Breath || second == Breath) return
                     val have = atoms(first).map(::kindOf)

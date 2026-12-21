@@ -77,7 +77,7 @@ class TunerUiStateTest {
         assertFalse("a failed microphone", tune(null).copy(micFailed = true).isPlainSilence)
     }
 
-    /** The calmer Tune view (2026-11-18): the flute in the note's colour only while it helps. */
+    /** The calmer Tune view (2026-11-18): the flute in the note's color only while it helps. */
     @Test
     fun `the flute is lit before a sound and on another note or octave, not on the chosen one`() {
         assertTrue("nothing heard: how to play it", tune(null).fingeringLit)

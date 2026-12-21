@@ -113,7 +113,7 @@ import hr.bertlab.fluteassistant.ui.common.LocalSideways
 import hr.bertlab.fluteassistant.ui.common.MusicSymbols
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.drawMusicSymbol
-import hr.bertlab.fluteassistant.ui.common.drawTextCentred
+import hr.bertlab.fluteassistant.ui.common.drawTextCentered
 import hr.bertlab.fluteassistant.ui.common.drawTextOnBaseline
 import hr.bertlab.fluteassistant.ui.common.facingRight
 import hr.bertlab.fluteassistant.ui.common.hopOnBeat
@@ -257,19 +257,19 @@ internal inline fun DrawScope.atStaff(scale: Float, room: Float, crossinline blo
 }
 
 /**
- * The staff's ink, the current note's colours, the lit rectangle's and the music font's paint, as the staff's drawing takes them. The
+ * The staff's ink, the current note's colors, the lit rectangle's and the music font's paint, as the staff's drawing takes them. The
  * walking animal recomposes the staff on each hop, and the steps that did not change skip because `TuneStaff` remembers
  * one instance of this and hands that same one down until the theme changes (a [Paint] is not a stable type).
  */
 internal data class StaffInk(
     /**
-     * The staff's ink, the text colour: the lines, the clef, the time and key signatures, bar and ledger lines, rests and
+     * The staff's ink, the text color: the lines, the clef, the time and key signatures, bar and ledger lines, rests and
      * their dots, the breath comma, slurs and the waiting arc, and since 2026-11-30 every part of a note too (the user's
-     * "like paper", spec `2026-11-30-flute-notes-like-paper-design.md`; a note had a colour of its own for two days before).
+     * "like paper", spec `2026-11-30-flute-notes-like-paper-design.md`; a note had a color of its own for two days before).
      */
     val line: Color,
     /**
-     * The current note's colours, one a letter, C to B (`FluteColors.litNote`, the names' colours since 2026-12-01): the
+     * The current note's colors, one a letter, C to B (`FluteColors.litNote`, the names' colors since 2026-12-01): the
      * note on the yellow rectangle is drawn in its letter's ([litNote]), every other note in [line].
      */
     val litNotes: List<Color>,
@@ -281,7 +281,7 @@ internal data class StaffInk(
      */
     val symbols: Paint,
 ) {
-    /** The colour the current note [pitch] is drawn in: the letter it is written on, as `noteColor` (D♯ is D's, since 2026-12-02). */
+    /** The color the current note [pitch] is drawn in: the letter it is written on, as `noteColor` (D♯ is D's, since 2026-12-02). */
     fun litNote(pitch: WrittenPitch): Color = litNotes[pitch.letter.ordinal]
 }
 
@@ -292,21 +292,21 @@ internal data class StaffInk(
  * same room, so notes and names line up and scroll as one) and, under the names, a row for what
  * each note earned in "Your turn" ([MarkRow]: a star in [marks] under the head, faint after a
  * retry; under the note whose time it is ([Listening.index] of [listening], since 2026-11-27) the note the phone hears
- * right now ([Listening.heardNow]) as a bubble in its own colour, so the child sees it listening; the wrong note last
+ * right now ([Listening.heardNow]) as a bubble in its own color, so the child sees it listening; the wrong note last
  * heard for a step ([Listening.wrong]) while its line stands; a step marked "another note" keeps that note's bubble
- * ([heardInstead]) and one marked "not heard" the grey dots). While the tune runs the knob's [animal] walks the
+ * ([heardInstead]) and one marked "not heard" the gray dots). While the tune runs the knob's [animal] walks the
  * staff at the knob's height ([WalkingAnimal]), hopping on to each beat's place. The treble clef
  * and the [score]'s time signature (the metronome's, which the view model keeps it in) stand at the left while the
  * steps scroll past after them, as the score writes them ([StaffLine.of], since 2026-11-26). Every symbol is the music font's
  * (since 2026-11-24, `ui/common/MusicSymbols`), in the staff's ink as a book prints it, a note too (since
- * 2026-11-30, the user's "like paper"), but for the note on the yellow rectangle, in its letter's colour
+ * 2026-11-30, the user's "like paper"), but for the note on the yellow rectangle, in its letter's color
  * ([StaffInk.litNote]; since 2026-12-01, a stronger shade before): each note at its true height, a filled head from a sixteenth to a
  * dotted quarter, an open head with the card in its hollow from a
  * half note up, a stem up on its right, ledger lines where it needs them, a flag on an eighth (two on a sixteenth)
  * alone in its beat group and a beam over the pieces shorter than a quarter that share one, a second beam or a hook
  * over sixteenths (the score's beams), a dot on a dotted value, and as much room after it as it is long
  * ([StaffGeometry.slotWidth]); a tied note is one note (since 2026-11-25, one step since 2026-11-26). A rest
- * is its rest symbol in ink over a grey 💤 pill; a breath the breath mark with 😮‍💨 over the
+ * is its rest symbol in ink over a gray 💤 pill; a breath the breath mark with 😮‍💨 over the
  * staff and no pill; a bar line follows every full bar, through the names too, and a note running
  * past one is drawn as heads tied under them over one pill with the bar line through it, a rest just
  * split under its one 💤 (since 2026-11-25; its pieces follow the beat, `Engraver`). The
@@ -1454,7 +1454,7 @@ internal fun lengthWords(name: String, length: Duration): String {
  * them where it crosses one, a note's heads tied, its names under them ([NameRow]) and, under
  * those, what it earned ([MarkRow]: [mark], or the wrong note [heard] for it). A screen reader
  * hears it once, by its whole length, then what it earned. The lit step stands on its yellow rectangle (`drawLitBand`,
- * since 2026-12-12), drawn under its neighbours, so the rectangle stops at their room and never covers a name, a head or
+ * since 2026-12-12), drawn under its neighbors, so the rectangle stops at their room and never covers a name, a head or
  * a bar line beside it; its name pill keeps its ink outline. With [onTap] (the writing staff, since 2026-11-24) a tap
  * anywhere in its box, the staff's height and the step's width, chooses it for the keys to change; a screen reader
  * hears it as "selected" when it is the [chosen] one, and can tap it ("Change this note"). A step narrower than 48 dp takes
@@ -1553,7 +1553,7 @@ private fun StaffStep(
 /**
  * The name of one step under its notes: one pill (since 2026-11-25, the user's pick "3": one key held once reads as one
  * note), as wide as the step's room on the staff less [StaffGeometry.PILL_GAP], its sign's room and the bar lines it
- * crosses included, in its letter's colour, with the name under the first head (in the first beat's room); a grey 💤 pill
+ * crosses included, in its letter's color, with the name under the first head (in the first beat's room); a gray 💤 pill
  * for a rest; each bar line the step crosses drawn through the pill. Until then a pill per piece, tied under them.
  */
 @Composable
@@ -1565,7 +1565,7 @@ private fun NameRow(item: LineItem, layout: StaffGeometry.StepLayout, modifier: 
 }
 
 /**
- * A step's one pill: the note's name in its letter's colour, or 💤 on grey for a rest, and the bar lines it crosses.
+ * A step's one pill: the note's name in its letter's color, or 💤 on gray for a rest, and the bar lines it crosses.
  * [along] moves the name inside the pill: on a running staff it goes along with the part of a long pill still in view
  * ([StaffGeometry.stuck], since 2026-11-28). Its outline is the ink whether the step is lit or not: the current step's
  * yellow is the rectangle behind it (since 2026-12-12; a yellow outline from 2026-12-11, a ring round the pill before).
@@ -1615,7 +1615,7 @@ private fun StepPill(item: LineItem, layout: StaffGeometry.StepLayout, modifier:
     }
 }
 
-/** A bar line through a step's pill, centred at [x] px from its left: as [PillBarLine] draws one between two steps. */
+/** A bar line through a step's pill, centered at [x] px from its left: as [PillBarLine] draws one between two steps. */
 private fun DrawScope.drawPillBarLine(x: Float, color: Color) {
     val width = PillBarLineWidth.toPx()
     drawRoundRect(color, topLeft = Offset(x - width / 2, 0f), size = Size(width, size.height), cornerRadius = CornerRadius(width / 2))
@@ -1624,7 +1624,7 @@ private fun DrawScope.drawPillBarLine(x: Float, color: Color) {
 /** A bar line's width through the names. */
 private val PillBarLineWidth = 3.dp
 
-/** A bar line through the names, as tall as a pill, in the text colour like the staff's. */
+/** A bar line through the names, as tall as a pill, in the text color like the staff's. */
 @Composable
 private fun PillBarLine() {
     val s = LocalStaffScale.current
@@ -1726,7 +1726,7 @@ private fun BreathMark(
                         ink.symbols, MusicSymbols.BREATH, x, TOP_LINE_Y + 9.75f,
                         StaffGeometry.EM * StaffGeometry.BREATH_SHARE, ink.line, Paint.Align.CENTER,
                     )
-                    drawTextCentred(face, Offset(x, BREATH_FACE_Y))
+                    drawTextCentered(face, Offset(x, BREATH_FACE_Y))
                 }
             },
     )

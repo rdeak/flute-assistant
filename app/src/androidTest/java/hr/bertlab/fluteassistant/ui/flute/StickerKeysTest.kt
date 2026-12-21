@@ -200,7 +200,7 @@ class StickerKeysTest {
     }
 
     @Test
-    fun a_sticker_off_on_a_rest_is_a_grey_key() {
+    fun a_sticker_off_on_a_rest_is_a_gray_key() {
         open.value = true
         off.value = setOf(Sticker.STACCATO, Sticker.ACCENT, Sticker.TENUTO)
         show()

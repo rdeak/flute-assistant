@@ -82,7 +82,7 @@ object PartEdit {
      * open, and [near] says which one of them was meant.
      *
      * The edit is the steps that differ between the two lines, and a step's slur is not part of what differs: the writer
-     * unslurs the note after an erased one, or after a rest or a note put in front of it, so such a neighbour is no part of
+     * unslurs the note after an erased one, or after a rest or a note put in front of it, so such a neighbor is no part of
      * the edit (a slur put on a step or taken off it changes nothing here). With `p` the steps they share at the start and
      * `s` at the end (counted so that they never overlap), the edit starts at [near] kept between the end of the shared
      * start and where the shared end begins, and takes `removed` steps of [before] for `put` steps of [after]. A step of the
@@ -124,7 +124,7 @@ private fun List<LineItem>.withoutBreathEnds(first: Int, last: Int): IntRange? {
     return if (from <= to) from..to else null
 }
 
-/** Whether two steps are the same but for a slur: a [Sounding]'s `slurred` is the writer's to change on a neighbour. */
+/** Whether two steps are the same but for a slur: a [Sounding]'s `slurred` is the writer's to change on a neighbor. */
 private fun sameStep(x: LineItem, y: LineItem): Boolean = x == y || x.unslurred() == y.unslurred()
 
 private fun LineItem.unslurred(): LineItem = if (this is Sounding && slurred) copy(slurred = false) else this

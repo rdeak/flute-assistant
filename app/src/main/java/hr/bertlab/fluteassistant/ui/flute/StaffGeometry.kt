@@ -254,7 +254,7 @@ internal object StaffGeometry {
      */
     const val REST_BLOCK_SHARE = 0.75f
 
-    /** A dotted half rest's dot, right of the rest's centre, a space up. */
+    /** A dotted half rest's dot, right of the rest's center, a space up. */
     const val REST_DOT_X = 13.5f
 
     /** The G line, the second from the bottom: the clef's baseline. */
@@ -331,7 +331,7 @@ internal object StaffGeometry {
     const val NOTES_END_PADDING = 4f
 
     /**
-     * The time signature's figures: centred at this x, each across two spaces of the staff. Halfway between the clef's
+     * The time signature's figures: centered at this x, each across two spaces of the staff. Halfway between the clef's
      * right edge and the notes' row (47.8; 50 for a day, where a note scrolled to the row's left edge sat 0.2 dp from the
      * 4; 48 before 2026-11-24), so the widest figure has 2.3 dp of air each side.
      */
@@ -344,7 +344,7 @@ internal object StaffGeometry {
     const val SIGNATURE_DROP_SHARE = 0.35f
 
     /**
-     * Half the widest single figure's ink at [SIGNATURE_SIZE] (Nunito Bold, measured: centred at 50 its ink ended at
+     * Half the widest single figure's ink at [SIGNATURE_SIZE] (Nunito Bold, measured: centered at 50 its ink ended at
      * 56.8): the figures keep left of [NOTES_CLIP]. A two-figure signature (12/8) reaches about 4 dp under the notes'
      * row and cannot move left without meeting the clef: a known case.
      */
@@ -353,7 +353,7 @@ internal object StaffGeometry {
     /**
      * The room a sign takes before a note's head (since 2026-11-16, sharps and flats): a step with a sign
      * ([LineMark.Step.sign], ♯ ♭ or ♮) is this much wider, everything in it after the sign moved right by it, so the sign
-     * never touches the note before. The sign's centre stands [SIGN_X] left of its head's centre, [SIGN_HALF_WIDTH] either side.
+     * never touches the note before. The sign's center stands [SIGN_X] left of its head's center, [SIGN_HALF_WIDTH] either side.
      */
     const val ACCIDENTAL_ROOM = 10f
     const val SIGN_X = 17f
@@ -379,7 +379,7 @@ internal object StaffGeometry {
     /** Where the time figures stand under [key]: [SIGNATURE_X] and the signature's room. */
     fun signatureX(key: KeySignature): Float = SIGNATURE_X + keyRoom(key)
 
-    /** One sign of a key signature: centred at [x], on the staff's [place] (0 = c¹, as a pitch's), a [sign]. */
+    /** One sign of a key signature: centered at [x], on the staff's [place] (0 = c¹, as a pitch's), a [sign]. */
     data class KeySign(val x: Float, val place: Int, val sign: Accidental)
 
     /**
@@ -561,7 +561,7 @@ internal object StaffGeometry {
     }
 
     /**
-     * How far under its head's centre a sign's ink reaches: the font's sharp at [SIGN_SHARE] hangs 15.03 under its line,
+     * How far under its head's center a sign's ink reaches: the font's sharp at [SIGN_SHARE] hangs 15.03 under its line,
      * the natural 14.5 (12 when the signs were drawn by hand, until 2026-11-24), and a little air.
      */
     const val SIGN_BELOW = 15.5f
@@ -603,7 +603,7 @@ internal object StaffGeometry {
 
     /**
      * Where the pieces of one step stand, in dp from the step's left: the room before the first head ([headRoom]: its
-     * sign's and its name's, none without either), the step's whole [width], each piece's head centre ([heads]), the middle of each
+     * sign's and its name's, none without either), the step's whole [width], each piece's head center ([heads]), the middle of each
      * piece's share of the step's one name pill ([pills], which only the muted arcs under the pills read) and the middle
      * of each bar line inside the step ([bars]).
      */
@@ -710,7 +710,7 @@ internal object StaffGeometry {
      * [slid] out past the start of the row's first place (both in dp at rest): all of it while the middle is in the first
      * place or after, less as it slides on, none half a beat's room out, where the head itself has just gone under the
      * row's edge. At none the lit head is not drawn (`drawStep`): a whole note's head is a dp wider than the row's cut
-     * allows, and stood there as a sliver in its letter's colour. Until 2026-12-12 its yellow ring faded by this too (5 dp
+     * allows, and stood there as a sliver in its letter's color. Until 2026-12-12 its yellow ring faded by this too (5 dp
      * of the ring, a disc before, stood at the row's edge on the third beat of every long note); the rectangle behind the
      * step is cut at the row's edge with the step, as its name is.
      */
@@ -811,7 +811,7 @@ internal object StaffGeometry {
         return maxOf(today, rowWidth - (NOTES_START - NOTES_CLIP + tuneWidth) * scale)
     }
 
-    /** A note head's centre from the start of its slot. */
+    /** A note head's center from the start of its slot. */
     const val HEAD_X = 14.5f
 
     /**
@@ -825,7 +825,7 @@ internal object StaffGeometry {
      * [HEAD_SHARE], the size of the tilted oval drawn before, so the animal, the slurs, the ties and the ledger lines
      * keep their numbers; a whole head at [WHOLE_SHARE], today's width. Every head, filled or open, is the font's
      * symbol in the staff's ink with nothing round it and nothing in an open one's hollow (since 2026-11-30; in its
-     * note's colour for two days before; `StaffDrawing`).
+     * note's color for two days before; `StaffDrawing`).
      */
     const val HEAD_RX = MusicSymbols.NOTE_WIDTH * LINE_GAP * HEAD_SHARE / 2
     const val HEAD_RY = MusicSymbols.NOTE_HALF_HEIGHT * LINE_GAP * HEAD_SHARE
@@ -838,16 +838,16 @@ internal object StaffGeometry {
      */
     const val HEAD_AIR = 1.25f
 
-    /** The stem, always up on the right of the head, in the staff's ink as the head is: from inside the head to [STEM_REACH] above its centre. */
+    /** The stem, always up on the right of the head, in the staff's ink as the head is: from inside the head to [STEM_REACH] above its center. */
     const val STEM_WIDTH = 2f
     const val STEM_X = HEAD_RX - STEM_WIDTH / 2
     const val STEM_START = 1f
     const val STEM_REACH = 50f
 
-    /** How far right of its head's centre an eighth's flag reaches: from its stem's left edge, the font's flag at its share. */
+    /** How far right of its head's center an eighth's flag reaches: from its stem's left edge, the font's flag at its share. */
     const val FLAG_RIGHT = STEM_X - STEM_WIDTH / 2 + MusicSymbols.FLAG_WIDTH * LINE_GAP * FLAG_SHARE
 
-    /** How far right of its head's centre a sixteenth's flags reach (since 2026-11-25), as [FLAG_RIGHT]. */
+    /** How far right of its head's center a sixteenth's flags reach (since 2026-11-25), as [FLAG_RIGHT]. */
     const val FLAG_SIXTEENTH_RIGHT = STEM_X - STEM_WIDTH / 2 + MusicSymbols.FLAG_SIXTEENTH_WIDTH * LINE_GAP * FLAG_SHARE
 
     /**
@@ -877,7 +877,7 @@ internal object StaffGeometry {
 
     /**
      * The beam over [stems] (each stem's x and today's top, [STEM_REACH] over its head, left to right, two or more), as a
-     * book lays it: through the higher end's top, slanting towards the other end as its notes do but by at most
+     * book lays it: through the higher end's top, slanting toward the other end as its notes do but by at most
      * [BEAM_MAX_SLANT]; flat at the group's highest top where a stem between would otherwise stand above it. So the
      * group's highest note keeps today's stem, every other stem grows up to the beam, and nothing reaches higher than
      * today's stems do (the room over the staff, [OVERFLOW_TOP], holds).
@@ -896,7 +896,7 @@ internal object StaffGeometry {
     const val LEDGER_HALF = 14.5f
 
     /**
-     * How far left of its head's centre a ledger line reaches: [LEDGER_HALF], or beside a sign a dp short of the sign's
+     * How far left of its head's center a ledger line reaches: [LEDGER_HALF], or beside a sign a dp short of the sign's
      * right edge, just past the head (the final review of 2026-11-16: it ran 3 dp into C♯4's sharp).
      */
     fun ledgerLeft(signed: Boolean): Float = if (signed) SIGN_X - SIGN_HALF_WIDTH - LEDGER_SIGN_AIR else LEDGER_HALF
@@ -918,7 +918,7 @@ internal object StaffGeometry {
      * at same time higlight note in notes lines and note name ... in background so it does not overlap adjundant note
      * names"). It took the place of the yellow ring round the step's heads (2026-11-28 to 2026-12-12; a disc before) and of
      * the band behind a held step alone. It fills the step's own room, so it stops where the next name's room starts, and
-     * the lit step stands under its neighbours; it reaches [LIT_AIR] over a head higher than [BAND_TOP] and, with no names
+     * the lit step stands under its neighbors; it reaches [LIT_AIR] over a head higher than [BAND_TOP] and, with no names
      * row, under one lower than the staff, as far as the ring did, so every room kept for the ring holds it.
      */
     const val LIT_AIR = 16f
@@ -986,18 +986,18 @@ internal object StaffGeometry {
      */
     fun pillArcTop(under: Float, pills: Boolean): Float? = if (pills) NAMES_TOP + PILL_HEIGHT + PILL_TIE_GAP + under else null
 
-    /** A tie, always under the heads: from [TIE_INSET] inside each head, [TIE_START] below its centre, curving to [TIE_CONTROL]. */
+    /** A tie, always under the heads: from [TIE_INSET] inside each head, [TIE_START] below its center, curving to [TIE_CONTROL]. */
     const val TIE_INSET = 4.5f
     const val TIE_START = 11f
     const val TIE_CONTROL = 22f
     const val TIE_WIDTH = 2f
 
-    /** How far under its heads' centre a tie's ink reaches: a quadratic dips halfway between its ends and its control point. */
+    /** How far under its heads' center a tie's ink reaches: a quadratic dips halfway between its ends and its control point. */
     const val TIE_LOW = (TIE_START + TIE_CONTROL) / 2 + TIE_WIDTH / 2
 
     /**
      * A slur (since 2026-11-16), always under the heads as the ties are, since every stem points up: its ends
-     * [SLUR_END_INSET] inside the end heads' centres and [SLUR_END_DROP] under them, its belly [SLUR_BELLY] and a dp
+     * [SLUR_END_INSET] inside the end heads' centers and [SLUR_END_DROP] under them, its belly [SLUR_BELLY] and a dp
      * more per [SLUR_BELLY_SPAN] of its length under the line from end to end, deeper where a head or a tie between
      * must be cleared by [SLUR_CLEAR], but never so deep that its middle comes within [SLUR_PILL_AIR] of the name
      * pills (under the lowest notes the pills win over the clearance); drawn as a crescent whose inner curve's control
@@ -1021,7 +1021,7 @@ internal object StaffGeometry {
     data class SlurCurve(val x0: Float, val y0: Float, val c1x: Float, val c1y: Float, val c2x: Float, val c2y: Float, val x1: Float, val y1: Float)
 
     /**
-     * The slur from the head at [x0] (its centre at [headY0]) to the head at [x1] ([headY1]), passing under every
+     * The slur from the head at [x0] (its center at [headY0]) to the head at [x1] ([headY1]), passing under every
      * (x, lowest y) of [clear]: the heads between its ends and the lowest points of the ties under them. Its control
      * points lie a quarter of the way in from each end, on the line from end to end moved down by the belly, so the
      * curve tilts with notes at different heights. It never comes lower than [floor]: [SLUR_PILL_AIR] over the names, which
@@ -1075,7 +1075,7 @@ internal object StaffGeometry {
         return 3 * u * u * t * 0.25f + 3 * u * t * t * 0.75f + t * t * t
     }
 
-    /** The 😮‍💨 over a breath: where its centre sits, and how big. */
+    /** The 😮‍💨 over a breath: where its center sits, and how big. */
     const val BREATH_FACE_Y = TOP_LINE_Y - 14f
     const val BREATH_FACE_SIZE = 14f
 

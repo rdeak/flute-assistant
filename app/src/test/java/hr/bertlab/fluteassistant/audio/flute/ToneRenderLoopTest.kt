@@ -8,13 +8,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.util.concurrent.ConcurrentLinkedQueue
+import kotlinx.coroutines.channels.Channel
 import kotlin.math.abs
 
 class ToneRenderLoopTest {
 
     private val sampleRate = 48_000
-    private val commands = ConcurrentLinkedQueue<ToneCommand>()
+    private val commands = Channel<ToneCommand>(Channel.UNLIMITED)
     private val synth = SustainedToneSynth(sampleRate, appFluteSamples)
     private val loop = ToneRenderLoop(synth, commands, sampleRate, blockFrames = 256, bufferFrames = 1024)
 
@@ -24,11 +24,11 @@ class ToneRenderLoopTest {
     fun `while running it applies the queued commands and renders`() {
         assertTrue(loop.next(running = true))
         assertTrue(loop.block.all { it == 0f })
-        commands.add(ToneCommand.On(440.0, 0.5f))
+        commands.trySend(ToneCommand.On(440.0, 0.5f))
         run(running = true, blocks = 20) // 107 ms: a1 has spoken
-        assertTrue(commands.isEmpty())
+        assertTrue(commands.isEmpty)
         assertTrue(loop.block.any { abs(it) > 0.1f })
-        commands.add(ToneCommand.Off)
+        commands.trySend(ToneCommand.Off)
         run(running = true, blocks = 40) // 213 ms: the note is down its release, its room rings
         assertTrue(!synth.isSilent)
         run(running = true, blocks = 400) // 2.1 s more, past the room
@@ -39,16 +39,16 @@ class ToneRenderLoopTest {
     /** Your turn's start: the microphone must not hear a note or the rooms that ring, so the loop passes a hush on. */
     @Test
     fun `a hush silences a note within 120 ms`() {
-        commands.add(ToneCommand.On(440.0, 0.5f))
+        commands.trySend(ToneCommand.On(440.0, 0.5f))
         run(running = true, blocks = 60)
-        commands.add(ToneCommand.Off)
-        commands.add(ToneCommand.On(660.0, 0.5f))
+        commands.trySend(ToneCommand.Off)
+        commands.trySend(ToneCommand.On(660.0, 0.5f))
         run(running = true, blocks = 10) // a room under a held note
-        commands.add(ToneCommand.Hush)
+        commands.trySend(ToneCommand.Hush)
         run(running = true, blocks = sampleRate * SustainedToneSynth.HUSH_MS / 1000 / 256 + 1)
-        assertTrue(commands.isEmpty())
+        assertTrue(commands.isEmpty)
         assertTrue(synth.isSilent)
-        commands.add(ToneCommand.On(440.0, 0.5f)) // and the voice is there for the next key
+        commands.trySend(ToneCommand.On(440.0, 0.5f)) // and the voice is there for the next key
         run(running = true, blocks = 20)
         assertTrue(loop.block.any { abs(it) > 0.1f })
     }
@@ -56,7 +56,7 @@ class ToneRenderLoopTest {
     /** The tuner's note and the notes game's: the length goes with the note, and the synth ends it. */
     @Test
     fun `the loop passes a note's length on`() {
-        commands.add(ToneCommand.On(440.0, 0.5f, lengthMs = 200))
+        commands.trySend(ToneCommand.On(440.0, 0.5f, lengthMs = 200))
         run(running = true, blocks = 30) // 160 ms: it sounds
         assertTrue(loop.block.any { abs(it) > 0.1f })
         run(running = true, blocks = 60) // 320 ms more: it has let itself go, and its room rings
@@ -74,7 +74,7 @@ class ToneRenderLoopTest {
             return FloatArray(100 * 256).also(synth::render)
         }
         fun looped(command: ToneCommand): FloatArray {
-            commands.add(command)
+            commands.trySend(command)
             val out = FloatArray(100 * 256)
             repeat(100) {
                 assertTrue(loop.next(running = true))
@@ -85,7 +85,7 @@ class ToneRenderLoopTest {
         val struck = looped(ToneCommand.On(440.0, 0.2f, swellTo = 0.5f, swellMs = 400))
         assertTrue("struck", struck.contentEquals(direct { noteOn(440.0, 0.2f, swellTo = 0.5f, swellMs = 400) }))
         assertTrue("not without it", !struck.contentEquals(direct { noteOn(440.0, 0.2f) }))
-        commands.add(ToneCommand.Off)
+        commands.trySend(ToneCommand.Off)
         repeat(1000) { loop.next(running = true) } // its room rings out
         val glided = looped(ToneCommand.Glide(440.0, 0.2f, swellTo = 0.5f, swellMs = 400))
         assertTrue("glided with nothing held", glided.contentEquals(direct { glide(440.0, 0.2f, swellTo = 0.5f, swellMs = 400) }))
@@ -98,7 +98,7 @@ class ToneRenderLoopTest {
             val direct = SustainedToneSynth(sampleRate, appFluteSamples).apply { noteOn(440.0, 0.5f, lengthMs = 600, steady = steady) }
             return FloatArray(100 * 256).also(direct::render)
         }
-        commands.add(ToneCommand.On(440.0, 0.5f, lengthMs = 600, steady = true))
+        commands.trySend(ToneCommand.On(440.0, 0.5f, lengthMs = 600, steady = true))
         val out = FloatArray(100 * 256)
         repeat(100) {
             assertTrue(loop.next(running = true))
@@ -113,10 +113,10 @@ class ToneRenderLoopTest {
     fun `it counts how long nothing has sounded and nothing was asked for`() {
         run(running = true, blocks = 94)
         assertEquals(501L, loop.idleMs) // 94 blocks of 256 at 48 kHz
-        commands.add(ToneCommand.Hush) // asked for, though nothing sounds
+        commands.trySend(ToneCommand.Hush) // asked for, though nothing sounds
         run(running = true, blocks = 1)
         assertEquals(0L, loop.idleMs)
-        commands.add(ToneCommand.On(440.0, 0.5f, lengthMs = 100))
+        commands.trySend(ToneCommand.On(440.0, 0.5f, lengthMs = 100))
         run(running = true, blocks = 94) // the note and some of its room
         assertEquals(0L, loop.idleMs)
         var blocks = 0
@@ -131,22 +131,23 @@ class ToneRenderLoopTest {
     /** Rotation: this loop was closed with a note sounding while its successor already serves the keys. */
     @Test
     fun `a retired loop leaves the queue to its successor`() {
-        commands.add(ToneCommand.On(440.0, 0.5f))
+        commands.trySend(ToneCommand.On(440.0, 0.5f))
         run(running = true, blocks = 10)
-        commands.add(ToneCommand.On(660.0, 0.5f)) // a press meant for the loop that replaced this one
+        commands.trySend(ToneCommand.On(660.0, 0.5f)) // a press meant for the loop that replaced this one
         var blocks = 0
         while (loop.next(running = false)) assertTrue("the retired loop should end", ++blocks < 1000)
-        assertEquals(listOf<ToneCommand>(ToneCommand.On(660.0, 0.5f)), commands.toList())
+        assertEquals(ToneCommand.On(660.0, 0.5f), commands.tryReceive().getOrNull())
+        assertTrue(commands.isEmpty)
         assertTrue(synth.isSilent)
     }
 
     /** A closed loop does not wait for the rooms to ring out (a second and more): it hushes them. */
     @Test
     fun `a retired loop hushes a note and the rooms that ring`() {
-        commands.add(ToneCommand.On(440.0, 0.5f))
+        commands.trySend(ToneCommand.On(440.0, 0.5f))
         run(running = true, blocks = 60)
-        commands.add(ToneCommand.Off)
-        commands.add(ToneCommand.On(660.0, 0.5f))
+        commands.trySend(ToneCommand.Off)
+        commands.trySend(ToneCommand.On(660.0, 0.5f))
         run(running = true, blocks = 10) // a room under a held note
         var blocks = 0
         while (loop.next(running = false)) blocks++
@@ -158,7 +159,7 @@ class ToneRenderLoopTest {
     /** The track's buffer still holds the end of the fade when the last sample is rendered; flushing it would click. */
     @Test
     fun `after the fade reaches silence it writes one track buffer of silence before it ends`() {
-        commands.add(ToneCommand.On(440.0, 0.5f))
+        commands.trySend(ToneCommand.On(440.0, 0.5f))
         run(running = true, blocks = 10)
         var silentBlocks = 0
         var blocks = 0
@@ -176,16 +177,16 @@ class ToneRenderLoopTest {
 
     // The flute's stream with a piano (since 2026-12-08): what Play asks for at one moment comes as one command.
 
-    private val duetCommands = ConcurrentLinkedQueue<ToneCommand>()
+    private val duetCommands = Channel<ToneCommand>(Channel.UNLIMITED)
     private val duetFlute = SustainedToneSynth(sampleRate, appFluteSamples)
     private val piano = PianoSynth(sampleRate, appPianoSamples)
     private val duet = ToneRenderLoop(duetFlute, duetCommands, sampleRate, blockFrames = 256, bufferFrames = 1024, piano = piano)
 
     /** [blocks] blocks of [loop], with [asks] queued before the block of the same index (one moment each). */
-    private fun played(loop: ToneRenderLoop, queue: ConcurrentLinkedQueue<ToneCommand>, blocks: Int, asks: Map<Int, List<PlayAsk>>): FloatArray {
+    private fun played(loop: ToneRenderLoop, queue: Channel<ToneCommand>, blocks: Int, asks: Map<Int, List<PlayAsk>>): FloatArray {
         val out = FloatArray(blocks * 256)
         for (b in 0 until blocks) {
-            asks[b]?.let { queue.add(ToneCommand.of(it, 0.5f)) }
+            asks[b]?.let { queue.trySend(ToneCommand.of(it, 0.5f)) }
             assertTrue(loop.next(running = true))
             loop.block.copyInto(out, b * 256)
         }
@@ -194,7 +195,7 @@ class ToneRenderLoopTest {
 
     /** What the flute alone plays: a loop with no piano, asked the flute's part of [asks]. */
     private fun fluteAlone(blocks: Int, asks: Map<Int, List<PlayAsk>>): FloatArray {
-        val queue = ConcurrentLinkedQueue<ToneCommand>()
+        val queue = Channel<ToneCommand>(Channel.UNLIMITED)
         val alone = ToneRenderLoop(SustainedToneSynth(sampleRate, appFluteSamples), queue, sampleRate, blockFrames = 256, bufferFrames = 1024)
         return played(alone, queue, blocks, asks.mapValues { (_, it) -> it.filter { ask -> ask !is PlayAsk.PianoOn && ask !is PlayAsk.PianoOff } })
     }
@@ -203,7 +204,7 @@ class ToneRenderLoopTest {
     fun `a flute and a piano note asked together start in the same block`() {
         val asks = mapOf(0 to listOf(PlayAsk.FluteOn(69), PlayAsk.PianoOn(60)))
         val both = played(duet, duetCommands, 1, asks)
-        assertTrue(duetCommands.isEmpty())
+        assertTrue(duetCommands.isEmpty)
         assertFalse(duetFlute.isSilent)
         assertFalse(piano.isSilent)
         assertFalse("the piano is in the first block", both.contentEquals(fluteAlone(1, asks)))
@@ -215,7 +216,7 @@ class ToneRenderLoopTest {
         assertTrue(played(duet, duetCommands, 300, flute).contentEquals(fluteAlone(300, flute)))
         // And once a piano note has rung out, the flute's again.
         val withPiano = mapOf(0 to listOf(PlayAsk.FluteOn(69), PlayAsk.PianoOn(72)), 10 to listOf(PlayAsk.PianoOff(72)))
-        val queue = ConcurrentLinkedQueue<ToneCommand>()
+        val queue = Channel<ToneCommand>(Channel.UNLIMITED)
         val loop = ToneRenderLoop(SustainedToneSynth(sampleRate, appFluteSamples), queue, sampleRate, 256, 1024, piano = PianoSynth(sampleRate, appPianoSamples))
         val both = played(loop, queue, 200, withPiano)
         val alone = fluteAlone(200, withPiano)
@@ -227,7 +228,7 @@ class ToneRenderLoopTest {
     @Test
     fun `a piano not loaded yet is silent and the flute sounds`() {
         val unread = PianoSynth(sampleRate, PianoSamples { error("not read yet") })
-        val queue = ConcurrentLinkedQueue<ToneCommand>()
+        val queue = Channel<ToneCommand>(Channel.UNLIMITED)
         val loop = ToneRenderLoop(SustainedToneSynth(sampleRate, appFluteSamples), queue, sampleRate, 256, 1024, piano = unread)
         val asks = mapOf(0 to listOf(PlayAsk.FluteOn(69), PlayAsk.PianoOn(60), PlayAsk.PianoOn(64)))
         val out = played(loop, queue, 40, asks)
@@ -240,7 +241,7 @@ class ToneRenderLoopTest {
     fun `hush silences a held chord`() {
         played(duet, duetCommands, 20, mapOf(0 to listOf(PlayAsk.PianoOn(60), PlayAsk.PianoOn(64), PlayAsk.PianoOn(67))))
         assertTrue(duet.block.any { abs(it) > 0.01f })
-        duetCommands.add(ToneCommand.Hush)
+        duetCommands.trySend(ToneCommand.Hush)
         repeat(sampleRate * SustainedToneSynth.HUSH_MS / 1000 / 256 + 1) { assertTrue(duet.next(running = true)) }
         assertTrue(piano.isSilent) // within the hush's time; its last block holds the fade's end
         assertTrue(duet.next(running = true))
@@ -262,7 +263,7 @@ class ToneRenderLoopTest {
     fun `an idle stream does not close under a ringing piano`() {
         played(duet, duetCommands, 94, mapOf(0 to listOf(PlayAsk.PianoOn(48))))
         assertEquals(0L, duet.idleMs)
-        duetCommands.add(ToneCommand.of(listOf(PlayAsk.PianoOff(48)), 0.5f))
+        duetCommands.trySend(ToneCommand.of(listOf(PlayAsk.PianoOff(48)), 0.5f))
         var blocks = 0
         while (!piano.isSilent) {
             assertTrue(duet.next(running = true))

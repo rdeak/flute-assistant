@@ -34,7 +34,7 @@ import kotlin.math.min
  * The fingering chart as the child's teacher draws it on her sheet (since 2026-11-25, the user's pick "A, the teacher's
  * way"; spec `2026-11-25-fingering-chart-teachers-way-design.md`): the head end on the left, no tube, and the fifteen
  * keys a finger touches where and in the shapes the sheet draws them ([FingeringGeometry]). The keys [midi] presses
- * (`FluteFingerings`) are filled in [color], the note's letter colour unless the caller says otherwise, with an ink
+ * (`FluteFingerings`) are filled in [color], the note's letter color unless the caller says otherwise, with an ink
  * outline, and the rest are open; the note is named for accessibility. With no [midi] every key is open and nothing is
  * said. No words: the Fingers tab writes the hands' names round it. It keeps its own shape ([FINGERING_ASPECT_RATIO],
  * 340 x 56), so a caller gives it a width or a height. The tuner, Listen to me and the Fingers tab all show this one
@@ -70,19 +70,19 @@ fun FingeringDiagram(
 }
 
 /**
- * [FingeringDiagram] for a written note (since 2026-12-02): the keys its sound presses, filled in its letter's colour and
+ * [FingeringDiagram] for a written note (since 2026-12-02): the keys its sound presses, filled in its letter's color and
  * named as written, so Listen to me's "Check your fingers" under a file's D♯ says "Fingering for D♯5", not E♭5.
  */
 @Composable
 fun FingeringDiagram(pitch: Pitch, modifier: Modifier = Modifier) =
     FingeringDiagram(pitch.midi, modifier, color = noteColor(pitch), name = noteLabel(pitch))
 
-/** One key in its [Spot.shape], turned about its centre: filled, then outlined [line] wide. */
+/** One key in its [Spot.shape], turned about its center: filled, then outlined [line] wide. */
 private fun DrawScope.spot(place: Spot, unit: Float, fill: Color, outline: Color, line: Float) {
-    val centre = Offset(place.x * unit, place.y * unit)
+    val center = Offset(place.x * unit, place.y * unit)
     val size = Size(place.width * unit, place.height * unit)
-    val topLeft = Offset(centre.x - size.width / 2, centre.y - size.height / 2)
-    rotate(place.turn, pivot = centre) {
+    val topLeft = Offset(center.x - size.width / 2, center.y - size.height / 2)
+    rotate(place.turn, pivot = center) {
         when (place.shape) {
             Shape.OVAL -> {
                 drawOval(fill, topLeft, size)
@@ -104,7 +104,7 @@ private fun DrawScope.spot(place: Spot, unit: Float, fill: Color, outline: Color
 
 /**
  * Half an oval filling the box at [topLeft] of [size]: its straight edge is the box's right side for the [left] half
- * and its left side otherwise, and its curve is half the ellipse centred on the middle of that edge, as wide each way
+ * and its left side otherwise, and its curve is half the ellipse centered on the middle of that edge, as wide each way
  * as the box. The thumb key's two halves, side by side, make one oval cut in two.
  */
 private fun halfOval(topLeft: Offset, size: Size, left: Boolean): Path = Path().apply {
@@ -122,8 +122,8 @@ private const val OPEN_LINE = 2.5f
 private const val CORNER_SHARE = 0.42f
 
 /**
- * The pressed keys' grey while the right note sounds: halfway from an open key's fill to the muted words, so the fingering
- * stays readable and quiet by day and at night (`border`, the first grey, was nearly an open key's fill at night: the
+ * The pressed keys' gray while the right note sounds: halfway from an open key's fill to the muted words, so the fingering
+ * stays readable and quiet by day and at night (`border`, the first gray, was nearly an open key's fill at night: the
  * final review of 2026-11-18). The tuner's, and Hold's since 2026-11-28.
  */
 internal fun quietKeys(colors: FluteColors): Color = lerp(colors.raised, colors.mutedText, 0.5f)

@@ -25,14 +25,14 @@ import kotlin.math.abs
 /**
  * The engine's [AudioTap] on a real microphone (the emulator's: silence under `-no-audio`, which
  * is enough, the hops still come). Every hop the detector sees reaches the tap, and none after
- * the collector cancelled: the debug build's session recorder keeps the hops, and a "Your turn"
+ * the collector canceled: the debug build's session recorder keeps the hops, and a "Your turn"
  * run started within one hop (43 ms) of the one before must not begin with that run's last hop.
  */
 @RunWith(AndroidJUnit4::class)
 class AudioRecordTunerEngineTest {
 
     private class CountingTap : AudioTap {
-        @Volatile var cancelled = false
+        @Volatile var canceled = false
         @Volatile var opened = false
         @Volatile var closed = false
         val hops = AtomicInteger()
@@ -44,7 +44,7 @@ class AudioRecordTunerEngineTest {
 
         override fun samples(chunk: FloatArray, count: Int) {
             hops.incrementAndGet()
-            if (cancelled) late.incrementAndGet()
+            if (canceled) late.incrementAndGet()
         }
 
         override fun closed() {
@@ -64,15 +64,15 @@ class AudioRecordTunerEngineTest {
 
         val job = launch { engine.pitchFrames().collect { frames.incrementAndGet() } }
         withTimeout(10_000) { while (frames.get() < 10) delay(20) }
-        // cancel() marks the engine's producer cancelled before it returns; the hop its blocking
+        // cancel() marks the engine's producer canceled before it returns; the hop its blocking
         // read is in the middle of returns up to 43 ms later and must not reach the tap.
         job.cancel()
-        tap.cancelled = true
+        tap.canceled = true
         job.join()
 
         assertTrue("the tap was told the microphone opened", tap.opened)
         assertTrue("the tap was told the microphone closed", tap.closed)
-        assertEquals("hops handed to the tap after the collector cancelled", 0, tap.late.get())
+        assertEquals("hops handed to the tap after the collector canceled", 0, tap.late.get())
         assertTrue("the tap saw every frame the collector got (${tap.hops.get()} of ${frames.get()})", tap.hops.get() >= frames.get())
     }
 

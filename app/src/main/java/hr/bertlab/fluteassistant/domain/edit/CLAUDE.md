@@ -26,7 +26,7 @@ What must not be broken:
   too; a tap on a bar line is the tap on the step or breath before it, since 2026-12-15: the view model gives `tapStep` its
   index, so a second tap on the bar line the caret stands on chooses that step) and `placeCaret` (the clef, the card). A key
   with nothing chosen always adds a step of its own at the caret: a note added inside a slur is joined into it on both
-  sides but never merges into a neighbour of its pitch (the slur breaks there); the one merge is a waiting ⌒ and the step
+  sides but never merges into a neighbor of its pitch (the slur breaks there); the one merge is a waiting ⌒ and the step
   before's pitch, a tie, and `Line.order` still makes the rest key beside a silence lengthen it. 🧽 with nothing chosen
   is a backspace, ⌒ joins from the step before the caret and a sticker goes on the last step before it that is not a
   breath (`canJoin`, `joinFrom`, `stickerTarget`, `canStick` take the caret).

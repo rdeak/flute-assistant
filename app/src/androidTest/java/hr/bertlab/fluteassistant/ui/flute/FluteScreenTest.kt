@@ -216,7 +216,7 @@ class FluteScreenTest {
                             onOctave = { octaves += it },
                             onTogglePlayback = { playToggles++ },
                             // As the view model: an erase with a step chosen removes it and lets the choice go. Its
-                            // answer is the next of [eraseAnswers], else true: false is a press that only cancelled.
+                            // answer is the next of [eraseAnswers], else true: false is a press that only canceled.
                             onEraseLast = {
                                 erases++
                                 state.value = state.value.copy(selected = null)
@@ -690,7 +690,7 @@ class FluteScreenTest {
 
     /**
      * A tied note is lit as the one note it is (since 2026-11-25; one step since 2026-11-26): here the key held on a tie
-     * press, which grows that note, the same `litIndex` that Play and Your turn light. Its one head is its letter's colour,
+     * press, which grows that note, the same `litIndex` that Play and Your turn light. Its one head is its letter's color,
      * on the yellow rectangle (since 2026-12-12; a ring round it before).
      */
     @Test
@@ -718,7 +718,7 @@ class FluteScreenTest {
     }
 
     /**
-     * Each sign of a key signature stands centred in its room after the clef, as a note's sign stands centred before its
+     * Each sign of a key signature stands centered in its room after the clef, as a note's sign stands centered before its
      * head: the first one's ink starts at the room's left, and air is left before the time figures (Task 5's pictures:
      * drawn from their left edge, the last flat ran into the 4).
      */
@@ -1226,7 +1226,7 @@ class FluteScreenTest {
     private fun Color.near(other: Color) = abs(red - other.red) + abs(green - other.green) + abs(blue - other.blue) < 0.15f
 
     /**
-     * In silence nothing stands under the note whose time it is: the grey dots there went with the run that waited at
+     * In silence nothing stands under the note whose time it is: the gray dots there went with the run that waited at
      * each note (2026-11-27); the dots now stand only under a step marked "not heard". The note heard now is
      * [the_note_heard_now_stands_under_the_note_whose_time_it_is].
      */
@@ -1475,7 +1475,7 @@ class FluteScreenTest {
         val row = marksRow(compose.onNodeWithContentDescription("G4, 1 beat, not heard").captureToImage().toPixelMap())
         val card = row.first()
         assertTrue("the listening dots' ring should be drawn, not nothing", row.count { !it.near(card) } > row.size / 20)
-        assertTrue("grey dots, not a note's bubble", row.none { it.near(noteColor(67)) })
+        assertTrue("gray dots, not a note's bubble", row.none { it.near(noteColor(67)) })
     }
 
     @Test
@@ -2144,7 +2144,7 @@ class FluteScreenTest {
         assertEquals("nothing under d and e, not joined", 0, inkIn(row, first + beat + 6, first + 2 * beat - 6, 166f + room, 180f + room))
         state.value = state.value.copy(joinWaiting = true)
         val waiting = compose.onNodeWithContentDescription("Your tune, 3 notes").captureToImage().toPixelMap()
-        // From 10.5 right of e¹'s centre: its head's edge, the font's since 2026-11-24, reaches 151.9 at 6 (the final review).
+        // From 10.5 right of e¹'s center: its head's edge, the font's since 2026-11-24, reaches 151.9 at 6 (the final review).
         assertTrue("a dashed arc runs on from e", inkIn(waiting, first + 2 * beat + 10.5f, first + 2 * beat + 26, 152f + room, 168f + room) > 0)
     }
 
@@ -2294,51 +2294,51 @@ class FluteScreenTest {
         assertTrue("E's key should be down for its E♭: its name sits lower than D's ($e, $d)", (e.top - d.top).value > 2f)
     }
 
-    /** The colour an on-screen name's text is drawn in, from its layout. */
-    private fun nameColour(name: String): Color {
+    /** The color an on-screen name's text is drawn in, from its layout. */
+    private fun nameColor(name: String): Color {
         val layouts = mutableListOf<TextLayoutResult>()
         compose.onNodeWithText(name, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
         return layouts.single().layoutInput.style.color
     }
 
     /**
-     * An off key's name is the theme's muted text, whole (since 2026-12-01, "keys B": a grey key with a muted name), so it
-     * reads about 6 to 1 on the grey by day and at night, where ink was lost on the night's grey; an on key's is ink.
+     * An off key's name is the theme's muted text, whole (since 2026-12-01, "keys B": a gray key with a muted name), so it
+     * reads about 6 to 1 on the gray by day and at night, where ink was lost on the night's gray; an on key's is ink.
      */
     @Test
     fun an_off_keys_name_is_the_muted_text_by_day() {
         show(FluteUiState(signWaiting = true))
-        assertEquals("D, off", LightFluteColors.mutedText, nameColour("D4"))
-        assertEquals("C♯, on", InkOnFill, nameColour("C♯4"))
+        assertEquals("D, off", LightFluteColors.mutedText, nameColor("D4"))
+        assertEquals("C♯, on", InkOnFill, nameColor("C♯4"))
     }
 
     @Test
     fun an_off_keys_name_is_the_muted_text_at_night() {
         show(FluteUiState(signWaiting = true), dark = true)
-        assertEquals("D, off", DarkFluteColors.mutedText, nameColour("D4"))
+        assertEquals("D, off", DarkFluteColors.mutedText, nameColor("D4"))
     }
 
-    /** The chosen octave's pill is the chosen colour, not yellow (since 2026-12-01, "b light, a dark": yellow means now). */
+    /** The chosen octave's pill is the chosen color, not yellow (since 2026-12-01, "b light, a dark": yellow means now). */
     @Test
-    fun the_chosen_octave_pill_is_the_chosen_colour() {
+    fun the_chosen_octave_pill_is_the_chosen_color() {
         needsDevice()
         show(FluteUiState())
         val pill = compose.onNodeWithContentDescription("Octave 4").captureToImage().toPixelMap() // C4 to B4, the first
         val fill = pill[pill.width / 2, (pill.height * 0.15f).toInt()] // above the name, inside the outline
-        assertTrue("the first octave's pill is the chosen colour, is $fill", fill.isNear(LightFluteColors.chosen, 0.03f))
+        assertTrue("the first octave's pill is the chosen color, is $fill", fill.isNear(LightFluteColors.chosen, 0.03f))
     }
 
     @Test
     fun a_key_held_while_the_sign_waits_is_not_faded() {
         needsDevice()
-        // D is held when ♯♭ is tapped: it still sounds, so it is drawn whole; A, not held, is off (a grey key).
+        // D is held when ♯♭ is tapped: it still sounds, so it is drawn whole; A, not held, is off (a gray key).
         show(FluteUiState(score = score(listOf(note(62, HoldLength.EIGHTH))), held = Held(62, index = 0), signWaiting = true))
         fun fill(name: String): Color = compose.onNodeWithContentDescription(name).captureToImage().toPixelMap()
             .let { it[(it.width * 0.14f).toInt(), it.height / 2] }
         assertTrue("held D should be whole, is ${fill("D4")}", fill("D4").near(noteColor(62)))
         assertFalse("A, not held, should be off, is ${fill("A4")}", fill("A4").near(noteColor(69)))
-        // Since 2026-12-01 (the user's "keys B") an off key is a crisp grey key, not its colour seen through.
-        assertTrue("A, off, is the grey key, is ${fill("A4")}", fill("A4").isNear(LightFluteColors.track, 0.03f))
+        // Since 2026-12-01 (the user's "keys B") an off key is a crisp gray key, not its color seen through.
+        assertTrue("A, off, is the gray key, is ${fill("A4")}", fill("A4").isNear(LightFluteColors.track, 0.03f))
         // The name, whole: the darkest pixel in the key's middle half is the muted text (a faded name's is about #A0A9BE,
         // ink's #1F2440; the outline, which the whole key's pixels would also hold, is outside the middle half).
         val darkest = middleHalf(compose.onNodeWithContentDescription("A4").captureToImage().toPixelMap()).minBy { it.luminance() }
@@ -2350,16 +2350,16 @@ class FluteScreenTest {
         (map.width / 4 until map.width * 3 / 4).flatMap { x -> (map.height / 4 until map.height * 3 / 4).map { y -> map[x, y] } }
 
     /**
-     * An off tool key (⌒ with nothing to join, on an empty tune) is the crisp grey key with its picture faded inside it
+     * An off tool key (⌒ with nothing to join, on an empty tune) is the crisp gray key with its picture faded inside it
      * (since 2026-12-01, "keys B": a tool shows a picture, which fades, where a letter key's name does not).
      */
     @Test
-    fun an_off_tool_key_is_grey_with_its_picture_faded() {
+    fun an_off_tool_key_is_gray_with_its_picture_faded() {
         needsDevice()
         show(FluteUiState())
         val join = compose.onNodeWithContentDescription("Join to the next note").captureToImage().toPixelMap()
         val fill = join[(join.width * 0.14f).toInt(), join.height / 2]
-        assertTrue("the off ⌒ is the grey key, is $fill", fill.isNear(LightFluteColors.track, 0.03f))
+        assertTrue("the off ⌒ is the gray key, is $fill", fill.isNear(LightFluteColors.track, 0.03f))
         val darkest = middleHalf(join).minBy { it.luminance() }
         assertTrue("its arc is faded, not ink: its darkest is $darkest", darkest.luminance() > InkOnFill.luminance() + 0.1f)
     }
@@ -2416,8 +2416,8 @@ class FluteScreenTest {
      */
     private fun roomOf(captured: PixelMap): Float = captured.height / compose.density.density - StaffGeometry.TOTAL_HEIGHT
 
-    /** Pixels of [colour] in [step]'s first [width] dp, within 10 dp of [y] on the staff, the staff's lines left out. */
-    private fun signInk(step: PixelMap, width: Float, y: Float, colour: Color): Int {
+    /** Pixels of [color] in [step]'s first [width] dp, within 10 dp of [y] on the staff, the staff's lines left out. */
+    private fun signInk(step: PixelMap, width: Float, y: Float, color: Color): Int {
         val d = compose.density
         val room = roomOf(step)
         val lines = (0..4).map { StaffGeometry.TOP_LINE_Y + room + it * StaffGeometry.LINE_GAP }
@@ -2426,7 +2426,7 @@ class FluteScreenTest {
             for (py in with(d) { (y + room - 10f).dp.roundToPx() } until with(d) { (y + room + 10f).dp.roundToPx() }) {
                 val inDp = py / d.density
                 if (lines.any { kotlin.math.abs(it - inDp) < 1.6f }) continue
-                if (step[x, py].near(colour)) count++
+                if (step[x, py].near(color)) count++
             }
         }
         return count
@@ -2434,15 +2434,15 @@ class FluteScreenTest {
 
     /**
      * What a note that is not current must not show on the flute's staff (since 2026-11-30, the user's "like paper"): a
-     * letter's own colour, which the current note is drawn in, by day and at night. Since 2026-12-01 (Rainbow) E is a
+     * letter's own color, which the current note is drawn in, by day and at night. Since 2026-12-01 (Rainbow) E is a
      * gold and no longer `Sun`, the yellow of the ring and of a held step's band then, so neither counted as a letter's
-     * colour here; until then this had to stay off a box that held a lit ring or a held band. The lit rectangle (since
-     * 2026-12-12) is no letter's colour either.
+     * color here; until then this had to stay off a box that held a lit ring or a held band. The lit rectangle (since
+     * 2026-12-12) is no letter's color either.
      */
-    private val lettersColours = NoteLetterColors + LightFluteColors.litNote + DarkFluteColors.litNote
+    private val lettersColors = NoteLetterColors + LightFluteColors.litNote + DarkFluteColors.litNote
 
-    private fun assertNoLettersColour(what: String, pixels: List<Color>) =
-        assertTrue("$what has no letter's colour", pixels.none { pixel -> lettersColours.any { pixel.isNear(it) } })
+    private fun assertNoLettersColor(what: String, pixels: List<Color>) =
+        assertTrue("$what has no letter's color", pixels.none { pixel -> lettersColors.any { pixel.isNear(it) } })
 
     @Test
     fun the_signs_are_drawn_before_their_heads() {
@@ -2466,7 +2466,7 @@ class FluteScreenTest {
 
     /**
      * At night a rest is the night's ink, and so are a note's own sharp, its stem and its flag (since 2026-11-30; the
-     * note's night shade for two days before), with none of the day's ink on any of them and no letter's colour on the
+     * note's night shade for two days before), with none of the day's ink on any of them and no letter's color on the
      * note's. Each is read in its own box with the staff's lines left out (they are night ink themselves, and would pass
      * the check with nothing drawn; the final review of 2026-11-24). Not the whole staff: the name pills write in the
      * day's ink on their fills by design.
@@ -2496,12 +2496,12 @@ class FluteScreenTest {
             val pixels = (with(d) { x0.dp.roundToPx() } until with(d) { x1.dp.roundToPx() }).flatMap { x -> rows.map { py -> row[x, py] } }
             assertTrue("$name has the night ink", pixels.any { it.isNear(DarkFluteColors.text) })
             assertTrue("$name has none of the day ink", pixels.none { it.isNear(LightFluteColors.text) })
-            if (name != "the rest") assertNoLettersColour(name, pixels)
+            if (name != "the rest") assertNoLettersColor(name, pixels)
         }
     }
 
     /**
-     * 2026-11-30: a note is the staff's ink, the font's own shape with no letter's colour and no edge; an open head's
+     * 2026-11-30: a note is the staff's ink, the font's own shape with no letter's color and no edge; an open head's
      * hollow is the card.
      */
     private fun assertANoteIsTheStaffsInk(dark: Boolean) {
@@ -2525,8 +2525,8 @@ class FluteScreenTest {
         val rows = (with(d) { (y - StaffGeometry.HEAD_RY - 1.5f).dp.roundToPx() }..with(d) { (y + StaffGeometry.HEAD_RY + 1.5f).dp.roundToPx() })
             .filter { py -> lines.none { abs(it - py / d.density) < 1.6f } }
         val across = with(d) { (first - StaffGeometry.HEAD_RX - 1.5f).dp.roundToPx() }..with(d) { (first + StaffGeometry.HEAD_RX + 1.5f).dp.roundToPx() }
-        assertNoLettersColour("the head's box", rows.flatMap { py -> across.map { row[it, py] } })
-        // No edge round the head. Only the night can tell: by day the outline and the staff's ink are one colour.
+        assertNoLettersColor("the head's box", rows.flatMap { py -> across.map { row[it, py] } })
+        // No edge round the head. Only the night can tell: by day the outline and the staff's ink are one color.
         if (dark) assertEquals("no edge round the head", 0, rows.sumOf { py -> across.count { row[it, py].isNear(colors.outline, 0.03f) } })
     }
 
@@ -2545,7 +2545,7 @@ class FluteScreenTest {
 
     /**
      * The chosen (or playing) step stands on the yellow rectangle (since 2026-12-12; a ring round it from 2026-11-28, a disc
-     * before). Since the evening of 2026-11-30 the current note's head is its letter's colour, not the ink: since 2026-12-01
+     * before). Since the evening of 2026-11-30 the current note's head is its letter's color, not the ink: since 2026-12-01
      * the name's own (E's gold, Rainbow; that morning 2.0.2's yellow, `Sun` itself), a stronger shade before. The head is
      * read within 5 dp of its middle; between its edge (about 8 dp out on this row) and the step's room's edge (14.5) is the
      * rectangle, where the ring's card and the ring stood, and past the room the card.
@@ -2588,7 +2588,7 @@ class FluteScreenTest {
     }
 
     /**
-     * 2026-11-30: a beam is one beam in the staff's ink, by each stem and midway between them, where it changed colour
+     * 2026-11-30: a beam is one beam in the staff's ink, by each stem and midway between them, where it changed color
      * for two days (and where the card once showed through as a hairline).
      */
     @Test
@@ -2659,10 +2659,10 @@ class FluteScreenTest {
         assertStaffInkOnly("the bar line", (-1..1).map { row.at(bar + it, at) })
     }
 
-    /** [pixels] hold the night's staff ink and no letter's colour. */
+    /** [pixels] hold the night's staff ink and no letter's color. */
     private fun assertStaffInkOnly(what: String, pixels: List<Color>) {
         assertTrue("$what is in the night's ink", pixels.any { it.isNear(DarkFluteColors.text) })
-        assertNoLettersColour(what, pixels)
+        assertNoLettersColor(what, pixels)
     }
 
     /** 2026-11-30: a dot, the tie between a note's pieces and a whole head are the staff's ink, and a whole head's hollow is the card. */
@@ -2702,7 +2702,7 @@ class FluteScreenTest {
             .filter { py -> lines.none { abs(it - py / d.density) < 1.6f } }
         val pixels = (with(d) { signs.left.roundToPx() } until with(d) { signs.right.roundToPx() }).flatMap { x -> rows.map { screen[x, it] } }
         assertTrue("the signature in the day's ink", pixels.any { it.isNear(LightFluteColors.text) })
-        assertNoLettersColour("the signature", pixels)
+        assertNoLettersColor("the signature", pixels)
         val natural = compose.onNodeWithContentDescription("F4, 1 beat").captureToImage().toPixelMap()
         assertTrue("the note's own natural is the staff's ink", signInk(natural, 13f, StaffGeometry.yOf(StaffNotes.positionOf(65)), LightFluteColors.text) > 0)
     }
@@ -2735,13 +2735,13 @@ class FluteScreenTest {
         assertDrawnIn(DarkFluteColors)
     }
 
-    // ---- The current note in its colour (the evening of 2026-11-30, the user's pick C) ----
+    // ---- The current note in its color (the evening of 2026-11-30, the user's pick C) ----
     // Every sample's height is checked against the staff's lines (75, 93, 111, 129 and 147 dp, 2 wide): a sample on a line
     // reads the line's ink with nothing drawn there (the final review of 2026-11-30).
 
-    /** The current note is its letter's colour, head and stem; the next note, on the same letter, is the staff's ink. */
+    /** The current note is its letter's color, head and stem; the next note, on the same letter, is the staff's ink. */
     @Test
-    fun the_current_note_is_its_colour_and_a_neighbour_on_its_letter_is_ink() {
+    fun the_current_note_is_its_color_and_a_neighbor_on_its_letter_is_ink() {
         needsDevice()
         // a¹ stands in a space: its middle at 120 dp, the lines at 111 and 129.
         show(FluteUiState(score = score(listOf(note(69, HoldLength.QUARTER), note(69, HoldLength.QUARTER))), selected = 0))
@@ -2756,18 +2756,18 @@ class FluteScreenTest {
         assertTrue("its stem too", row.at(first + StaffGeometry.STEM_X, y - 30f).near(a))
         assertTrue("the next a¹ is the staff's ink", row.at(second, y).isNear(LightFluteColors.text))
         // The next head's box, the lines' rows left out: in the next step's room, where the current step's rectangle has
-        // ended (the ring's yellow of before, E's own colour, ended 2 dp left of it).
+        // ended (the ring's yellow of before, E's own color, ended 2 dp left of it).
         val lines = (0..4).map { StaffGeometry.TOP_LINE_Y + room + it * StaffGeometry.LINE_GAP }
         val d = compose.density
         val rows = (with(d) { (y - StaffGeometry.HEAD_RY - 1.5f).dp.roundToPx() }..with(d) { (y + StaffGeometry.HEAD_RY + 1.5f).dp.roundToPx() })
             .filter { py -> lines.none { abs(it - py / d.density) < 1.6f } }
         val across = with(d) { (second - StaffGeometry.HEAD_RX - 1.5f).dp.roundToPx() }..with(d) { (second + StaffGeometry.HEAD_RX + 1.5f).dp.roundToPx() }
-        assertNoLettersColour("the next a¹'s head", rows.flatMap { py -> across.map { row[it, py] } })
+        assertNoLettersColor("the next a¹'s head", rows.flatMap { py -> across.map { row[it, py] } })
     }
 
     /** The current note's own sharp, its dot and the tie between its pieces take its shade. */
     @Test
-    fun the_current_notes_own_sign_and_tie_take_its_colour() {
+    fun the_current_notes_own_sign_and_tie_take_its_color() {
         needsDevice()
         show(FluteUiState(score = score(listOf(note(66, HoldLength.QUARTER))), selected = 0))
         val f = StaffGeometry.yOf(StaffNotes.positionOf(65))
@@ -2789,9 +2789,9 @@ class FluteScreenTest {
         assertTrue("the tie is A's shade", row.countNear(a, middle - 1f, middle + 1f, tie) > 0)
     }
 
-    /** Under a beam the current note's head is its shade; the beam, which its neighbours share, stays the staff's ink. */
+    /** Under a beam the current note's head is its shade; the beam, which its neighbors share, stays the staff's ink. */
     @Test
-    fun a_current_note_under_a_beam_is_its_colour_and_the_beam_stays_ink() {
+    fun a_current_note_under_a_beam_is_its_color_and_the_beam_stays_ink() {
         needsDevice()
         show(FluteUiState(score = score(listOf(note(60, HoldLength.EIGHTH), note(67, HoldLength.EIGHTH))), selected = 0))
         val row = tuneRow()
@@ -2820,7 +2820,7 @@ class FluteScreenTest {
      * the yellow rectangle. The other tests make a note current by choosing it; this one by holding its key.
      */
     @Test
-    fun a_held_note_is_its_colour_too() {
+    fun a_held_note_is_its_color_too() {
         needsDevice()
         show(FluteUiState(score = score(listOf(note(69, HoldLength.QUARTER))), held = Held(69, index = 0)))
         val row = tuneRow()
@@ -2853,7 +2853,7 @@ class FluteScreenTest {
 
     /**
      * The held step's rectangle is the theme's (`FluteColors.litBand`): at night a dark gold since 2026-12-12 (the user's
-     * "looks good, go"), where the held band's `Sun` at 0.15 on the navy card was grey.
+     * "looks good, go"), where the held band's `Sun` at 0.15 on the navy card was gray.
      */
     @Test
     fun at_night_the_held_steps_rectangle_is_the_dark_gold() {
@@ -2868,7 +2868,7 @@ class FluteScreenTest {
         assertTrue("the rectangle at night is $expected, not $band", band.isNear(expected))
     }
 
-    /** The colour goes with the rectangle: when the choice moves on, the note left is the staff's ink again at once. */
+    /** The color goes with the rectangle: when the choice moves on, the note left is the staff's ink again at once. */
     @Test
     fun when_the_choice_moves_on_the_first_note_is_ink_again() {
         needsDevice()
@@ -2885,11 +2885,11 @@ class FluteScreenTest {
     }
 
     /**
-     * The theme switched while a note is current: it stays its letter's colour, the same in both themes since 2026-12-01
+     * The theme switched while a note is current: it stays its letter's color, the same in both themes since 2026-12-01
      * (each theme had its own shade before).
      */
     @Test
-    fun switching_the_theme_keeps_the_current_note_its_letters_colour() {
+    fun switching_the_theme_keeps_the_current_note_its_letters_color() {
         needsDevice()
         val night = mutableStateOf(false)
         val tune = score(listOf(note(67, HoldLength.QUARTER)))
@@ -3117,7 +3117,7 @@ class FluteScreenTest {
     }
 
     @Test
-    fun a_held_sponge_whose_press_only_cancelled_erases_no_more_until_the_next_press() {
+    fun a_held_sponge_whose_press_only_canceled_erases_no_more_until_the_next_press() {
         // A waiting ⌒, ♯♭ or the sticker face goes first, and the view model answers false (since 2026-12-10, the user's
         // yes to the review): the hold stops there, as a hold on a chosen note does, and the next press erases.
         show(FluteUiState(score = score(List(6) { note(60 + it, HoldLength.QUARTER) }), joinWaiting = true))
@@ -3127,7 +3127,7 @@ class FluteScreenTest {
         sponge.performTouchInput { down(center) }
         compose.mainClock.advanceTimeBy(1_500)
         sponge.performTouchInput { up() }
-        assertEquals("the press only cancelled, and the hold went no further", 1, erases)
+        assertEquals("the press only canceled, and the hold went no further", 1, erases)
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
@@ -3138,7 +3138,7 @@ class FluteScreenTest {
     }
 
     @Test
-    fun a_held_sponge_stops_at_a_repeat_that_only_cancelled() {
+    fun a_held_sponge_stops_at_a_repeat_that_only_canceled() {
         // A ♯♭ tapped with another finger under a held sponge: the next repeat drops it, and the hold ends there.
         show(FluteUiState(score = score(List(6) { note(60 + it, HoldLength.QUARTER) })))
         eraseAnswers += listOf(true, true, false)
@@ -3320,13 +3320,13 @@ class FluteScreenTest {
     }
 
     @Test
-    fun the_live_bubble_under_a_written_d_sharp_is_ds_colour() {
+    fun the_live_bubble_under_a_written_d_sharp_is_ds_color() {
         needsDevice()
         show(FluteUiState(score = dSharpTune, listening = Listening(index = 0, heardNow = 75)))
         // D♯ carries its ♯ under one sharp, so its marks row stands a sign's room in.
         val row = marksRow(compose.onNodeWithContentDescription("D♯5, 1 beat").captureToImage().toPixelMap(), signRoom = StaffGeometry.ACCIDENTAL_ROOM)
         val d = noteColor(WrittenPitch(Letter.D, 1, 5))
-        assertTrue("the D♯ heard should fill a bubble in D's colour", row.count { it.near(d) } > row.size / 3)
+        assertTrue("the D♯ heard should fill a bubble in D's color", row.count { it.near(d) } > row.size / 3)
         assertTrue("never E's gold", row.none { it.near(noteColor(64)) })
     }
 

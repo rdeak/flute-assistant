@@ -17,7 +17,7 @@ import hr.bertlab.fluteassistant.ui.flute.StaffGeometry.yOf
 // The beams over the staff's eighths and sixteenths (since 2026-11-25, the user's pick "3"; specs
 // 2026-11-25-held-note-over-bar-design.md and 2026-11-25-flute-sixteenths-design.md): where each stands, the stems' tops
 // the steps draw up to, and the layer that draws the beams, the second beams and the hooks, each beam one shape in the
-// staff's ink (since 2026-11-30, 2026-11-30-flute-notes-like-paper-design.md; cut into its notes' colours for two days before).
+// staff's ink (since 2026-11-30, 2026-11-30-flute-notes-like-paper-design.md; cut into its notes' colors for two days before).
 
 /**
  * The stems of [beam]'s pieces, left to right: each stem's x along the row (its head's, from [places], so after a sign's
@@ -80,8 +80,8 @@ internal fun stemTops(beams: List<BeamPlace>): Map<Int, Map<Int, Float>> =
 
 /**
  * [beam]'s shape: the beam from end to end and each span of its second beam under it, each
- * [StaffGeometry.BEAM_THICKNESS] deep along the beam's slant. One path in one colour (since 2026-11-30, as before
- * 2026-11-28; a band a note, in the note's colour, between).
+ * [StaffGeometry.BEAM_THICKNESS] deep along the beam's slant. One path in one color (since 2026-11-30, as before
+ * 2026-11-28; a band a note, in the note's color, between).
  */
 private fun beamPath(beam: BeamPlace): Path = Path().apply {
     fun band(left: Float, right: Float, top: (Float) -> Float) {

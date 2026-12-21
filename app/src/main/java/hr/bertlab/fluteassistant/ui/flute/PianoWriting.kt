@@ -137,17 +137,17 @@ internal sealed interface PianoOpening {
 
 /**
  * The stage while 🎹 is chosen (since stage 2 of the piano, spec `2026-12-08-flute-piano-design.md`, "The stage while 🎹 is
- * chosen"; drawn in `piano-matching-icons.html`), in the flute's box, [box] dp tall, so no key moves: a block centred in
+ * chosen"; drawn in `piano-matching-icons.html`), in the flute's box, [box] dp tall, so no key moves: a block centered in
  * it ([PianoWritingGeometry.blockTop]) of the flute's names as small pills (said by nothing; a tap on one is a tap on
  * the piano step under it, whose cell runs the block's height: the user's yes at the final review), the
  * piano's two lines as Play's card draws them (`drawPianoLines`, `drawPianoNotes`) and under them a pill a step, the note's
- * name in its letter's colour, a chord's cut in two (its highest letter over its lowest), a silence's 💤, the bar lines
+ * name in its letter's color, a chord's cut in two (its highest letter over its lowest), a silence's 💤, the bar lines
  * through them stopping at a name they meet ([drawPillBar]).
  *
  * Since 2026-12-15 (spec `2026-12-15-piano-caret-design.md`, "The stage"; the user's look A, height 1) the flute's caret
  * stands where the next note goes ([CaretLayer] at [PianoWritingGeometry.caretX]), on an empty piano too, and not while a step
  * is chosen or the tune runs; the chosen or held step stands on the lit rectangle (`drawLitRect`), its room wide and as tall
- * as the caret ([PianoWritingGeometry.litSpan]), the staves drawn over it, its heads in their letters' colours. The yellow
+ * as the caret ([PianoWritingGeometry.litSpan]), the staves drawn over it, its heads in their letters' colors. The yellow
  * column where the next note went and the yellow rings round the lit step's pill and heads went with it.
  *
  * One row, never one wide node: a `LazyRow` of the steps' pieces and the flute's bars past the piano, each its room wide
@@ -178,7 +178,7 @@ internal fun PianoWriting(
 ) {
     val score = state.score
     val colors = FluteTheme.colors
-    // The pill of a silent step and of a rest: the stage's own grey.
+    // The pill of a silent step and of a rest: the stage's own gray.
     val silent = remember(colors.track) { listOf(colors.track) }
     val paint = rememberMusicPaint()
     val density = LocalDensity.current
@@ -447,10 +447,10 @@ private class PillTexts(geometry: PianoWritingGeometry, score: Score, names: Pil
         }
     }
 
-    /** Each piano step's pill's colours, its notes' as [piano] names them; none for a silence, whose pill is the stage's own grey. */
+    /** Each piano step's pill's colors, its notes' as [piano] names them; none for a silence, whose pill is the stage's own gray. */
     val fills: List<List<Color>> = shown.map { notes -> notes.map { noteColor(it.pitch) } }
 
-    /** Each flute item's small pill's colour and its text as the pill draws them: none for a rest's, the stage's own grey. */
+    /** Each flute item's small pill's color and its text as the pill draws them: none for a rest's, the stage's own gray. */
     val fluteFills: List<List<Color>> = score.line.items.map { item -> listOfNotNull((item as? Sounding)?.let { noteColor(it.pitch) }) }
     val flute: List<TextLayoutResult?> = score.line.items.mapIndexed { i, item ->
         val room = geometry.flute[i]
@@ -606,7 +606,7 @@ private class PillNames(private val resources: Resources, private val measurer: 
 
 /**
  * A pill from [left] to [right] px, [height] tall from [top]: filled with [fills] (one, or a chord's two, the upper over the
- * lower, a line between them), its [outline], and each of [texts] centred on [nameX] in its part. Nothing too narrow for
+ * lower, a line between them), its [outline], and each of [texts] centered on [nameX] in its part. Nothing too narrow for
  * its rounding is drawn.
  */
 private fun DrawScope.drawPill(

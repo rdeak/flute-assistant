@@ -36,7 +36,7 @@ import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 /**
  * Where the top bar and the tab bar go on a phone on its side: the logo, the five tabs and the
  * flag, always on screen and never rearranged. Its size follows the height it is given, as the
- * frame's numbers do. The open tab's pill, in the chosen colour (`FluteColors.chosen`), says which is open, so there is no title; a screen reader
+ * frame's numbers do. The open tab's pill, in the chosen color (`FluteColors.chosen`), says which is open, so there is no title; a screen reader
  * hears the open tab's word as a selected tab. The background runs under a camera cutout on the
  * rail's side, and the width below is what is left clear of it. The credits and the language list
  * are open or shut as [panels] says: the caller that also shows the title bar hands both the same

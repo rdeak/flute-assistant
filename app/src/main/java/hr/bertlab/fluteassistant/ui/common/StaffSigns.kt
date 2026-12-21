@@ -12,9 +12,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import hr.bertlab.fluteassistant.domain.tuner.Accidental
 
 /**
- * A sharp, a flat or a natural before a note (since 2026-11-16), centred at [cx] on the head's height [y], in dp inside the
+ * A sharp, a flat or a natural before a note (since 2026-11-16), centered at [cx] on the head's height [y], in dp inside the
  * staff's scaled drawing, in [color] (the ink): as engraved, thin stems and thick bars rising to the right. The sharp: two
- * stems 4 apart, 21 tall, two bars 7 apart. The flat: a stem from 16 above the head's centre to 6 under it and a bowl
+ * stems 4 apart, 21 tall, two bars 7 apart. The flat: a stem from 16 above the head's center to 6 under it and a bowl
  * on the head's place. The natural: two stems, the left from 11 above to 5 under, the right from 5 above to 11 under,
  * and two bars between them. All of it within 5.5 of [cx]. In `ui/common` since 2026-11-17; since 2026-11-24 the staves draw
  * their signs from the music font (`MusicSymbols`), and only the ♯♭ key's picture (`KeyLook.kt`'s `SharpFlatPicture`, the

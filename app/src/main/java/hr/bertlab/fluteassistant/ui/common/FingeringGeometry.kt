@@ -25,11 +25,11 @@ internal object FingeringGeometry {
     /**
      * How a key is drawn: a rounded rectangle, an oval, or one half of an oval. A half's box is the half's own; its
      * straight edge is the box's right side for [LEFT_HALF] and its left side for [RIGHT_HALF], and its curve is half an
-     * ellipse centred on the middle of that edge, of radii the box's width and half its height.
+     * ellipse centered on the middle of that edge, of radii the box's width and half its height.
      */
     enum class Shape { ROUNDED, OVAL, LEFT_HALF, RIGHT_HALF }
 
-    /** A key: the centre of its box, the box's size, how far it is turned (degrees, clockwise) and its [Shape]. */
+    /** A key: the center of its box, the box's size, how far it is turned (degrees, clockwise) and its [Shape]. */
     data class Spot(
         val x: Float,
         val y: Float,

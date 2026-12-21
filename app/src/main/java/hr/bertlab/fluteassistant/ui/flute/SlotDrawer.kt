@@ -39,7 +39,7 @@ private const val TILE_TALL = 146f / 116f
  * The slot drawer (since 2026-12-10, spec `2026-12-10-flute-tab-redesign-design.md`, "The slot drawer"): the [Songbook.SIZE]
  * slots as big tiles in a [BottomDrawer] over the tab, three by two upright and six in one row on a phone on its side
  * ([LocalSideways]), in their numbers' order, 1 to 6. Each tile is a book's cover ([BookCover]: its number over its first
- * notes, a dashed label for an empty slot, the piano for a slot of only a piano), the [openBook]'s in the chosen colour
+ * notes, a dashed label for an empty slot, the piano for a slot of only a piano), the [openBook]'s in the chosen color
  * (`FluteColors.chosen`). A tap on a tile is [onSlot] with its index, the open one's too; the phone's Back, a swipe down and
  * a tap outside are [onDismiss], which changes nothing. No word on it, and no number but the slots' own (a sweet each until
  * 2026-12-12); a screen reader hears each tile as "Book 2, 3 notes", "Book 3, empty" or "Book 1, open now". It replaced the

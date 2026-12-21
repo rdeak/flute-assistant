@@ -36,7 +36,7 @@ import hr.bertlab.fluteassistant.ui.theme.FluteTheme
  * pattern. The card takes the page from the rail to the [column], padded [CardSide] at its sides and not above or below
  * (the mockup's card: the shared 16 dp would make the balloon a tenth smaller than the user was shown). In it the balloon
  * stands on the left in a box its full size wide, at [HoldGeometry.sidewaysScale] of the card's inside, and on the right
- * the line of words over the fingering chart, [LineToChart] apart and centred as one block; the chart is at most
+ * the line of words over the fingering chart, [LineToChart] apart and centered as one block; the chart is at most
  * [ChartMost] wide and, by the scale's rule, never under the tuner's least, 205. The line has the tuner's sideways sizes
  * ([SidewaysWords]): two lines at 40 sp where the room is wide, three at 28 where it is narrow.
  */

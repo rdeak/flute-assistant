@@ -48,11 +48,11 @@ private var SemanticsPropertyReceiver.scaleDotsLook by ScaleDotsLookKey
  * `2026-12-08-scales-bigger-staff-and-pick-tray-design.md`, "The dots"). A longer round's stand closer, then smaller, and rise gentler
  * ([ScaleStaffGeometry.dotsLook]: closer to 2 dp, smaller down to 7 dp, then the rule of 2026-12-04, spec
  * `2026-12-04-scales-lighter-pick-design.md`, where a chromatic scale over two octaves has 49), so the row fits every phone. A played
- * note's dot is filled in its letter's colour with the ink edge, a faint one (a shown note, or one the phone did not hear) the same at a
+ * note's dot is filled in its letter's color with the ink edge, a faint one (a shown note, or one the phone did not hear) the same at a
  * faint star's strength ([RETRY_STAR_ALPHA]), the one she is on is the sun's yellow, and the rest are dashed rings. A dot keeps its
  * proportions at every size: its edge ([DOT_OUTLINE] at [DOT_SIZE]) and a ring's dashes ([DOT_DASH_ON], [DOT_DASH_OFF]) are the same share
  * of it. The row is [ScaleStaffGeometry.DOTS_HEIGHT] tall (40 dp; 32, the height of the notes game's other rows of places, until
- * 2026-12-08) and as wide as its dots; the screen centres it. For a screen reader it is one node, "Round progress, 9 of 29 notes", as
+ * 2026-12-08) and as wide as its dots; the screen centers it. For a screen reader it is one node, "Round progress, 9 of 29 notes", as
  * the stars' row says it.
  */
 @Composable
@@ -82,23 +82,23 @@ internal fun ScaleDots(round: ScaleState, modifier: Modifier = Modifier, room: D
         // The ring of a note to come: one stroke for the picture, not one for each of up to forty-eight dots.
         val dashed = Stroke(edge, pathEffect = PathEffect.dashPathEffect(floatArrayOf(DOT_DASH_ON * look.size * d, DOT_DASH_OFF * look.size * d)))
         looks.forEachIndexed { index, dot ->
-            val centre = Offset(
+            val center = Offset(
                 (index * (look.size + look.gap) + look.size / 2) * d,
-                ScaleStaffGeometry.dotCentreY(rises[index], look) * d,
+                ScaleStaffGeometry.dotCenterY(rises[index], look) * d,
             )
             when (dot) {
-                DotLook.PLAYED -> drawPlaceFilled(centre, radius, edge, colors.outline, letters[index])
-                DotLook.FAINT -> faint(fadePaint, centre, radius) { drawPlaceFilled(centre, radius, edge, colors.outline, letters[index]) }
-                DotLook.NEXT -> drawPlaceFilled(centre, radius, edge, colors.outline)
-                DotLook.TO_COME -> drawPlaceToCome(centre, radius - edge / 2, dashed, colors.border)
+                DotLook.PLAYED -> drawPlaceFilled(center, radius, edge, colors.outline, letters[index])
+                DotLook.FAINT -> faint(fadePaint, center, radius) { drawPlaceFilled(center, radius, edge, colors.outline, letters[index]) }
+                DotLook.NEXT -> drawPlaceFilled(center, radius, edge, colors.outline)
+                DotLook.TO_COME -> drawPlaceToCome(center, radius - edge / 2, dashed, colors.border)
             }
         }
     }
 }
 
 /** Draws [dot] as one layer at [paint]'s alpha, so its fill and its edge fade together, not one over the other. */
-private fun DrawScope.faint(paint: Paint, centre: Offset, radius: Float, dot: () -> Unit) {
-    drawContext.canvas.saveLayer(Rect(centre, radius + 1f), paint)
+private fun DrawScope.faint(paint: Paint, center: Offset, radius: Float, dot: () -> Unit) {
+    drawContext.canvas.saveLayer(Rect(center, radius + 1f), paint)
     dot()
     drawContext.canvas.restore()
 }

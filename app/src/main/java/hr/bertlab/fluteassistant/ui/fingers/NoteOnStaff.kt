@@ -24,7 +24,7 @@ import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 /**
  * The note as a book prints it, in Bravura's music symbols (since 2026-11-24; spec
  * `2026-11-24-fingers-music-symbols-and-book-chart-design.md`, part 2): five lines, the treble clef, the whole note with
- * its hollow in the letter's colour, its ♯ or ♭ and the ledger lines it needs, all in the theme's ink. The sizes are
+ * its hollow in the letter's color, its ♯ or ♭ and the ledger lines it needs, all in the theme's ink. The sizes are
  * [SymbolStaff]'s: room for c1 to c4 and their signs in the height it is given, the line gap 8.2 dp where that allows
  * and less on a short row. The symbols are sized in dp, so large text does not grow them. Decorative: the row's chart names the note.
  */

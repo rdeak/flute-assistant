@@ -11,7 +11,7 @@ import org.junit.Test
 /**
  * Where each key sign stands along the staff, pinned as numbers (since 2026-12-03, when the places moved to
  * `ui/common/KeySignaturePlaces`: `StaffGeometryTest` checks the signs are distinct and clear of the time figures, not
- * where they are). A sign is centred in its own room after the clef: `CLEF_RIGHT + KEY_SIGN_ROOM * (index + 0.5)`,
+ * where they are). A sign is centered in its own room after the clef: `CLEF_RIGHT + KEY_SIGN_ROOM * (index + 0.5)`,
  * with `CLEF_RIGHT` 38.6496 (the font's clef, 2.684 spaces wide, a space 18 dp, drawn at 0.8) and `KEY_SIGN_ROOM` 10.
  * These are the numbers drawn on the flute tab today: a change to one is a change to the picture.
  */
@@ -25,7 +25,7 @@ class StaffGeometryKeySignsTest {
     }
 
     @Test
-    fun `three sharps are centred in their rooms after the clef`() {
+    fun `three sharps are centered in their rooms after the clef`() {
         val signs = StaffGeometry.keySigns(KeySignature(3))
         assertXs(firstThree, signs)
         assertEquals(listOf(10, 7, 11), signs.map { it.place })
@@ -33,7 +33,7 @@ class StaffGeometryKeySignsTest {
     }
 
     @Test
-    fun `two flats are centred in their rooms after the clef`() {
+    fun `two flats are centered in their rooms after the clef`() {
         val signs = StaffGeometry.keySigns(KeySignature(-2))
         assertXs(firstThree.take(2), signs)
         assertEquals(listOf(6, 9), signs.map { it.place })

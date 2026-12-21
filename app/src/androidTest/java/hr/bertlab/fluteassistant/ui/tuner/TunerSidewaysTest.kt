@@ -186,7 +186,7 @@ class TunerSidewaysTest {
         word("How?").assertDoesNotExist()
         word("Tune").assertIsDisplayed().assertIsSelected()
         word("Which?").assertIsDisplayed()
-        // The arrows are the window's neighbours, 52 dp round, one either side.
+        // The arrows are the window's neighbors, 52 dp round, one either side.
         assertNear("the minus", 52.dp, width(lower()))
         assertTrue("the arrows stand either side of the window", bounds(lower()).right <= bounds(window()).left && bounds(window()).right <= bounds(higher()).left)
     }

@@ -83,14 +83,14 @@ change that part). The songbook is in `SONGBOOK.md`.
   (`DESIGN.md`, "Names that widen their step"). Since
   2026-11-24 every symbol on it (clef, heads, flag, dot, rests, ♯ ♭ ♮, the breath comma) is the music font's
   (`ui/common/MusicSymbols`, the Fingers tab's too; spec `2026-11-24-flute-staff-music-symbols-design.md`). Every part of a
-  note is the staff's ink, the font's own shape with no letter's colour and no edge (since 2026-11-30, the user's "like
-  paper"; spec `2026-11-30-flute-notes-like-paper-design.md`): a letter's colour is its name's (the pills, the bubbles, the
+  note is the staff's ink, the font's own shape with no letter's color and no edge (since 2026-11-30, the user's "like
+  paper"; spec `2026-11-30-flute-notes-like-paper-design.md`): a letter's color is its name's (the pills, the bubbles, the
   keys). The one exception is the current note, the one on the yellow rectangle (playing, the animal's, held or chosen): its
-  head, stem, flag, dot, own sign and ties are its letter's colour, the name's (`FluteColors.litNote`, `NoteLetterColors` in
-  both themes since 2026-12-01: the user asked for version 2.0.2's colours, the notes kept black and white, and the same day
-  picked Rainbow for every note colour, spec `2026-12-01-note-colours-rainbow-design.md`; a stronger shade from the evening
-  of 2026-11-30, spec `2026-11-30-flute-current-note-colour-design.md`), and the colour goes with the rectangle; its
-  beam stays ink. Do not colour any other note, change these colours or add a switch for it without the user's word: the look changed five times in November (`DESIGN.md`, "The stage").
+  head, stem, flag, dot, own sign and ties are its letter's color, the name's (`FluteColors.litNote`, `NoteLetterColors` in
+  both themes since 2026-12-01: the user asked for version 2.0.2's colors, the notes kept black and white, and the same day
+  picked Rainbow for every note color, spec `2026-12-01-note-colors-rainbow-design.md`; a stronger shade from the evening
+  of 2026-11-30, spec `2026-11-30-flute-current-note-color-design.md`), and the color goes with the rectangle; its
+  beam stays ink. Do not color any other note, change these colors or add a switch for it without the user's word: the look changed five times in November (`DESIGN.md`, "The stage").
   **The lit rectangle** (since 2026-12-12, the user's pick A from the app's pictures: "I dont like yellow ring on notes
   name ... create yellow rectangle that will at same time higlight note in notes lines and note name ... in background so
   it does not overlap adjundant note names"; `DESIGN.md`, "The stage"): the step at `litIndex`, the chosen one and the held
@@ -98,11 +98,11 @@ change that part). The songbook is in `SONGBOOK.md`.
   head) to just under its name (with no names row, just under the staff, a lower head or the step's own staccato, accent
   or tenuto: `StaffGeometry.litTop`, `litBottom`), corners 7 dp, solid `FluteColors.litBand` (`#FFF2BB` by day, the dark gold `#504200` at night: a lighter
   yellow drops the playing note under 3 to 1, `ThemeContrastTest`), the staff's five lines drawn again over it. The lit
-  step is drawn under its neighbours, so the rectangle never covers a name, a head or a bar line beside it; its name
+  step is drawn under its neighbors, so the rectangle never covers a name, a head or a bar line beside it; its name
   pill keeps its ink outline. A chosen breath's is its slot wide, from over its face to just under the staff, and the breath is then drawn under its
-  neighbours too. Playing,
+  neighbors too. Playing,
   chosen and held look the same. Do not bring back a ring round the heads or the pill, a yellow pill outline, or a
-  translucent yellow (at night it turns grey on the navy card). The name pills' corners are 7 dp (`PILL_RADIUS`, 13
+  translucent yellow (at night it turns gray on the navy card). The name pills' corners are 7 dp (`PILL_RADIUS`, 13
   before), the piano writing stage's too: every name pill's share of its height, `ui/common/NamePill`, which Fingers' and the
   scales game's pills take too since the same day. Each symbol stands at a share of the em in `StaffGeometry`
   (`HEAD_SHARE` and the rest) that keeps today's room, so the animal, slurs, knob and book keep their numbers;
@@ -232,7 +232,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   never nothing); and a note is not too long when the finer one heard it end and the next begin (a short note between
   two of one pitch). Do not let it judge what the first listening hears: listening finer to everything was measured
   and finds twice the stray notes on a real flute, whose attacks begin a semitone sharp. Judge any change to it on both
-  the all-tunes check and the recorded runs (either alone misleads): today 6,111 of 6,112 notes recognised (6,015
+  the all-tunes check and the recorded runs (either alone misleads): today 6,111 of 6,112 notes recognized (6,015
   before), wrong notes not credited 99.1% as before, and 4 of the 492 recorded marks changed, each from nothing heard.
   On the phone the same day (twelve tunes, a flawless player through its speaker; `DESIGN.md`, "Both on the phone"):
   764 of 775 notes heard where 656 were, and a note's start a median 13 to 17 ms after the beat where it was 81.
@@ -251,7 +251,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   the note's own length from its start, so a note late or early that held its length is ➡️ or ⬅️, never ⏳ or ✋; ✋ is
   never the last note's nor one before a written repeat, and is the one mark that changes once given (`Step.given`).
   No ⬅️ ➡️ or ✂️ for a correction (another note, then the right one: faint ⭐); no ✂️ after another note or nothing. Another note shows the heard note's small bubble (`heardInstead`), nothing the
-  grey dots, both on the ended run's screen too. A tie or an octave slur (`HeardAsOne`) is one time and one mark, under its first.
+  gray dots, both on the ended run's screen too. A tie or an octave slur (`HeardAsOne`) is one time and one mark, under its first.
   Since 2026-12-09 the marks forgive (`domain/flute/CLAUDE.md`, "Rule 7, mark by mark"): a staccato note is never ⏳, a
   fermata's never ✋, the note after its hold (rests between aside) never ➡️, and the note after a staccato note never ✂️;
   nothing else changes, and the numbers stay. Since 2026-12-10 (plan Task 11, the spec's approach 1) **the tick waits at a
@@ -270,7 +270,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   A refused file's line is said as it comes. **One place for words** (since 2026-12-11; the user, after the drawn
   screens: "keep that line position across every screen", then "looks good, build it"): the run's words, the
   ended run's and a refused file's stand in the row over the page (upright since 2026-12-11, on its side since stage 5), in the knob's and the tab's place (`WordsRow`: the row's
-  whole width, up to 28 sp on two balanced lines, in the text's colour, "feedback message is the most important"); the
+  whole width, up to 28 sp on two balanced lines, in the text's color, "feedback message is the most important"); the
   knob and the tab are gone from a run's start to its end, and a refusal covers them until the next tap (a screen reader's
   double tap on its words, "OK", is that tap: its taps reach no watcher of fingers). Words that come on a screen scrolled down
   bring it back to its top. Never words in
@@ -362,7 +362,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   one tap per pair; a tap while a
   key is held joins the held note and must not end it. A second tap, 💤, 😮‍💨, 🧽 (it cancels and erases nothing, and a hold of it goes no further:
   the next press erases, since 2026-12-10; `eraseLast` answers false), Play,
-  Listen to me, the book, the speed panel, ✓ OK and Back on the writing screen (since 2026-12-10) and leaving the tab cancel a waiting join; it is never saved. Off (a grey key) with
+  Listen to me, the book, the speed panel, ✓ OK and Back on the writing screen (since 2026-12-10) and leaving the tab cancel a waiting join; it is never saved. Off (a gray key) with
   nothing to join from. A join to the same note is a tie: one sound in Play, one note to Listen to me, as is a slur to
   the same letter in another octave (`HeardAsOne`), and since 2026-11-25 one note on the staff (the user: "follow
   book approach for every note"): written as the one note a book writes for its whole length, split only at a bar line
@@ -380,7 +380,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   C4 to C6 before); the notes game keeps `StaffNotes`, the white notes, on purpose. The ♯♭ key stands first in the
   tools' row, under C. A tap on it makes the next letter key write its black note in the app's one spelling
   (`NoteSpelling.blackOf`: C♯ E♭ F♯ G♯ B♭), in the chosen octave, one tap per note, as ⌒: while it waits the keys show
-  those names (cis¹, C♯4), D and A are off (grey keys, `../CLAUDE.md`) and write nothing, and the key is down in its ring. A letter spends it; 💤
+  those names (cis¹, C♯4), D and A are off (gray keys, `../CLAUDE.md`) and write nothing, and the key is down in its ring. A letter spends it; 💤
   and 😮‍💨 leave it; a second tap, 🧽 (with a waiting join, both, erasing nothing, and its hold goes no further), Play, Listen to me, the book, the
   speed panel, ✓ OK and Back on the writing screen (since 2026-12-10) and leaving the tab drop it; an octave pill leaves it; never saved. A key always reports its letter, and
   its gesture is keyed on that alone: the name changes under the finger when a press spends the sign and when a pill
@@ -400,7 +400,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   (the user, the same night: "replace 1, 2, 3, 4 labels with c1-h1, c2-h2, c3-h3, and c4"; C4–B4 to C7 in English; a
   screen reader hears "Octave 1"), 48 dp tall since 2026-12-11 (upright the redesign's stage 4, on its side its stage 5; 40
   before, from 2026-11-19: the user, "very hard to read", the room taken from the staff's box) with the
-  name at 22, the chosen one in the chosen colour (`FluteColors.chosen`, yellow until 2026-12-01) and down; seven letter keys named for the note they write in that octave (c¹, d³;
+  name at 22, the chosen one in the chosen color (`FluteColors.chosen`, yellow until 2026-12-01) and down; seven letter keys named for the note they write in that octave (c¹, d³;
   `FluteNotes.inOctave`, which `FluteKeys` asks for each letter), upright as tall as the writing screen leaves them
   (`WritingKeysGeometry.of`: 89 dp on the least tab, 122 on an A55 since stage 5, 94 and 127 at stage 4, never under 58, on a tablet never taller than twice
   their width), on its side, since stage 5, by the same rule as tall as the writing card beside them leaves them (138 at 360
@@ -516,7 +516,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   the upper staff's top line, or over a higher head, to just under the piano's pills; never over the flute's pills, which are
   never lit) and a step chosen or held stands on the lit rectangle (`drawLitRect`, the step's whole room wide, as Play's card's
   piano step does), its heads in
-  their letters' colours, with no ring. On an empty piano the caret stands at the row's start (the flute's empty staff has a
+  their letters' colors, with no ring. On an empty piano the caret stands at the row's start (the flute's empty staff has a
   hint there, and a hint on the piano's stage would be a new word). The row moves as the flute's staff does, one rule for both
   (`WritingRowPlace`): a text editor's, on a write and on a tap, and opens at the caret when writing opens; a switch from 🪈
   inside writing opens it at the time the child left the flute's writing staff at, if the child placed it, and a turn keeps the
@@ -536,10 +536,10 @@ change that part). The songbook is in `SONGBOOK.md`.
 - **A written note keeps its own spelling** (since 2026-12-02, the user's yes; spec
   `docs/superpowers/specs/2026-12-02-file-spelling-reading-design.md`): a file may bring D♯, A♭, E♯ and the like, and
   keys to seven signs (70 dp of signs). What names a **written** note goes by its `Pitch`: the names row's pills, the
-  current note's colour (`litNote`), a step's description, "Get ready", the covers, and the live bubble under a step
+  current note's color (`litNote`), a step's description, "Get ready", the covers, and the live bubble under a step
   when it hears that note (`Pitch.spelledLike`: "D♯5" under a written D♯, never "E♭5"). What names a **sound** stays on
   MIDI and the app's spelling: another note's bubble, the keys and the key Play lights. (The fingering over "Check your
-  fingers" was named and coloured as written, `fingeringPitch`, from the final review of 2026-12-02 until no running
+  fingers" was named and colored as written, `fingeringPitch`, from the final review of 2026-12-02 until no running
   screen showed it, 2026-12-11.) The keys still write the
   app's spelling, so a file's D♯ chosen and pressed again becomes E♭ (accepted until the keys' own design,
   `OpenedFileTest`). Known: seven signs on a 360 dp phone leave the running staff less than a beat ahead of the animal
@@ -588,11 +588,11 @@ change that part). The songbook is in `SONGBOOK.md`.
   the corner pictures and nap keys in a 40 dp gutter left of both parts, `PageGeometry.GUTTER`), and Stop fills the column;
   until then no piano was drawn, the knob and the book stayed, and two picture keys (`InstrumentKey`) stood over Stop. The
   pictures stand still, no ring and no hop (the user, 2026-12-09: "maybe animation of instruments is distracting"); a tap on
-  one puts its part to sleep (grey with 💤, silent from that moment), the one change it shows; a sleeping piano's lines fade
+  one puts its part to sleep (gray with 💤, silent from that moment), the one change it shows; a sleeping piano's lines fade
   in Play, the flute's never do (the child reads them; the one exception, since 2026-12-16, is a chosen part's count-in, whose
   veil fades the steps before the part on both parts until beat one: "A part of the tune"), and the piano's step is lit only
   while it is awake: since 2026-12-15 it
-  stands on the lit rectangle as the flute's playing note does, a silence too, with its heads in their letters' colours and no ring
+  stands on the lit rectangle as the flute's playing note does, a silence too, with its heads in their letters' colors and no ring
   (`PianoLit`, `DESIGN.md`, "The piano in Play"; its room is the flute step's, never over a bar line or a breath between steps (a head flush right there can touch the
   line with its own reach), and the
   rests drawn while it lasts are held in it; a step whose heads the page leaves out lights nothing). A nap lasts while its Play runs: Stop or
@@ -617,7 +617,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   for another: `pageHasPiano` (the tune has a piano and Listen to me is not running: the page draws Play's line,
   `pageScore`), `showsPiano` (that and open: the piano's lines, the divider, the duet's branch and sizes) and `pianoFolded`
   (that and folded: the strip). **The strip** (`PianoFoldStrip`): where the dashed 🎹 ＋ stands on a flute-only tune's page,
-  `PIANO_STRIP` tall, a solid outline in the card's border colour (dashed means "add"); the piano's picture, a glimpse of its
+  `PIANO_STRIP` tall, a solid outline in the card's border color (dashed means "add"); the piano's picture, a glimpse of its
   lines (`PianoGlimpse`: `PianoStaff` on the page's own row and list, shrunk to 36 dp at 0.7, so the piano under the flute's
   own place: plan call P2; it must not look asleep) and ▾. At rest one button, "Show the piano" / "Prikaži klavir": a tap
   opens the piano (`openPiano`, `flute.piano_open`) and never writing; a hold's lift opens it too (`PartTouch.ownTap`, as
@@ -690,7 +690,7 @@ change that part). The songbook is in `SONGBOOK.md`.
 - **Marks and loud and soft on the staff** (since 2026-12-09; spec `docs/superpowers/specs/2026-12-09-flute-marks-and-dynamics-design.md`,
   `DESIGN.md`, "Marks and loud and soft on the staff"). Where each stands is `MarkGeometry`, the drawing `StaffStickers.kt`.
   A tune with no mark is drawn to the pixel as before: no room under the staff, no hairpin layer, the slurs' floor as it was.
-  Every mark is the staff's ink, the current note's too (`markInk`): never give a mark the lit colour. Under a slur the marks
+  Every mark is the staff's ink, the current note's too (`markInk`): never give a mark the lit color. Under a slur the marks
   stand inside it and the slur goes round them (`slurFor`). The room under the staff (`MarkGeometry.under`, at most 24 dp)
   moves the names, the marks row, the lit rectangle's foot, the pill arcs and the book down with it; the writing box never grows for it
   (the staff stands higher and may be drawn smaller), the running card does. A step draws its own marks, so they scroll with
@@ -699,11 +699,11 @@ change that part). The songbook is in `SONGBOOK.md`.
 - **The sticker key** (since 2026-12-09, the plan of 2026-11-27 the user okayed; spec
   `2026-12-09-flute-marks-and-dynamics-design.md`, "The keys"; `DESIGN.md`, "Marks and loud and soft on the staff"). It
   ends the tools' first group, after ⌒ (since 2026-12-11; in the third column before), upright and on its side; not with
-  🎹; off (a grey key) with no step to stick on. Its
+  🎹; off (a gray key) with no step to stick on. Its
   picture (the music font's fermata over a p, (a) of three) was built as the default and kept as built at the user's "go
-  with recommendation" (2026-12-10): redraw it only on their pick (`StickerKeys.kt`'s `drawKeyFace`). Down it looks as ♯♭ waiting (its fill in the yellow ring), never the chosen colour.
+  with recommendation" (2026-12-10): redraw it only on their pick (`StickerKeys.kt`'s `drawKeyFace`). Down it looks as ♯♭ waiting (its fill in the yellow ring), never the chosen color.
   Open, the first two pills are its groups and the letter keys its stickers, each exactly what it writes; **no key moves**
-  and the tools stay; a sticker that writes nothing is a grey key. Its rules are `ScoreWriter`'s (`domain/edit/CLAUDE.md`):
+  and the tools stay; a sticker that writes nothing is a gray key. Its rules are `ScoreWriter`'s (`domain/edit/CLAUDE.md`):
   the view model only shows and logs (`flute.stickers`, `flute.mark`), reading `stickersOpen` before ⌒, ♯♭, 💤, 😮‍💨 or 🧽
   to log a close (and closes it, through `dropWaiting`, at Play, the book, the speed panel, 🎹, ✓ OK and Back on the
   writing screen and leaving the tab), which writes nothing (the rest key neither saves nor grows then; a held 🧽 goes no further, as after ⌒). The face is never stored; the group used
@@ -756,7 +756,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   alone is chosen (on a breath, the step after it); from then on the finger is the gesture's alone, the far end follows it
   step by step either way, and its lift is logged (`hold`) and opens nothing. Held within 24 dp of the row's left or right
   edge, the row scrolls on at 320 dp a second and the end under the finger follows; an edge counts only for a finger moving
-  towards it, the spec's "until the finger moves back" (ruled 2026-12-16). Towards the end the row scrolls no further than
+  toward it, the spec's "until the finger moves back" (ruled 2026-12-16). Toward the end the row scrolls no further than
   the child's line's end (its last step and the bar line closing it) at the row's right edge (`PartChoosing`'s `lineEndRoom`,
   since 2026-12-17, the user's yes): on a long outro it scrolled on through the page's rest, and the part was chosen with its
   band and ✕ out of view. On a tune with a note a hold anywhere else on the
@@ -820,7 +820,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   piano), the stones before the part's first step with the veil over the steps before it until beat one, and the page at the
   part's first step, kept when the run ends by itself, so nothing moves; "Get ready" names the part's first note. While it
   runs there is no ✕, no handle and no words, as in Play. The part stays when the run ends or is stopped. **Listen to me is
-  off, the button grey as for a tune of rests alone, while the chosen part holds no note** (`FluteUiState.canListen`, ruled
+  off, the button gray as for a tune of rests alone, while the chosen part holds no note** (`FluteUiState.canListen`, ruled
   2026-12-16): it would have nothing to check; Play still counts in to such a part and plays its silence. `flute.listen`
   gains `from` and `to`.
   What must hold: no key, button, number or mode for choosing (the user: "I don't want new buttons for selection"); nothing

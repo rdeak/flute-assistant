@@ -85,7 +85,7 @@ internal fun NoteRow(midi: Int, tallest: Dp, onTune: (Int) -> Unit, modifier: Mo
  * line's height.
  *
  * The words are the row's own text, in dp, so a narrow phone or large text cannot push them into the picture. Each name
- * is centred on its bracket and kept inside it, a span along the chart in the picture's own units
+ * is centered on its bracket and kept inside it, a span along the chart in the picture's own units
  * ([FingeringGeometry.LEFT_HAND_SPAN], [FingeringGeometry.RIGHT_HAND_SPAN] of [FingeringGeometry.WIDTH]), so it follows
  * its hand's keys as the chart grows or shrinks with the row. In a pane too narrow for a name's bracket it still stays
  * inside the chart's width.
@@ -115,7 +115,7 @@ private fun ChartWithHands(midi: Int, modifier: Modifier = Modifier) {
         val chart = chartBox.measure(Constraints.fixed(width, chartHeight))
         val brackets = bracketsBox.measure(Constraints.fixed(width, bracketHeight))
 
-        // Centred on its bracket and kept inside it; in a pane too narrow for that, still inside the chart.
+        // Centered on its bracket and kept inside it; in a pane too narrow for that, still inside the chart.
         fun nameX(span: ClosedFloatingPointRange<Float>, name: Placeable): Int {
             val from = width * span.start / FingeringGeometry.WIDTH
             val to = width * span.endInclusive / FingeringGeometry.WIDTH
@@ -134,7 +134,7 @@ private fun ChartWithHands(midi: Int, modifier: Modifier = Modifier) {
 
 /**
  * The two hands' brackets, as wide as the chart over them: each from its span's start down, across and up to its end,
- * the ends turned up towards the keys.
+ * the ends turned up toward the keys.
  */
 @Composable
 private fun HandBrackets() {
@@ -158,7 +158,7 @@ private fun HandBrackets() {
 }
 
 /**
- * The note's name in a small pill of its letter's colour, the octave raised as everywhere in the app. Its corners are every name
+ * The note's name in a small pill of its letter's color, the octave raised as everywhere in the app. Its corners are every name
  * pill's ([NamePill], since 2026-12-12; round ends before).
  */
 @Composable

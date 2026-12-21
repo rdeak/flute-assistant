@@ -29,7 +29,7 @@ class AudioTrackReferenceTonePlayerTest {
         override val blockFrames = 256
         override val bufferFrames = 1024
         override val capacityFrames = 1024
-        override val isInitialised = true
+        override val isInitialized = true
         override val underruns = 0
         val closed = CountDownLatch(1)
         private val blocks = ArrayList<FloatArray>()

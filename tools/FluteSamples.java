@@ -53,14 +53,14 @@ import java.util.stream.IntStream;
  * The waver is the flute's own and stays in the voice: the child chose it so. Where a note is listened to for its
  * pitch (the tuner's note, the notes game's) it will not do: for each file a second, steady note is made (steady: the
  * file's start, then every overtone at its exact pitch, its level coming and going as in the flute's note but
- * gently, the whole note by 1 dB, with the breath levelled).
+ * gently, the whole note by 1 dB, with the breath leveled).
  *
  * Writes <midi>.wav (16-bit 48 kHz mono: the start and the loop, then the room's tail), <midi>-steady.wav (the
  * steady note: its start and its loop; it rings the same room), notes.txt (a line a file: midi, the lowest and the
  * highest note it plays, the pitch in Hz, the gain, the loop's start and end in samples, the tail's gain, the release
  * in dB a second, the steady note's loop, and how loud each of its notes' rooms is against its own: a room answers
- * each note differently, and a neighbour's room is the file's, a semitone off) and LICENSE.txt, the soundfont's MIT
- * notice, which the licence asks to go with every copy. Nothing is written until every note is built and has passed
+ * each note differently, and a neighbor's room is the file's, a semitone off) and LICENSE.txt, the soundfont's MIT
+ * notice, which the license asks to go with every copy. Nothing is written until every note is built and has passed
  * the tool's own checks: a build that stops leaves the folders as they were. Into the golden folder it writes what FluidSynth itself played, as figures, for every note
  * (notes.txt) and for a phrase (phrase.txt): the app's player is held to them (FluidSynthGoldenTest).
  */
@@ -423,7 +423,7 @@ public class FluteSamples {
      * A file's note made steady, for where a note is listened to for its pitch (the tuner's note, the notes game's).
      * The soundfont's flutist plays with vibrato and the soundfont repeats a quarter second of it, so a held note's
      * loudness moves by 3 to 11 dB and its pitch by some 20 cents four times a second, and each overtone by more, in
-     * its own time: levelling the whole note's loudness and pitch leaves the overtones moving by 7 to 13 dB (measured,
+     * its own time: leveling the whole note's loudness and pitch leaves the overtones moving by 7 to 13 dB (measured,
      * 2026-12-01), which is still heard as a note that will not stand still. So the held part is built anew. The
      * steady note is the file's own start (sample for sample for just under STEADY_PITCH_FROM_MS after its tone
      * begins), its pitch brought to the note's from there on, and from STEADY_FROM_MS every overtone at exactly its
@@ -434,8 +434,8 @@ public class FluteSamples {
      * whole number of periods, so it goes round with no seam). As loud as the file's loop: one gain serves both.
      *
      * By ear, twice (2026-12-01): first, on the Mac, every overtone at its mean and nothing moving, against 2.0.2's
-     * tone; on the phone that was "a boat siren", and of two more on the phone's own speaker (softer in colour and
-     * still; the flute's colour, alive) the user picked the second, which this is.
+     * tone; on the phone that was "a boat siren", and of two more on the phone's own speaker (softer in color and
+     * still; the flute's color, alive) the user picked the second, which this is.
      *
      * [note] is the file's note as it is written, its start and its loop; [pitch] what it sounds at.
      */
@@ -472,7 +472,7 @@ public class FluteSamples {
         double turning = 2 * Math.PI * periods / length;
 
         // Its overtones, each one's level and phase as they go: the note times a turning of the overtone's own
-        // pitch, averaged under a Hann window of four periods, which lets none of its neighbours through. Over one
+        // pitch, averaged under a Hann window of four periods, which lets none of its neighbors through. Over one
         // turn of the loop as it sounds, a little more either side for the breath's level, and at least as much as
         // the steady part takes of the breath.
         int count = (int) (STEADY_TOP_HZ / pitch), width = (int) Math.round(4 * RATE / pitch), every = Math.max(1, width / 80);
@@ -654,11 +654,11 @@ public class FluteSamples {
         double[] out = held;
         int length = held.length;
         for (int pass = 0; pass < 4; pass++) {
-            // How far off the pitch is where each point of the file now sounds; a point too near an end takes its neighbour's.
+            // How far off the pitch is where each point of the file now sounds; a point too near an end takes its neighbor's.
             double[] off = new double[points];
             for (int j = 0; j < points; j++) {
-                int centre = (int) Math.max(when[j], 30 * ms);
-                off[j] = when[j] >= 0 && centre + 40 * ms < length ? pitch / pitchRound(out, centre, pitch) : j > 0 ? off[j - 1] : 1;
+                int center = (int) Math.max(when[j], 30 * ms);
+                off[j] = when[j] >= 0 && center + 40 * ms < length ? pitch / pitchRound(out, center, pitch) : j > 0 ? off[j - 1] : 1;
             }
             for (int j = 0; j < points; j++) {
                 double smoothed = 0.25 * off[Math.max(0, j - 1)] + 0.5 * off[j] + 0.25 * off[Math.min(points - 1, j + 1)];
@@ -682,14 +682,14 @@ public class FluteSamples {
     }
 
     /**
-     * The pitch of [x] round [centre], near [guess], over some 30 ms: short enough to follow a vibrato. The lag, near
+     * The pitch of [x] round [center], near [guess], over some 30 ms: short enough to follow a vibrato. The lag, near
      * 12 ms' worth of whole periods, at which 20 ms of it match what follows best, to a fraction of a sample.
      */
-    static double pitchRound(double[] x, int centre, double guess) {
+    static double pitchRound(double[] x, int center, double guess) {
         double period = RATE / guess;
         int periods = Math.max(1, (int) Math.round(0.012 * RATE / period)), window = RATE / 50;
         int lo = (int) (periods * period * 0.98), hi = (int) (periods * period * 1.02) + 1;
-        int s = Math.max(0, (int) Math.round(centre - (window + periods * period) / 2));
+        int s = Math.max(0, (int) Math.round(center - (window + periods * period) / 2));
         double[] c = new double[hi - lo + 1];
         int best = 0;
         for (int lag = lo; lag <= hi; lag++) {
@@ -955,7 +955,7 @@ public class FluteSamples {
      * forFlute(RATE) builds it, step for step (the difference over the window's later half, the first dip under 0.2,
      * the period refined at 2, 4, 8 periods). The voice is tuned in the tuner's own terms, so what a child hears and
      * what the tuner shows agree: on a note that wavers, another measure of pitch reads a cent or two apart. Where
-     * the tuner hears no pitch (a note's first moments), [fallback]'s neighbourhood by pitchOver.
+     * the tuner hears no pitch (a note's first moments), [fallback]'s neighborhood by pitchOver.
      */
     static double tunerHears(double[] x, int s, double fallback) {
         int half = TUNER_WINDOW / 2, refine = 3;
@@ -1028,12 +1028,12 @@ public class FluteSamples {
         return Math.sqrt(s / n);
     }
 
-    /** Goes into the app beside the files: MIT asks for its notice in every copy, and the soundfont for its acknowledgements in any derivative work. */
+    /** Goes into the app beside the files: MIT asks for its notice in every copy, and the soundfont for its acknowledgments in any derivative work. */
     static final String LICENSE = """
         The flute sound in this folder (the .wav files) was made for Flute Assistant by tools/FluteSamples.java
         from the Flute of MuseScore_General.sf3 (version 0.2, 13th May 2020), as played by FluidSynth %s with its
-        reverb: rendered note by note, cut, looped and levelled. MuseScore_General.sf3 is shared under the MIT
-        license. Its acknowledgements and its license follow, as the soundfont asks of any work made from it (the
+        reverb: rendered note by note, cut, looped and leveled. MuseScore_General.sf3 is shared under the MIT
+        license. Its acknowledgments and its license follow, as the soundfont asks of any work made from it (the
         flute is of FluidR3's recordings; the temple blocks and the cymbals are named because the soundfont names them).
 
         """ + FluidSynthTools.NOTICE;

@@ -163,7 +163,7 @@ class ScalesPickSidewaysTest {
      * rule over the chips went with the rows Play and How far (2026-12-04).
      */
     @Test
-    fun scales_the_pickers_line_is_centred_and_its_chips_end_where_the_stickers_end() {
+    fun scales_the_pickers_line_is_centered_and_its_chips_end_where_the_stickers_end() {
         scales.show(scales.everyScaleKey)
         scales.openPage(ScaleKind.SCALE)
         fun sticker(): List<DpRect> {
@@ -398,7 +398,7 @@ class ScalesPickSidewaysTest {
         repeat(3) { compose.mainClock.advanceTimeByFrame() }
     }
 
-    private fun centreOf(node: SemanticsNodeInteraction): Offset = node.fetchSemanticsNode().boundsInRoot.center
+    private fun centerOf(node: SemanticsNodeInteraction): Offset = node.fetchSemanticsNode().boundsInRoot.center
 
     /**
      * On its side a level of Pick takes no touch for a double tap's time after it comes up, as upright: a double tap on a tile opens its
@@ -409,23 +409,23 @@ class ScalesPickSidewaysTest {
     fun scales_on_its_side_a_page_takes_no_touch_for_a_double_tap_after_its_tile_opened_it() {
         scales.show(at = Phone(640, 360))
         compose.mainClock.autoAdvance = false
-        tapOnce(centreOf(scales.pick()))
+        tapOnce(centerOf(scales.pick()))
         compose.mainClock.advanceTimeBy(scales.doubleTapMillis + 100)
-        val tile = centreOf(compose.onNodeWithTag(scales.tileTag(ScaleKind.SCALE)))
+        val tile = centerOf(compose.onNodeWithTag(scales.tileTag(ScaleKind.SCALE)))
         tapOnce(tile) // the page comes up
         compose.onNodeWithTag(scales.stickerTag(KeyScale(ScaleKey.C_MAJOR))).assertIsDisplayed()
         tapOnce(tile) // the second tap of the double
-        val c = centreOf(compose.onNodeWithTag(scales.stickerTag(KeyScale(ScaleKey.C_MAJOR))))
+        val c = centerOf(compose.onNodeWithTag(scales.stickerTag(KeyScale(ScaleKey.C_MAJOR))))
         tapOnce(c)
-        tapOnce(centreOf(scales.word("harmonic")))
-        tapOnce(centreOf(scales.word("OK")))
+        tapOnce(centerOf(scales.word("harmonic")))
+        tapOnce(centerOf(scales.word("OK")))
         assertEquals("nothing switched while the page was new", emptyList<ScaleItem>(), scales.itemsToggled)
         assertEquals(emptyList<Mode>(), scales.formsToggled)
         compose.onNodeWithTag(scales.stickerTag(KeyScale(ScaleKey.C_MAJOR))).assertIsDisplayed()
         compose.mainClock.advanceTimeBy(scales.doubleTapMillis + 100)
         tapOnce(c)
         assertEquals("after the wait the sticker switches its thing", listOf<ScaleItem>(KeyScale(ScaleKey.C_MAJOR)), scales.itemsToggled)
-        tapOnce(centreOf(scales.word("OK")))
+        tapOnce(centerOf(scales.word("OK")))
         scales.word(scales.picturesTitle).assertIsDisplayed()
     }
 
@@ -439,13 +439,13 @@ class ScalesPickSidewaysTest {
         scales.show(at = Phone(800, 360))
         scales.openPage(ScaleKind.ARPEGGIO)
         compose.mainClock.autoAdvance = false
-        val ok = centreOf(scales.word("OK"))
+        val ok = centerOf(scales.word("OK"))
         tapOnce(ok) // back to the four pictures
         scales.word(scales.picturesTitle).assertIsDisplayed()
         tapOnce(ok) // the second tap of the double, on the pictures' OK
         scales.word(scales.picturesTitle).assertIsDisplayed()
         compose.onNodeWithContentDescription("Your scale").assertDoesNotExist()
-        val chromatic = centreOf(compose.onNodeWithTag(scales.tileTag(ScaleKind.CHROMATIC)))
+        val chromatic = centerOf(compose.onNodeWithTag(scales.tileTag(ScaleKind.CHROMATIC)))
         tapOnce(chromatic)
         compose.onNodeWithTag(scales.stickerTag(ChromaticScale.FROM_G)).assertDoesNotExist()
         compose.mainClock.advanceTimeBy(scales.doubleTapMillis + 100)
@@ -459,8 +459,8 @@ class ScalesPickSidewaysTest {
         scales.show(at = Phone(640, 360))
         scales.openPicker()
         compose.mainClock.autoAdvance = false
-        tapOnce(centreOf(compose.onNodeWithTag(scales.tileTag(ScaleKind.SCALE)))) // the page comes up
-        tapOnce(centreOf(scales.backKey("Back to the pictures"))) // at once
+        tapOnce(centerOf(compose.onNodeWithTag(scales.tileTag(ScaleKind.SCALE)))) // the page comes up
+        tapOnce(centerOf(scales.backKey("Back to the pictures"))) // at once
         scales.word(scales.picturesTitle).assertIsDisplayed()
         scales.back.press(compose) // at once, on the pictures just come back
         repeat(3) { compose.mainClock.advanceTimeByFrame() }

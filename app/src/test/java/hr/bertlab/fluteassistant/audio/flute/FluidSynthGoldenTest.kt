@@ -19,7 +19,7 @@ import kotlin.math.sqrt
  * The app's flute against FluidSynth's own playing, which is what the child chose by ear (2026-11-30): the app has no
  * FluidSynth, so `tools/FluteSamples.java` wrote down what FluidSynth played for each of the flute's 37 notes, held a
  * second and let go, and for three notes in a row, as figures (`src/test/resources/flute-golden`), and the app's own
- * player ([SustainedToneSynth] over the app's files) is held to them here: a note's colour, how its level moves, how
+ * player ([SustainedToneSynth] over the app's files) is held to them here: a note's color, how its level moves, how
  * it starts, how it ends and the room after it. The figures are computed here exactly as the tool computes them.
  *
  * This measures sameness to what was picked, not whether a measure likes the sound. The limits are the worst
@@ -149,7 +149,7 @@ class FluidSynthGoldenTest {
     }
 
     @Test
-    fun `every note's colour is FluidSynth's`() {
+    fun `every note's color is FluidSynth's`() {
         hold("partial, dB", PARTIAL_DB) { _, app, fluid ->
             fluid.partials.indices.filter { fluid.partials[it] > COMPARED_OVER_DB }.maxOfOrNull { abs(app.partials[it] - fluid.partials[it]) }
         }

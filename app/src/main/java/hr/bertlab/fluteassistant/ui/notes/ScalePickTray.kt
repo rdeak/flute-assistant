@@ -143,7 +143,7 @@ internal fun ScaleRowAndTray(tray: TrayLayout, scales: ScaleUiState, onChoose: (
  * A [ChunkyButton] of the name button's face and shadow ([ScalePickTrayGeometry.FACE], [ScalePickTrayGeometry.DEPTH]), taller by
  * [ScalePickTrayGeometry.growth] where its rows need more than two rows of 20 dp beads, its corners [ScalePickTrayGeometry.FACE_CORNER]
  * whatever its height. Inside, from its start ([ScalePickTrayGeometry.beadsRoom] takes these off): [ScalePickTrayGeometry.SIDE] in from the outline, the
- * backpack, a gap and the word ("Pick", "Odaberi", `pick_notes`), the rule in the border's colour with its air either side, the rows
+ * backpack, a gap and the word ("Pick", "Odaberi", `pick_notes`), the rule in the border's color with its air either side, the rows
  * ([ScalePickRows]) in the middle of the face, up and down, and [ScalePickTrayGeometry.SIDE] at the end. The word stands in
  * [TrayLayout.wordRoom], its width at the text's normal size, so larger text shrinks it into that room ([PickWordFloor] at the least) and
  * never takes the beads'. A tap anywhere on it opens Pick ([onChoose]); a bead takes no tap of its own. A screen reader hears the one
@@ -222,7 +222,7 @@ private var SemanticsPropertyReceiver.scalePickDrawn by ScalePickDrawnKey
  * solid once learned), drawn as Pick's other beads are ([PickBead], one text measurer for them all); the plain bead is [PlainBead]. Between
  * two cells [Tray.gap], and [ScalePickTrayGeometry.KIND_GAP] before a mark that does not begin its row; a corner's row that begins with a
  * bead stands under its kind's first bead ([Tray.indent]). The ring on [now] (the place it stands in the rows, [ScalePickCell]) is drawn over
- * the bead's neighbours and outside its outline ([ringed]), so it moves no cell.
+ * the bead's neighbors and outside its outline ([ringed]), so it moves no cell.
  */
 @Composable
 internal fun ScalePickRows(tray: Tray, progress: ScaleProgress, now: ScaleItem?, modifier: Modifier = Modifier) {
@@ -289,7 +289,7 @@ private fun cellWords(resources: Resources, cell: Cell): String = when (cell) {
  * The ring on the thing being played: [ScalePickTrayGeometry.ringSun] of the sun's yellow round the bead's outline and
  * [ScalePickTrayGeometry.ringInk] of [outline] round that, for a bead [bead] dp across, following the bead's shape (a circle, or a pill where
  * a label widened it). The widths are the same share of every bead (2 and 1.5 dp round a 20 dp bead), so a 12 dp bead's ring does not crowd
- * its neighbours. Drawn after the bead and over its neighbours (a 16 dp row's gap is 3 dp, the ring 2.8), outside the bead's box, so it takes no
+ * its neighbors. Drawn after the bead and over its neighbors (a 16 dp row's gap is 3 dp, the ring 2.8), outside the bead's box, so it takes no
  * room and moves nothing.
  */
 private fun Modifier.ringed(outline: Color, bead: Float): Modifier = zIndex(1f).drawWithContent {

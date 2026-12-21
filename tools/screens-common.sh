@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Bertlab d.o.o. Additional terms: see NOTICE.
 # What the screenshot scripts share (tools/play-screenshots.sh and tools/guide-shots/draw.sh source it, from the repository
-# root): the emulator's adb, the six languages, the page colour a shot is padded with, the status bar's demo mode, and the
+# root): the emulator's adb, the six languages, the page color a shot is padded with, the status bar's demo mode, and the
 # app's own words in a language. tools/guide-shots/test-guide-args.sh sources it too, and checks the words with no emulator.
 ADB=${ADB:-$HOME/Library/Android/sdk/platform-tools/adb}
 export ANDROID_SERIAL=${ANDROID_SERIAL:-emulator-5554}

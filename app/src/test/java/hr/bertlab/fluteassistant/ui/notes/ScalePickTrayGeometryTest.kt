@@ -295,7 +295,7 @@ class ScalePickTrayGeometryTest {
     }
 
     /**
-     * The ring's two widths are the same share of every bead (2026-12-08: a 12 dp bead's ring of 3.5 dp lay 1.5 dp over each neighbour across
+     * The ring's two widths are the same share of every bead (2026-12-08: a 12 dp bead's ring of 3.5 dp lay 1.5 dp over each neighbor across
      * the corner's 2 dp gap): 2 dp of the sun's yellow and 1.5 of ink round a 20 dp bead, 1.6 and 1.2 round a 16 dp one, 1.2 and 0.9 round a
      * 12 dp one. Each ring reaches no more than a tenth of a dp past the gap it stands in: 3.5 in 4, 2.8 in 3, 2.1 in 2.
      */
@@ -328,16 +328,16 @@ class ScalePickTrayGeometryTest {
     private fun roomOnTheQuestion(window: Float) = columnInside(window) - BackRowHeight.value
     private fun roomOnTheSummary(window: Float) = roomOnTheQuestion(window) - 104f
 
-    /** What the corner button's face may be tall in a [room] the caller's box gives it, where it stands on the foot or is [centred]. */
-    private fun faceRoom(room: Float, centred: Boolean) =
-        room - ScalePickTrayGeometry.cornerAirOver(centred) - ScalePickTrayGeometry.cornerAirUnder(centred)
+    /** What the corner button's face may be tall in a [room] the caller's box gives it, where it stands on the foot or is [centered]. */
+    private fun faceRoom(room: Float, centered: Boolean) =
+        room - ScalePickTrayGeometry.cornerAirOver(centered) - ScalePickTrayGeometry.cornerAirUnder(centered)
 
-    private fun cornerIn(chosen: List<ScaleItem>, window: Float, centred: Boolean): Tray {
-        val room = if (centred) roomOnTheSummary(window) else roomOnTheQuestion(window)
+    private fun cornerIn(chosen: List<ScaleItem>, window: Float, centered: Boolean): Tray {
+        val room = if (centered) roomOnTheSummary(window) else roomOnTheQuestion(window)
         return corner(
             chosen,
             ScalePickTrayGeometry.cornerRowsRoom(SidewaysGeometry.columnWidth(window)),
-            ScalePickTrayGeometry.cornerBeadsRoom(faceRoom(room, centred)),
+            ScalePickTrayGeometry.cornerBeadsRoom(faceRoom(room, centered)),
         )
     }
 
@@ -371,7 +371,7 @@ class ScalePickTrayGeometryTest {
     @Test
     fun `the corner button spends 64 dp besides its rows`() {
         // The word row's 33 dp (the backpack's text box on a phone, 1.37 of its 24 dp, which a row of 29 cut; 2026-12-08), the 4 dp under it
-        // and the face's edge over the word and under the last row, 13.5 dp each: the content is centred, so it is a share of what is spent,
+        // and the face's edge over the word and under the last row, 13.5 dp each: the content is centered, so it is a share of what is spent,
         // and it is the edge one 20 dp row leaves in the least face (84 less 57, halved).
         assertEquals(33f, ScalePickTrayGeometry.CORNER_WORD, 0f)
         assertEquals(4f, SidewaysGeometry.PICK_WORD_GAP, 0f)
@@ -382,31 +382,31 @@ class ScalePickTrayGeometryTest {
 
     @Test
     fun `the corner keeps 8 dp from the back key and Again, and the shadow's 5 under the face before Again`() {
-        assertEquals("on the foot: 8 under the back key, the foot on the column's", 8f, ScalePickTrayGeometry.cornerAirOver(centred = false), 0f)
-        assertEquals(0f, ScalePickTrayGeometry.cornerAirUnder(centred = false), 0f)
-        // Centred between its neighbours the face has the shadow's room taken from both sides, so the shadow stays 8 dp from Again where the
+        assertEquals("on the foot: 8 under the back key, the foot on the column's", 8f, ScalePickTrayGeometry.cornerAirOver(centered = false), 0f)
+        assertEquals(0f, ScalePickTrayGeometry.cornerAirUnder(centered = false), 0f)
+        // Centered between its neighbors the face has the shadow's room taken from both sides, so the shadow stays 8 dp from Again where the
         // face is as tall as its room lets it be: 8 and the 5 dp shadow.
-        assertEquals(13f, ScalePickTrayGeometry.cornerAirOver(centred = true), 0f)
-        assertEquals(13f, ScalePickTrayGeometry.cornerAirUnder(centred = true), 0f)
+        assertEquals(13f, ScalePickTrayGeometry.cornerAirOver(centered = true), 0f)
+        assertEquals(13f, ScalePickTrayGeometry.cornerAirUnder(centered = true), 0f)
     }
 
     @Test
     fun `the beads' room at the four phones is what the column leaves less the air and the 64 dp`() {
         // 915 x 411 has the 116 dp column, the others the 100 dp one.
-        assertEquals(261f, ScalePickTrayGeometry.cornerBeadsRoom(faceRoom(roomOnTheQuestion(411f), centred = false)), 0f)
-        assertEquals(210f, ScalePickTrayGeometry.cornerBeadsRoom(faceRoom(roomOnTheQuestion(360f), centred = false)), 0f)
-        assertEquals(139f, ScalePickTrayGeometry.cornerBeadsRoom(faceRoom(roomOnTheSummary(411f), centred = true)), 0f)
-        assertEquals(88f, ScalePickTrayGeometry.cornerBeadsRoom(faceRoom(roomOnTheSummary(360f), centred = true)), 0f)
+        assertEquals(261f, ScalePickTrayGeometry.cornerBeadsRoom(faceRoom(roomOnTheQuestion(411f), centered = false)), 0f)
+        assertEquals(210f, ScalePickTrayGeometry.cornerBeadsRoom(faceRoom(roomOnTheQuestion(360f), centered = false)), 0f)
+        assertEquals(139f, ScalePickTrayGeometry.cornerBeadsRoom(faceRoom(roomOnTheSummary(411f), centered = true)), 0f)
+        assertEquals(88f, ScalePickTrayGeometry.cornerBeadsRoom(faceRoom(roomOnTheSummary(360f), centered = true)), 0f)
     }
 
     @Test
     fun `on the question seven things are 20 dp and all forty-two are shown, at 16 dp on the 411 dp phone and 12 on the 360 dp ones`() {
         listOf(411f, 360f).forEach { window ->
-            val seven = cornerIn(sevenThings, window, centred = false)
+            val seven = cornerIn(sevenThings, window, centered = false)
             assertEquals("$window: seven", 20f, seven.bead, 0f); assertEquals(sevenThings, things(seven))
-            val thirteen = cornerIn(thirteenThings, window, centred = false)
+            val thirteen = cornerIn(thirteenThings, window, centered = false)
             assertEquals("$window: thirteen", 20f, thirteen.bead, 0f); assertEquals(thirteenThings, things(thirteen))
-            val all = cornerIn(ScaleItems.ALL, window, centred = false)
+            val all = cornerIn(ScaleItems.ALL, window, centered = false)
             assertEquals("$window: forty-two", if (window > 400f) 16f else 12f, all.bead, 0f)
             assertEquals(ScaleItems.ALL, things(all)); assertTrue(all.rows.flatten().none { it is More })
         }
@@ -414,17 +414,17 @@ class ScalePickTrayGeometryTest {
 
     @Test
     fun `on the summary seven things are 20 dp at 411 dp tall and 16 at 360, thirteen are shown whole, and forty-two end in the plain bead at 360 dp tall`() {
-        assertEquals(20f, cornerIn(sevenThings, 411f, centred = true).bead, 0f)
-        assertEquals(16f, cornerIn(thirteenThings, 411f, centred = true).bead, 0f)
-        assertEquals(thirteenThings, things(cornerIn(thirteenThings, 411f, centred = true)))
-        val allTall = cornerIn(ScaleItems.ALL, 411f, centred = true)
+        assertEquals(20f, cornerIn(sevenThings, 411f, centered = true).bead, 0f)
+        assertEquals(16f, cornerIn(thirteenThings, 411f, centered = true).bead, 0f)
+        assertEquals(thirteenThings, things(cornerIn(thirteenThings, 411f, centered = true)))
+        val allTall = cornerIn(ScaleItems.ALL, 411f, centered = true)
         assertEquals("12 dp, eight rows, all shown", 12f, allTall.bead, 0f)
         assertEquals(ScaleItems.ALL, things(allTall)); assertTrue(allTall.rows.flatten().none { it is More })
         // 360 dp tall: 88 dp for the rows. Four rows of 20 dp are 92, so seven things are 16 dp (four rows, 76).
-        assertEquals(16f, cornerIn(sevenThings, 360f, centred = true).bead, 0f)
-        assertEquals(12f, cornerIn(thirteenThings, 360f, centred = true).bead, 0f)
-        assertEquals(thirteenThings, things(cornerIn(thirteenThings, 360f, centred = true)))
-        val allShort = cornerIn(ScaleItems.ALL, 360f, centred = true)
+        assertEquals(16f, cornerIn(sevenThings, 360f, centered = true).bead, 0f)
+        assertEquals(12f, cornerIn(thirteenThings, 360f, centered = true).bead, 0f)
+        assertEquals(thirteenThings, things(cornerIn(thirteenThings, 360f, centered = true)))
+        val allShort = cornerIn(ScaleItems.ALL, 360f, centered = true)
         assertEquals(5, allShort.rows.size); assertEquals(More, allShort.rows.last().last())
         assertEquals("what is shown is the first of Pick's order", ScaleItems.ALL.take(things(allShort).size), things(allShort))
     }

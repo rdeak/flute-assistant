@@ -147,12 +147,12 @@ internal object ScaleStaffGeometry {
     /** The air under the lowest dot, in the row's height: the lowest dot's middle stands its radius and this over the row's foot. */
     private const val DOT_FOOT_AIR = 2f
 
-    /** What a dot under the card looks like: [PLAYED] in its note's colour, [FAINT] for a shown note or one not heard, [NEXT] yellow, [TO_COME] dashed. */
+    /** What a dot under the card looks like: [PLAYED] in its note's color, [FAINT] for a shown note or one not heard, [NEXT] yellow, [TO_COME] dashed. */
     enum class DotLook { PLAYED, FAINT, NEXT, TO_COME }
 
     /**
      * Where the staff's parts stand from the card's top in a card of a given height: the places' band ([slotTop] to
-     * [slotBottom], which is the slot's height too) and the names' row ([pillsTop] to [pillsBottom]), centred in the card.
+     * [slotBottom], which is the slot's height too) and the names' row ([pillsTop] to [pillsBottom]), centered in the card.
      */
     class Frame(
         val lineGap: Float,
@@ -181,7 +181,7 @@ internal object ScaleStaffGeometry {
     fun lineGap(heightDp: Float, places: IntRange): Float =
         min(MAX_LINE_GAP, (heightDp - 2 * MARGIN - NAMES_GAP - PILL_HEIGHT) / (places.count() / 2f)).coerceAtLeast(0f)
 
-    /** Where everything stands in a card [heightDp] tall: the whole picture's height centred in it. */
+    /** Where everything stands in a card [heightDp] tall: the whole picture's height centered in it. */
     fun frame(heightDp: Float, places: IntRange): Frame {
         val gap = lineGap(heightDp, places)
         val band = places.count() * gap / 2
@@ -394,7 +394,7 @@ internal object ScaleStaffGeometry {
     fun fullWidth(total: Int): Float = dotsWidth(total, DotsLook(DOT_SIZE, DOT_GAP, DOT_RISE))
 
     /** The middle of a dot [steps] up the hill ([dotRises]) from the top of the row ([DOTS_HEIGHT], 40 dp): the lowest stands its radius and a little air over the foot. */
-    fun dotCentreY(steps: Int, look: DotsLook): Float = DOTS_HEIGHT - (look.size / 2 + DOT_FOOT_AIR) - steps * look.rise
+    fun dotCenterY(steps: Int, look: DotsLook): Float = DOTS_HEIGHT - (look.size / 2 + DOT_FOOT_AIR) - steps * look.rise
 
     /**
      * What the staff draws for [round] under [key] with [columns] columns, [signs] being the round's own

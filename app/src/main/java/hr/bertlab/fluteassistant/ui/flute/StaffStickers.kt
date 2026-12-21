@@ -70,11 +70,11 @@ internal fun hairpinShapes(
     }
 }
 
-/** Half the width of [loudness]'s ink: it stands centred under its head. */
+/** Half the width of [loudness]'s ink: it stands centered under its head. */
 private fun loudHalf(loudness: Loudness): Float = MarkGeometry.loudInk(loudness).let { (it.right - it.left) / 2 }
 
 /**
- * The colour a mark is drawn in: the staff's ink, the current note's too (the spec's call): the lit colour goes to the
+ * The color a mark is drawn in: the staff's ink, the current note's too (the spec's call): the lit color goes to the
  * head, stem, flag, dot and sign, never to the marks.
  */
 internal fun markInk(ink: StaffInk): Color = ink.line
@@ -82,7 +82,7 @@ internal fun markInk(ink: StaffInk): Color = ink.line
 /**
  * [item]'s marks, drawn by its step in the staff's dp at rest ([atStaff]), with [under] of room under the staff:
  * staccato, tenuto and the accent under the first head ([underMarks], [MarkGeometry.underMarks]'s places); the fermata over the last head, or a
- * rest's over the staff ([MarkGeometry.fermataTop]); pp to ff centred under the first head on the loudness line.
+ * rest's over the staff ([MarkGeometry.fermataTop]); pp to ff centered under the first head on the loudness line.
  */
 internal fun DrawScope.drawStickers(
     item: LineItem,

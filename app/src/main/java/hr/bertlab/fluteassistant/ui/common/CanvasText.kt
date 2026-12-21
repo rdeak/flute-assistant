@@ -10,12 +10,12 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
 
 /**
- * Draws [layout], text measured for a picture (a balloon's name, a slot's ❓), with its middle on [centre]. Written once
+ * Draws [layout], text measured for a picture (a balloon's name, a slot's ❓), with its middle on [center]. Written once
  * since 2026-12-04: the notes tab's four pictures each worked the corner out themselves.
  */
-fun DrawScope.drawTextCentred(layout: TextLayoutResult, centre: Offset) =
-    drawText(layout, topLeft = Offset(centre.x - layout.size.width / 2f, centre.y - layout.size.height / 2f))
+fun DrawScope.drawTextCentered(layout: TextLayoutResult, center: Offset) =
+    drawText(layout, topLeft = Offset(center.x - layout.size.width / 2f, center.y - layout.size.height / 2f))
 
-/** Draws [layout] centred across on [x] with its baseline at [baseline]: a figure on a staff, which stands by its baseline. */
+/** Draws [layout] centered across on [x] with its baseline at [baseline]: a figure on a staff, which stands by its baseline. */
 fun DrawScope.drawTextOnBaseline(layout: TextLayoutResult, x: Float, baseline: Float, color: Color = Color.Unspecified) =
     drawText(layout, color = color, topLeft = Offset(x - layout.size.width / 2f, baseline - layout.firstBaseline))

@@ -578,11 +578,11 @@ class TunerScreenTest {
     }
 
     /**
-     * The flute is in the note's colour while it helps and grey while the right note sounds (the rule is
+     * The flute is in the note's color while it helps and gray while the right note sounds (the rule is
      * `TunerUiState.fingeringLit`, tested on the JVM; this is its wiring, read from the pixels).
      */
     @Test
-    fun the_flute_is_grey_while_the_right_note_sounds() {
+    fun the_flute_is_gray_while_the_right_note_sounds() {
         needsDevice()
         show(listening(null), size = A55Tab)
         val noteFill = NoteLetterColors[5] // A's
@@ -595,7 +595,7 @@ class TunerScreenTest {
         }
         assertTrue("silence: lit", lit() > 50)
         compose.runOnIdle { state = listening(430.0) }
-        assertEquals("A4 flat: grey", 0, lit())
+        assertEquals("A4 flat: gray", 0, lit())
         compose.runOnIdle { state = listening(392.0) }
         assertTrue("G4 for A4: lit", lit() > 50)
     }

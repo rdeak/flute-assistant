@@ -12,7 +12,7 @@ import kotlin.random.Random
 data class ScaleTurn(val item: ScaleItem, val scale: Scale)
 
 /**
- * What the child picked to practise in the scales game (since 2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`, "What
+ * What the child picked to practice in the scales game (since 2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`, "What
  * can be chosen" and "How far"; it was keys, scale and/or arpeggio, forms and one range for all on 2026-12-03): the chosen
  * [items] of the four kinds, which [forms] a minor scale takes, and each thing's range ([ranges], only those she moved from the
  * first: [rangeOf]). At least one thing stays chosen over all four pages together and at least one form, and the forms hold

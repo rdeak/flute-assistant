@@ -116,12 +116,12 @@ private val KeyNameFloor = 10.dp
 /**
  * A key: [content] on a [color] face in the keys' shape, named [label] for a screen reader, which presses it through
  * [onActivate]. It is sunk in the yellow ring while [down]. While not [enabled] it refuses [onActivate], is heard as
- * disabled and is off, unless it is down: a key that still sounds or waits is not. An off key is a crisp grey key (the
+ * disabled and is off, unless it is down: a key that still sounds or waits is not. An off key is a crisp gray key (the
  * theme's `track`, its whole outline and shadow) with its name in the theme's muted text, whole ([LocalKeyNameColor],
- * about 6 to 1 on the grey in both themes), and an emoji or a picture faded to [OFF_CONTENT_ALPHA] unless
- * [offFadesContent] is false, as a letter key's, which shows only its name (since 2026-12-01, the user's "keys B": a grey
+ * about 6 to 1 on the gray in both themes), and an emoji or a picture faded to [OFF_CONTENT_ALPHA] unless
+ * [offFadesContent] is false, as a letter key's, which shows only its name (since 2026-12-01, the user's "keys B": a gray
  * key with a muted name; spec `2026-12-01-speed-ring-and-off-keys-design.md`). Until then the whole key faded to 45
- * percent, its colour seen through the card, muddy with the Rainbow fills at night. [selected] is
+ * percent, its color seen through the card, muddy with the Rainbow fills at night. [selected] is
  * said only when given, so a screen reader does not hear "not selected" on every other key. A button and never a radio
  * button: a selected radio button cannot be pressed again with a screen reader, and a waiting or chosen key must be.
  *
@@ -168,21 +168,21 @@ internal fun ChunkyKey(
 }
 
 /**
- * How much of an off key's emoji or picture shows, inside its crisp grey key: the old fade's 45 percent. A key that looks off
+ * How much of an off key's emoji or picture shows, inside its crisp gray key: the old fade's 45 percent. A key that looks off
  * and still takes its tap (the flute's nap key, asleep) draws its picture at this too.
  */
 internal const val OFF_CONTENT_ALPHA = 0.45f
 
 /**
- * The colour of a key's name ([KeyName], and a letter key's own plain name): ink on a bright fill, and the theme's muted
- * text on an off key's grey, where ink is lost at night. Provided by [ChunkyKey].
+ * The color of a key's name ([KeyName], and a letter key's own plain name): ink on a bright fill, and the theme's muted
+ * text on an off key's gray, where ink is lost at night. Provided by [ChunkyKey].
  */
 internal val LocalKeyNameColor = compositionLocalOf { InkOnFill }
 
 /**
  * A key that acts as the finger goes down ([onTap]) and stays down in its yellow ring while [down], where a screen
  * reader hears it selected: the flute's ⌒ key and the ♯♭ key of both tabs while they wait for the next note key, and
- * a letter key of the Fingers tab while its note is the chosen one. A plain key unless given a [color]. Off (a grey key, [ChunkyKey]) and
+ * a letter key of the Fingers tab while its note is the chosen one. A plain key unless given a [color]. Off (a gray key, [ChunkyKey]) and
  * inert while not [enabled], unless it is down: a second tap must still let it up.
  */
 @Composable

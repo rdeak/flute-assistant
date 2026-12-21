@@ -15,7 +15,7 @@ Do not commit, push, or create git worktrees in this repository. Leave changes i
 tree for the user to review and commit. A recorded session is a child's playing: never commit one
 (the repository is public).
 
-## Licence
+## License
 
 GPL-3.0-or-later with the section 7 terms in `NOTICE`; the copyright holder is Bertlab d.o.o. (the
 name on the Play listing). `LICENSE` stays the exact GPL text, so GitHub detects it. Every new
@@ -128,9 +128,9 @@ do (Do Re Mi Fa Sol La Si, French Ré). The octave figure follows one of three s
 English (middle C is C4), Helmholtz in Croatian and German (c¹), Franco-Belgian in the fixed-do three (Do³). A step, bubble or
 bead too narrow for a long name widens for it (the user's pick B, 2026-12-17; `ui/flute/CLAUDE.md`). One spelling for what the app makes since 2026-11-16 (`domain/tuner/NoteSpelling`: its keys, the
 tuner, the games, the Fingers tab): C♯ E♭ F♯ G♯ B♭ (cis es fis gis b), a sharp on the letter below and a flat on the
-letter above, in that letter's colour. A written note from a file keeps its own spelling (since 2026-12-02, the user's
+letter above, in that letter's color. A written note from a file keeps its own spelling (since 2026-12-02, the user's
 yes to rewording this rule; spec `docs/superpowers/specs/2026-12-02-file-spelling-reading-design.md`): D♯ is "D♯" /
-"dis" in D's colour, named from the same arrays (`Labels.kt`'s `Pitch` functions; a sound is named through them too, as its one spelling writes it). Every language addresses the child in the informal singular (ti, du, tú, tu).
+"dis" in D's color, named from the same arrays (`Labels.kt`'s `Pitch` functions; a sound is named through them too, as its one spelling writes it). Every language addresses the child in the informal singular (ti, du, tú, tu).
 
 ### Kid-friendly UI constraint
 

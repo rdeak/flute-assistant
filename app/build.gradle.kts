@@ -55,9 +55,9 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("release")
-            // Whole-app R8 (shrink, optimise, obfuscate). Keep rules come from the libraries'
+            // Whole-app R8 (shrink, optimize, obfuscate). Keep rules come from the libraries'
             // consumer rules. Upload app/build/outputs/mapping/release/mapping.txt to Play so
-            // crash reports are readable. (A package-scoped optimisation was tried and crashed
+            // crash reports are readable. (A package-scoped optimization was tried and crashed
             // at startup with an IllegalAccessError in androidx.startup.)
             optimization {
                 enable = true

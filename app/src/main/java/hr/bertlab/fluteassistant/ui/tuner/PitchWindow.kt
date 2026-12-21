@@ -80,14 +80,14 @@ private const val BUBBLE_LABEL = 56f
 private const val GUIDE_INSET = 24f
 private const val CHEVRON = 20f
 private const val ARROW = 30f
-/** How far the arrow sits from the bubble's centre, towards the ring. */
+/** How far the arrow sits from the bubble's center, toward the ring. */
 private const val ARROW_LEAD = 20f
 private const val BADGE = 40f
-/** The in-tune badge's centre from the bubble's: right of it and up, on its rim; and the tick in it. */
+/** The in-tune badge's center from the bubble's: right of it and up, on its rim; and the tick in it. */
 private const val BADGE_RIGHT = 50f
 private const val BADGE_UP = 52f
 private const val BADGE_TICK = 20f
-/** The two sparkles of a note in tune: the bigger up left, the smaller down right, this far from the bubble's centre each way. */
+/** The two sparkles of a note in tune: the bigger up left, the smaller down right, this far from the bubble's center each way. */
 private const val BIG_SPARKLE = 26
 private const val SMALL_SPARKLE = 22
 private const val SPARKLE_OUT = 58f
@@ -104,12 +104,12 @@ const val PITCH_WINDOW_ASPECT_RATIO = WINDOW_WIDTH / WINDOW_HEIGHT
 
 /**
  * The tuner's numberless pitch window. The home ring holds the note to play ([homeMidi]),
- * dashed in its letter's colour, or grey with "…" while identifying in silence, on a dotted
+ * dashed in its letter's color, or gray with "…" while identifying in silence, on a dotted
  * up-down guide with ▲ and ▼ at its ends. The child's sound is a bubble that floats above the
  * ring when high and below it when low, further the more [cents] are off and pinned at the
  * ends, with an arrow beside it pointing home. The bubble shows [heardMidi]: the home note in
- * a white bubble outlined in its colour, or another note the child played filled in that
- * note's colour; in tune (within [TunerUiState.IN_TUNE_CENTS], the status line's "Perfect!")
+ * a white bubble outlined in its color, or another note the child played filled in that
+ * note's color; in tune (within [TunerUiState.IN_TUNE_CENTS], the status line's "Perfect!")
  * it fills, grows into the ring and gets a green tick and sparkles. A screen reader reads
  * [description] instead of the drawing. The drawing keeps the canvas's proportions and
  * shrinks to fit its constraints; it never grows past [maxScale] times the canvas's size: what the card's room allows,
@@ -165,7 +165,7 @@ fun PitchWindow(
             HomeRing(midi = homeMidi, size = sized(RING), fontSize = labelSize)
 
             if (heardMidi == null || cents == null) return@Box
-            // The bubble's centre below the ring's, in px (up is negative); read at placement, so
+            // The bubble's center below the ring's, in px (up is negative); read at placement, so
             // the moving bubble only re-places, never recomposes.
             fun Density.bubbleY(): Float = -travelRoom.toPx() * position
             SoundBubble(
@@ -241,7 +241,7 @@ private fun Guide(inset: Dp, chevron: Dp, modifier: Modifier) {
     }
 }
 
-/** The ring the bubble comes home to, dashed in [midi]'s colour, or grey with "…" when there is no note yet. */
+/** The ring the bubble comes home to, dashed in [midi]'s color, or gray with "…" when there is no note yet. */
 @Composable
 private fun HomeRing(midi: Int?, size: Dp, fontSize: TextUnit) {
     val colors = FluteTheme.colors
@@ -266,7 +266,7 @@ private fun HomeRing(midi: Int?, size: Dp, fontSize: TextUnit) {
     }
 }
 
-/** The child's sound: [midi] filled in its colour, or (not [filled]) in a white bubble outlined in it. */
+/** The child's sound: [midi] filled in its color, or (not [filled]) in a white bubble outlined in it. */
 @Composable
 private fun SoundBubble(midi: Int, filled: Boolean, size: Dp, fontSize: TextUnit, modifier: Modifier) {
     val colors = FluteTheme.colors
