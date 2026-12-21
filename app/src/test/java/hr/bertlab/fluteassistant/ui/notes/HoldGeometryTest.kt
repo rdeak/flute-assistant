@@ -9,6 +9,7 @@ import org.junit.Test
 
 class HoldGeometryTest {
 
+    @Suppress("KotlinMisorderedAssertEqualsArguments")
     @Test
     fun `a beat adds 18,5 to the half width`() {
         assertEquals(26f to 31f, HoldGeometry.radii(0.0))

@@ -256,7 +256,7 @@ class FluteUiStateTest {
     /** A wrong note asks to check the fingers (its fingering is on no running screen since 2026-12-11). */
     @Test
     fun `a wrong note asks to check the fingers`() {
-        val missed = FluteUiState(score = score(lamb), listening = Listening(index = 2, wrong = hr.bertlab.fluteassistant.domain.flute.WrongNote(2, 62)))
+        val missed = FluteUiState(score = score(lamb), listening = Listening(index = 2, wrong = WrongNote(2, 62)))
         assertEquals(TunerAdvice.CHECK_FINGERS, missed.advice)
     }
 

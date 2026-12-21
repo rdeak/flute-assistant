@@ -13,6 +13,7 @@ import org.junit.Test
 import java.io.FileNotFoundException
 import java.io.IOException
 import kotlin.math.abs
+import kotlin.math.round
 
 class FluteSamplesTest {
 
@@ -113,7 +114,7 @@ class FluteSamplesTest {
             assertTrue("$midi: a steady loop of ${steady.loopLength}, the file's ${note.loopLength}", abs(steady.loopLength - note.loopLength) <= note.loopLength / 100)
             // The loop is a whole number of the note's periods, so every overtone goes round it with no seam.
             val periods = steady.loopLength * steady.pitchHz / rate
-            assertEquals("$midi: $periods periods in its loop", 0.0, periods - Math.rint(periods), 0.01)
+            assertEquals("$midi: $periods periods in its loop", 0.0, periods - round(periods), 0.01)
             assertEquals(note.tailLength, steady.tailLength)
             for (i in listOf(0, 1, 500, note.tailLength / 2, note.tailLength - 1)) assertEquals(note.tailAt(i), steady.tailAt(i), 0f)
             assertEquals(0f, steady.tailAt(steady.tailLength), 0f)

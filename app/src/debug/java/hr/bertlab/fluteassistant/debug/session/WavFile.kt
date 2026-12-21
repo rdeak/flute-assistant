@@ -87,9 +87,9 @@ object WavFile {
                     require(channels == 1) { "mono only, this file has $channels channels: $file" }
                     // A size of zero is a header never patched (the app died mid-run): the samples are all there, read to the end.
                     val n = if (size == 0) b.remaining() else minOf(size, b.remaining())
-                    val samples = when {
-                        format == 3 && bits == 32 -> FloatArray(n / 4) { b.float }
-                        format == 1 && bits == 16 -> FloatArray(n / 2) { b.short / 32768f }
+                    val samples = when (format) {
+                        3 if bits == 32 -> FloatArray(n / 4) { b.float }
+                        1 if bits == 16 -> FloatArray(n / 2) { b.short / 32768f }
                         else -> throw IllegalArgumentException("format $format with $bits bits is not supported: $file")
                     }
                     return Audio(samples, rate)

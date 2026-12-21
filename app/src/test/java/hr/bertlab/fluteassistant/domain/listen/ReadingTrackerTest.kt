@@ -7,6 +7,7 @@ import hr.bertlab.fluteassistant.domain.tuner.NoteMath
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import kotlin.math.pow
 
 /** The tuner's reading rules, fed frame by frame; `TunerViewModelTest` covers the wiring over them. */
 class ReadingTrackerTest {
@@ -17,7 +18,7 @@ class ReadingTrackerTest {
         PitchFrame(frequency = frequency, probability = probability, level = 0.5f, minLevel = 0.5f, hopMs = PitchFrame.hopMsAt(48_000))
 
     private fun hear(midi: Int, frames: Int, cents: Double = 0.0): FrameDecision {
-        val frequency = NoteMath.midiToFrequency(midi) * Math.pow(2.0, cents / 1200.0)
+        val frequency = NoteMath.midiToFrequency(midi) * 2.0.pow(cents / 1200.0)
         var last = FrameDecision.SILENT
         repeat(frames) { last = tracker.onFrame(frame(frequency)) }
         return last

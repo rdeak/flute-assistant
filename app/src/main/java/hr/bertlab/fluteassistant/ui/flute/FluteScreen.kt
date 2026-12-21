@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -345,7 +344,7 @@ fun FluteContent(
     val pianoPlace = rememberLazyListState()
     // The next tap anywhere takes a refused file's line away (plan, call 12): seen before the screen under it and never
     // taken, so the tap still does what it does; gone at the lift.
-    val refused by rememberUpdatedState(state.refused != null)
+    val refused = rememberUpdatedState(state.refused != null)
     val onRefusedSeen by rememberUpdatedState(actions.onRefusedSeen)
     val drawerOpen = state.drawer != null
 
@@ -357,11 +356,11 @@ fun FluteContent(
                     awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     // Seen by this finger only if it showed as the finger went down; it goes when every finger is up (the
                     // final review of stage 2: gone at the down, the keys on its side took its room back under the finger).
-                    val showing = refused
+                    val showing = refused.value
                     do {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
                     } while (event.changes.any { it.pressed })
-                    if (showing && refused) onRefusedSeen()
+                    if (showing && refused.value) onRefusedSeen()
                 }
             },
     ) {

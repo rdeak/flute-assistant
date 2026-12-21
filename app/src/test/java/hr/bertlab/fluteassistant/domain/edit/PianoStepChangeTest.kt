@@ -333,7 +333,7 @@ class PianoStepChangeTest {
             } else {
                 val erasedAt = index ?: (caret - 1)
                 val expected = if (erasedAt == 0) PianoTime(-1) else steps[erasedAt - 1].start
-                assertEquals("seed $seed", expected, now.steps.getOrNull(piano.caret - 1)?.start ?: PianoTime(-1))
+                assertEquals("seed $seed", expected.ticks, (now.steps.getOrNull(piano.caret - 1)?.start ?: PianoTime(-1)).ticks)
             }
         }
         // The walk went through every row of the rule, every cut, and a note struck before ringing across the change kept

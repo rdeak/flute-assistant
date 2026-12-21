@@ -177,7 +177,7 @@ class Performance(val moments: List<PlayMoment>, val lengthMs: Long) {
 
         // What sounds, tracked by every ask in the order it was asked: the piano's keys and whether the flute does.
         val keys = sortedSetOf<Int>()
-        var flute = false
+        var flute: Boolean
         fun apply(ask: PlayAsk) {
             when (ask) {
                 is PlayAsk.PianoOn -> keys += ask.midi

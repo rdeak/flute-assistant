@@ -33,19 +33,20 @@ class BottomDrawerEventsTest : SentEventsTestBase() {
         }
     }
 
-    /** Whether a screen reader was told a pane's [change] with the drawer's title. */
-    private fun told(change: Int) = sent.any {
-        it.type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && it.changes and change != 0 && TITLE in it.text
+    /** Whether a screen reader was told a pane appeared, with the drawer's title. */
+    private fun toldPaneAppeared() = sent.any {
+        it.type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
+            it.changes and AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_APPEARED != 0 && TITLE in it.text
     }
 
     @Test
     fun `a screen reader is told the drawer's title as it opens`() {
         show()
         pass(500)
-        assertTrue("nothing is told before it opens: $sent", !told(AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_APPEARED))
+        assertTrue("nothing is told before it opens: $sent", !toldPaneAppeared())
         open = true
         pass(500)
-        assertTrue("the drawer's coming, with its title: $sent", told(AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_APPEARED))
+        assertTrue("the drawer's coming, with its title: $sent", toldPaneAppeared())
     }
 
     private companion object {

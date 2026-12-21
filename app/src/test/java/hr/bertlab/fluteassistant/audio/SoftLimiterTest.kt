@@ -23,6 +23,6 @@ class SoftLimiterTest {
             previous = y
             x += 0.05f
         }
-        assertEquals(-SoftLimiter.limit(2f), SoftLimiter.limit(-2f), 0f)
+        assertEquals(SoftLimiter.limit(-2f), -SoftLimiter.limit(2f), 0f)
     }
 }

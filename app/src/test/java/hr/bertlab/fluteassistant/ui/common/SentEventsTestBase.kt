@@ -31,6 +31,7 @@ abstract class SentEventsTestBase {
     protected val sent = mutableListOf<Sent>()
 
     /** Shows [content] with the screen reader on and every event it sends kept. */
+    @Suppress("UsePropertyAccessSyntax") // the shadow's getters are protected
     protected fun showRecording(content: @Composable () -> Unit) {
         compose.activityRule.scenario.onActivity { activity ->
             shadowOf(activity.getSystemService(AccessibilityManager::class.java)).apply {

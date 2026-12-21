@@ -107,11 +107,11 @@ class StaffMarksDrawTest {
 
     private fun inkIn(colors: List<Color>): Int = colors.count { it.alpha > 0.5f && it.luminance() < 0.4f }
 
-    /** Where [map] is ink from [top] to [bottom] dp down, from [left] dp along, in its pixels. */
-    private fun inkAt(map: PixelMap, top: Float, bottom: Float, left: Float): Set<Pair<Int, Int>> {
+    /** Where [map] is ink in the accents' rows ([ACCENT_TOP] to [ACCENT_BOTTOM] dp down), from [left] dp along, in its pixels. */
+    private fun accentInkAt(map: PixelMap, left: Float): Set<Pair<Int, Int>> {
         val density = compose.density.density
         val xs = (left * density).toInt() until map.width
-        val ys = (top * density).toInt() until minOf(map.height, (bottom * density).toInt())
+        val ys = (ACCENT_TOP * density).toInt() until minOf(map.height, (ACCENT_BOTTOM * density).toInt())
         return ys.flatMap { y -> xs.filter { x -> map[x, y].let { it.alpha > 0.5f && it.luminance() < 0.4f } }.map { x -> x to y } }.toSet()
     }
 
@@ -187,8 +187,8 @@ class StaffMarksDrawTest {
         lit.value = 0
         compose.waitForIdle()
         val litPicture = picture()
-        val unlitInk = inkAt(plain, ACCENT_TOP, ACCENT_BOTTOM, NOTES)
-        val litInk = inkAt(litPicture, ACCENT_TOP, ACCENT_BOTTOM, NOTES)
+        val unlitInk = accentInkAt(plain, NOTES)
+        val litInk = accentInkAt(litPicture, NOTES)
         assertTrue("the accent is drawn", unlitInk.size > 20)
         assertTrue("every ink pixel stays ink when lit: ${(unlitInk - litInk).size} do not", litInk.containsAll(unlitInk))
         assertTrue("and the accent grows no more than its edges: ${litInk.size} against ${unlitInk.size}", litInk.size <= unlitInk.size * 11 / 10)

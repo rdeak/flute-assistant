@@ -10,6 +10,7 @@ import org.junit.Test
  * The taps' table both writing staves share (spec `2026-12-15-piano-caret-design.md`, "Taps on the 🎹 stage"; the flute's is
  * `2026-12-12-flute-writing-caret-and-length-round-design.md`, "Taps on the writing staff"): the four rows.
  */
+@Suppress("KotlinMisorderedAssertEqualsArguments")
 class CaretTapsTest {
 
     @Test

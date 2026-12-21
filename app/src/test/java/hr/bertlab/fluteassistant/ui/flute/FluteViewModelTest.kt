@@ -88,6 +88,8 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.setMain
 import kotlin.coroutines.CoroutineContext
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FluteViewModelTest {
@@ -199,7 +201,7 @@ class FluteViewModelTest {
             if (vm.current.tick && queued < vm.current.stones) {
                 tick(queued++, beats = beats)
             } else {
-                advanceTimeBy(1)
+                advanceTimeBy(1.milliseconds)
                 runCurrent()
                 check(++waited < 60_000) { "Play's count-in never ended" }
             }
@@ -293,30 +295,30 @@ class FluteViewModelTest {
         val vm = viewModel()
         vm.onKeyPressed(vm.key(67))
         assertEquals(174L, growAt[0]) // a sixteenth until then (2026-11-25)
-        advanceTimeBy(growAt[0] - 1)
+        advanceTimeBy((growAt[0] - 1).milliseconds)
         assertEquals(SIXTEENTH, vm.current.tune[0].length)
-        advanceTimeBy(1)
+        advanceTimeBy(1.milliseconds)
         runCurrent()
         assertEquals(EIGHTH, vm.current.tune[0].length)
-        advanceTimeBy(growAt[1] - growAt[0])
+        advanceTimeBy((growAt[1] - growAt[0]).milliseconds)
         runCurrent()
         assertEquals(QUARTER, vm.current.tune[0].length)
-        advanceTimeBy(growAt[2] - growAt[1])
+        advanceTimeBy((growAt[2] - growAt[1]).milliseconds)
         runCurrent()
         assertEquals(HALF, vm.current.tune[0].length)
-        advanceTimeBy(growAt[3] - growAt[2])
+        advanceTimeBy((growAt[3] - growAt[2]).milliseconds)
         runCurrent()
         assertEquals(DOTTED_HALF, vm.current.tune[0].length)
-        advanceTimeBy(growAt[4] - growAt[3])
+        advanceTimeBy((growAt[4] - growAt[3]).milliseconds)
         runCurrent()
         assertEquals(WHOLE, vm.current.tune[0].length)
         // Past the full bar it goes round (2026-12-12): a sixteenth again, then each length one beat, the whole two.
         val rounds = listOf(SIXTEENTH, EIGHTH, QUARTER, HALF, DOTTED_HALF, WHOLE, SIXTEENTH)
         for ((i, length) in rounds.withIndex()) {
-            advanceTimeBy(growAt[5 + i] - growAt[4 + i] - 1)
+            advanceTimeBy((growAt[5 + i] - growAt[4 + i] - 1).milliseconds)
             runCurrent()
             assertEquals("just before change ${5 + i}", rounds.getOrElse(i - 1) { WHOLE }, vm.current.tune[0].length)
-            advanceTimeBy(1)
+            advanceTimeBy(1.milliseconds)
             runCurrent()
             assertEquals("change ${5 + i}", length, vm.current.tune[0].length)
         }
@@ -324,7 +326,7 @@ class FluteViewModelTest {
         vm.onKeyReleased(4)
         assertEquals(listOf(note(67, SIXTEENTH)), vm.current.tune)
         assertNull(vm.current.held)
-        advanceTimeBy(5000)
+        advanceTimeBy(5.seconds)
         assertEquals(listOf(note(67, SIXTEENTH)), vm.current.tune)
     }
 
@@ -336,15 +338,15 @@ class FluteViewModelTest {
         vm.onKeyPressed(vm.key(67))
         runCurrent() // the timer starts with the press
         clock.now += 400 // the first wait, 174 ms, ends 226 ms late: the key has been held 400 ms by then
-        advanceTimeBy(growAt[0])
+        advanceTimeBy(growAt[0].milliseconds)
         runCurrent()
         assertEquals("the length 400 ms makes", QUARTER, vm.current.tune[0].length)
         clock.now += growAt[2] - 400 - 1 // from here the clocks go together: the half is due 693 ms from the press
-        advanceTimeBy(growAt[2] - 400 - 1)
+        advanceTimeBy((growAt[2] - 400 - 1).milliseconds)
         runCurrent()
         assertEquals(QUARTER, vm.current.tune[0].length)
         clock.now += 1
-        advanceTimeBy(1)
+        advanceTimeBy(1.milliseconds)
         runCurrent()
         assertEquals("at 693 ms by the clock, not 226 ms later", HALF, vm.current.tune[0].length)
     }
@@ -354,7 +356,7 @@ class FluteViewModelTest {
         val vm = viewModel()
         vm.onPart(Part.PIANO)
         vm.onKeyPressed(0)
-        advanceTimeBy(2600) // past the full bar of 4/4 at 2539 ms
+        advanceTimeBy(2600.milliseconds) // past the full bar of 4/4 at 2539 ms
         runCurrent()
         assertEquals(PianoTime.of(SIXTEENTH.duration), vm.current.score.piano.notes.single().length)
     }
@@ -366,7 +368,7 @@ class FluteViewModelTest {
         runCurrent()
         assertEquals(TimeSignature.THREE_FOUR, vm.current.score.time)
         vm.onKeyPressed(vm.key(67))
-        advanceTimeBy(2100) // 4.55 beats: past the dotted half's two beats; in 4/4 it would still be a whole note
+        advanceTimeBy(2100.milliseconds) // 4.55 beats: past the dotted half's two beats; in 4/4 it would still be a whole note
         runCurrent()
         assertEquals(SIXTEENTH, vm.current.tune[0].length)
     }
@@ -459,15 +461,15 @@ class FluteViewModelTest {
         assertEquals(0, vm.current.playing?.index)
         assertEquals(on(60), tonePlayer.sounding)
         assertEquals("C's key", 0, vm.current.litLetter)
-        advanceTimeBy(421) // a beat is 500 ms, the last 80 of them silent
+        advanceTimeBy(421.milliseconds) // a beat is 500 ms, the last 80 of them silent
         assertEquals(3, tonePlayer.offCount)
         assertEquals(0, vm.current.playing?.index)
-        advanceTimeBy(80)
+        advanceTimeBy(80.milliseconds)
         assertEquals(1, vm.current.playing?.index)
         assertEquals(on(67), tonePlayer.sounding)
-        advanceTimeBy(920) // two beats
+        advanceTimeBy(920.milliseconds) // two beats
         assertEquals(4, tonePlayer.offCount)
-        advanceTimeBy(80)
+        advanceTimeBy(80.milliseconds)
         assertNull(vm.current.playing?.index)
         assertFalse(vm.current.isPlaying)
         val play = logger.events("flute.play").single()
@@ -482,9 +484,9 @@ class FluteViewModelTest {
         vm.tap(60, quarter)
         metronome.update { MetronomeConfig(bpm = 60) }
         play(vm)
-        advanceTimeBy(919)
+        advanceTimeBy(919.milliseconds)
         assertEquals(on(60), tonePlayer.sounding)
-        advanceTimeBy(2)
+        advanceTimeBy(2.milliseconds)
         assertNull(tonePlayer.sounding)
         assertEquals(QUARTER, vm.current.tune[0].length)
     }
@@ -705,7 +707,7 @@ class FluteViewModelTest {
 
     @Test
     fun `a tune of rests counts in too, and plays its silence`() = runTest(dispatcher) {
-        val vm = countingViewModel(rest(HoldLength.QUARTER))
+        val vm = countingViewModel(rest(QUARTER))
         assertEquals(Playing(0, stone = 0), vm.current.playing)
         repeat(4) { tick(it) }
         after(500)
@@ -858,20 +860,20 @@ class FluteViewModelTest {
     @Test
     fun `stop ends playback at once`() = runTest(dispatcher) {
         val vm = playingViewModel()
-        advanceTimeBy(100)
+        advanceTimeBy(100.milliseconds)
         vm.togglePlayback()
         assertFalse(vm.current.isPlaying)
         assertNull(tonePlayer.sounding)
         assertEquals(1, logger.events("flute.stop").size)
         val notesOn = tonePlayer.notesOn.size
-        advanceTimeBy(5000)
+        advanceTimeBy(5.seconds)
         assertEquals(notesOn, tonePlayer.notesOn.size)
     }
 
     @Test
     fun `a press during playback stops it and plays the key`() = runTest(dispatcher) {
         val vm = playingViewModel()
-        advanceTimeBy(100)
+        advanceTimeBy(100.milliseconds)
         vm.onKeyPressed(2) // E, in the octave already chosen: the key itself stops the playback, not a pill before it
         assertFalse(vm.current.isPlaying)
         assertEquals(on(64), tonePlayer.sounding)
@@ -882,7 +884,7 @@ class FluteViewModelTest {
     @Test
     fun `erase during playback stops it first`() = runTest(dispatcher) {
         val vm = playingViewModel()
-        advanceTimeBy(100)
+        advanceTimeBy(100.milliseconds)
         vm.eraseLast()
         assertFalse(vm.current.isPlaying)
         assertEquals(1, vm.current.tune.size)
@@ -920,7 +922,7 @@ class FluteViewModelTest {
         assertEquals(vm.current.tune, storedTune())
         vm.enterTab()
         play(vm)
-        advanceTimeBy(100)
+        advanceTimeBy(100.milliseconds)
         vm.leaveTab()
         assertFalse(vm.current.isPlaying)
         assertNull(tonePlayer.sounding)
@@ -931,16 +933,16 @@ class FluteViewModelTest {
     @Test
     fun `stop says why`() = runTest(dispatcher) {
         val vm = playingViewModel()
-        advanceTimeBy(100)
+        advanceTimeBy(100.milliseconds)
         vm.togglePlayback()
         assertEquals("pill", logger.events("flute.stop").single()["reason"])
         vm.togglePlayback()
-        advanceTimeBy(100)
+        advanceTimeBy(100.milliseconds)
         vm.onKeyPressed(2) // E, in the octave already chosen
         assertEquals("key", logger.events("flute.stop")[1]["reason"])
         vm.onKeyReleased(2)
         vm.togglePlayback()
-        advanceTimeBy(100)
+        advanceTimeBy(100.milliseconds)
         vm.eraseLast()
         assertEquals("erase", logger.events("flute.stop")[2]["reason"])
     }
@@ -948,7 +950,7 @@ class FluteViewModelTest {
     @Test
     fun `leaving the tab mid-playback logs why it stopped`() = runTest(dispatcher) {
         val vm = playingViewModel()
-        advanceTimeBy(100)
+        advanceTimeBy(100.milliseconds)
         vm.leaveTab()
         assertEquals("leave", logger.events("flute.stop").single()["reason"])
         assertTrue(logger.events("flute.play_done").isEmpty())
@@ -970,9 +972,9 @@ class FluteViewModelTest {
     fun `a real press on an activated key is not released by the activation`() = runTest(dispatcher) {
         val vm = viewModel()
         vm.onKeyActivated(vm.key(67))
-        advanceTimeBy(100)
+        advanceTimeBy(100.milliseconds)
         vm.onKeyPressed(vm.key(67)) // a finger lands on the same key before the activation's beat is up
-        advanceTimeBy(501)
+        advanceTimeBy(501.milliseconds)
         assertEquals(67, vm.current.held?.midi)
         assertEquals(0, tonePlayer.offCount)
         assertEquals(2, vm.current.tune.size)
@@ -983,9 +985,9 @@ class FluteViewModelTest {
         val vm = viewModel()
         vm.onKeyActivated(vm.key(67))
         assertEquals(on(67), tonePlayer.sounding)
-        advanceTimeBy(ScoreWriter.TAP_MS - 1) // one beat of the writing pace
+        advanceTimeBy((ScoreWriter.TAP_MS - 1).milliseconds) // one beat of the writing pace
         assertEquals(0, tonePlayer.offCount)
-        advanceTimeBy(2)
+        advanceTimeBy(2.milliseconds)
         assertEquals(1, tonePlayer.offCount)
         assertEquals(listOf(note(67, QUARTER)), vm.current.tune)
     }
@@ -1006,7 +1008,7 @@ class FluteViewModelTest {
         assertTrue(vm.current.restLit)
         assertEquals(0, vm.current.heldIndex)
         assertTrue(tonePlayer.notesOn.isEmpty())
-        advanceTimeBy(growAt[2] + 1)
+        advanceTimeBy((growAt[2] + 1).milliseconds)
         runCurrent()
         assertEquals(listOf(rest(HALF)), vm.current.tune)
         clock.now += half
@@ -1083,20 +1085,20 @@ class FluteViewModelTest {
         vm.tap(67, quarter)
         play(vm)
         assertEquals(0, vm.current.playing?.index)
-        advanceTimeBy(501)
+        advanceTimeBy(501.milliseconds)
         assertEquals(1, vm.current.playing?.index)
         assertNull(tonePlayer.sounding)
         assertTrue(vm.current.restLit)
         assertNull(vm.current.litLetter)
         assertEquals(1, vm.current.litIndex)
-        advanceTimeBy(998) // a half rest: two whole beats of silence, no gap to take out
+        advanceTimeBy(998.milliseconds) // a half rest: two whole beats of silence, no gap to take out
         assertEquals(1, vm.current.playing?.index)
         assertEquals(3, tonePlayer.notesOn.size) // the two taps, then c1 played back: nothing for the rest
-        advanceTimeBy(2)
+        advanceTimeBy(2.milliseconds)
         assertEquals(3, vm.current.playing?.index) // the breath took no time
         assertEquals(on(67), tonePlayer.sounding)
         assertFalse(vm.current.restLit)
-        advanceTimeBy(500)
+        advanceTimeBy(500.milliseconds)
         assertFalse(vm.current.isPlaying)
         val play = logger.events("flute.play").single()
         assertEquals(2, play["notes"])
@@ -1125,7 +1127,7 @@ class FluteViewModelTest {
         val vm = viewModel()
         vm.onRestActivated()
         assertTrue(vm.current.held?.isRest == true)
-        advanceTimeBy(ScoreWriter.TAP_MS + 1)
+        advanceTimeBy((ScoreWriter.TAP_MS + 1).milliseconds)
         assertFalse(vm.current.held?.isRest == true)
         assertEquals(listOf(rest(QUARTER)), vm.current.tune)
         assertTrue(tonePlayer.notesOn.isEmpty())
@@ -1136,11 +1138,11 @@ class FluteViewModelTest {
         val vm = viewModel()
         vm.onRestActivated()
         clock.now += ScoreWriter.TAP_MS
-        advanceTimeBy(ScoreWriter.TAP_MS + 1)
+        advanceTimeBy((ScoreWriter.TAP_MS + 1).milliseconds)
         clock.now += 1_000 // a screen reader's second double tap, far past the window: a hold of its own (2026-12-13)
         vm.onRestActivated()
         clock.now += ScoreWriter.TAP_MS
-        advanceTimeBy(ScoreWriter.TAP_MS + 1)
+        advanceTimeBy((ScoreWriter.TAP_MS + 1).milliseconds)
         assertFalse(vm.current.held?.isRest == true)
         assertEquals(listOf(rest(HALF)), vm.current.tune)
     }
@@ -1186,9 +1188,9 @@ class FluteViewModelTest {
         vm.tap(62, quarter) // a quarter
         assertEquals(listOf(note(60, EIGHTH), note(62, QUARTER)), vm.current.tune)
         play(vm)
-        advanceTimeBy(501)
+        advanceTimeBy(501.milliseconds)
         assertEquals(1, vm.current.playing?.index) // the eighth lasted one click
-        advanceTimeBy(1000)
+        advanceTimeBy(1.seconds)
         assertFalse(vm.current.isPlaying) // and the quarter two
         val play = logger.events("flute.play").single()
         assertEquals(120, play["bpm"])
@@ -1200,9 +1202,9 @@ class FluteViewModelTest {
         settings.config = MetronomeConfig(bpm = 120, timeSignature = TimeSignature.SIX_EIGHT)
         val vm = viewModel()
         vm.onKeyActivated(vm.key(67))
-        advanceTimeBy(ScoreWriter.TAP_MS - 1)
+        advanceTimeBy((ScoreWriter.TAP_MS - 1).milliseconds)
         assertEquals(67, vm.current.held?.midi)
-        advanceTimeBy(2)
+        advanceTimeBy(2.milliseconds)
         assertEquals(listOf(note(67, QUARTER)), vm.current.tune)
     }
 
@@ -1210,28 +1212,28 @@ class FluteViewModelTest {
     fun `the knob hops on every beat of the playing tune and stops with it`() = runTest(dispatcher) {
         val vm = playingViewModel()
         assertEquals(countedIn + 1L, vm.current.beatPulse) // the first beat, with the first note
-        advanceTimeBy(499)
+        advanceTimeBy(499.milliseconds)
         assertEquals(countedIn + 1L, vm.current.beatPulse)
-        advanceTimeBy(1)
+        advanceTimeBy(1.milliseconds)
         runCurrent() // advanceTimeBy stops short of the tasks due at its end
         assertEquals(countedIn + 2L, vm.current.beatPulse) // 500 ms: a beat at 120
-        advanceTimeBy(500)
+        advanceTimeBy(500.milliseconds)
         runCurrent()
         assertEquals(countedIn + 3L, vm.current.beatPulse)
-        advanceTimeBy(5000) // the tune is 1500 ms long
+        advanceTimeBy(5.seconds) // the tune is 1500 ms long
         assertFalse(vm.current.isPlaying)
         val afterEnd = vm.current.beatPulse
-        advanceTimeBy(5000)
+        advanceTimeBy(5.seconds)
         assertEquals(afterEnd, vm.current.beatPulse)
     }
 
     @Test
     fun `stop ends the hops too`() = runTest(dispatcher) {
         val vm = playingViewModel()
-        advanceTimeBy(100)
+        advanceTimeBy(100.milliseconds)
         vm.togglePlayback()
         val stopped = vm.current.beatPulse
-        advanceTimeBy(5000)
+        advanceTimeBy(5.seconds)
         assertEquals(stopped, vm.current.beatPulse)
     }
 
@@ -1242,10 +1244,10 @@ class FluteViewModelTest {
         vm.tap(60, half) // a half note: four clicks
         play(vm)
         assertEquals(countedIn + 1L, vm.current.beatPulse)
-        advanceTimeBy(500) // one click is an eighth, 500 ms
+        advanceTimeBy(500.milliseconds) // one click is an eighth, 500 ms
         runCurrent()
         assertEquals(countedIn + 2L, vm.current.beatPulse)
-        advanceTimeBy(500)
+        advanceTimeBy(500.milliseconds)
         runCurrent()
         assertEquals(countedIn + 3L, vm.current.beatPulse)
     }
@@ -1255,22 +1257,22 @@ class FluteViewModelTest {
         val vm = playingViewModel() // c1 a quarter, g1 a half note, 500 ms a click
         assertEquals(0, vm.current.playing?.index)
         assertEquals(0, vm.current.playing?.at?.sixteenths)
-        advanceTimeBy(500)
+        advanceTimeBy(500.milliseconds)
         runCurrent()
         assertEquals(1, vm.current.playing?.index) // the half note begins on a click, over its head
         assertEquals(0, vm.current.playing?.at?.sixteenths)
         assertEquals(countedIn + 2L, vm.current.beatPulse)
-        advanceTimeBy(500)
+        advanceTimeBy(500.milliseconds)
         runCurrent()
         assertEquals(1, vm.current.playing?.index) // its second beat: a hop to the next place, not the same one
         assertEquals(4, vm.current.playing?.at?.sixteenths)
         assertEquals(countedIn + 3L, vm.current.beatPulse)
         // The note still sounds past its last click and ends a short gap (80 ms) before the step does.
         assertEquals(on(67), tonePlayer.sounding)
-        advanceTimeBy(419)
+        advanceTimeBy(419.milliseconds)
         runCurrent()
         assertEquals(on(67), tonePlayer.sounding)
-        advanceTimeBy(1)
+        advanceTimeBy(1.milliseconds)
         runCurrent()
         assertNull(tonePlayer.sounding)
     }
@@ -1283,7 +1285,7 @@ class FluteViewModelTest {
         play(vm)
         val places = mutableListOf(vm.current.playing?.at?.sixteenths)
         repeat(3) {
-            advanceTimeBy(500)
+            advanceTimeBy(500.milliseconds)
             runCurrent()
             places += vm.current.playing?.at?.sixteenths
         }
@@ -1298,12 +1300,12 @@ class FluteViewModelTest {
         vm.tap(64, quarter)
         play(vm)
         assertEquals(countedIn + 1L, vm.current.beatPulse)
-        advanceTimeBy(250)
+        advanceTimeBy(250.milliseconds)
         runCurrent()
         assertEquals(1, vm.current.playing?.index)
         assertEquals(0, vm.current.playing?.at?.sixteenths)
         assertEquals(countedIn + 1L, vm.current.beatPulse) // half way through the beat: no click
-        advanceTimeBy(250)
+        advanceTimeBy(250.milliseconds)
         runCurrent()
         assertEquals(2, vm.current.playing?.index)
         assertEquals(countedIn + 2L, vm.current.beatPulse)
@@ -1317,7 +1319,7 @@ class FluteViewModelTest {
         play(vm)
         assertEquals(0, vm.current.playing?.index)
         assertEquals("the pickup's eighth stands off the beat: no hop", countedIn, vm.current.beatPulse)
-        advanceTimeBy(300)
+        advanceTimeBy(300.milliseconds)
         runCurrent()
         assertEquals(1, vm.current.playing?.index)
         assertEquals("the bar's first beat", countedIn + 1L, vm.current.beatPulse)
@@ -1326,7 +1328,7 @@ class FluteViewModelTest {
     @Test
     fun `opening the speed panel stops playback and says why`() = runTest(dispatcher) {
         val vm = playingViewModel()
-        advanceTimeBy(100)
+        advanceTimeBy(100.milliseconds)
         vm.openSpeed()
         assertFalse(vm.current.isPlaying)
         assertNull(tonePlayer.sounding)
@@ -1374,21 +1376,21 @@ class FluteViewModelTest {
         val vm = viewModel()
         vm.onKeyPressed(vm.key(67))
         clock.now += 180
-        advanceTimeBy(180)
+        advanceTimeBy(180.milliseconds)
         vm.onKeyReleased(4) // the touch screen reported the hold as over: a cancel or a bounce
         assertEquals(listOf(note(67, EIGHTH)), vm.current.tune)
         clock.now += 20
-        advanceTimeBy(20)
+        advanceTimeBy(20.milliseconds)
         vm.onKeyPressed(vm.key(67)) // and the same finger as down again
         assertEquals(on(67), tonePlayer.sounding)
         assertEquals(67, vm.current.held?.midi)
         assertEquals(0, vm.current.heldIndex)
         assertEquals(listOf(note(67, EIGHTH)), vm.current.tune) // still the one note
-        advanceTimeBy(growAt[1] - 200) // ¾ of a beat after the first press: the hold grows from where it was
+        advanceTimeBy((growAt[1] - 200).milliseconds) // ¾ of a beat after the first press: the hold grows from where it was
         runCurrent()
         assertEquals(QUARTER, vm.current.tune[0].length)
         clock.now += half - 200 // a half note's hold all told
-        advanceTimeBy(half - growAt[1])
+        advanceTimeBy((half - growAt[1]).milliseconds)
         vm.onKeyReleased(4)
         assertEquals(listOf(note(67, HALF)), vm.current.tune)
         assertEquals(vm.current.tune, storedTune())
@@ -1458,12 +1460,12 @@ class FluteViewModelTest {
         val vm = viewModel()
         vm.rest(180) // an eighth rest
         clock.now += 500 // far past HOLD_REJOIN_MS: a hold of its own (since 2026-12-13), added to the silence
-        advanceTimeBy(500)
+        advanceTimeBy(500.milliseconds)
         vm.onRestPressed()
         assertTrue(vm.current.held?.isRest == true)
         assertEquals(0, vm.current.heldIndex)
         assertEquals("still the one silence, a sixteenth longer", listOf(s(2 + 1)), vm.current.tune)
-        advanceTimeBy(growAt[1] + 1) // the new hold grows from a sixteenth: a quarter at ¾ of a beat
+        advanceTimeBy((growAt[1] + 1).milliseconds) // the new hold grows from a sixteenth: a quarter at ¾ of a beat
         runCurrent()
         assertEquals(listOf(s(2 + 4)), vm.current.tune)
         clock.now += quarter
@@ -1817,10 +1819,10 @@ class FluteViewModelTest {
         tick(0, inMs = 30)
         assertEquals(pulse, vm.current.beatPulse)
         assertEquals("the run is told at once", 1, recorder.clicks.size)
-        advanceTimeBy(20)
+        advanceTimeBy(20.milliseconds)
         runCurrent()
         assertEquals(pulse, vm.current.beatPulse)
-        advanceTimeBy(15)
+        advanceTimeBy(15.milliseconds)
         runCurrent()
         assertEquals(pulse + 1, vm.current.beatPulse)
     }
@@ -1883,7 +1885,7 @@ class FluteViewModelTest {
         tick(0, inMs = 30)
         vm.stopRun()
         val pulse = vm.current.beatPulse
-        advanceTimeBy(40)
+        advanceTimeBy(40.milliseconds)
         runCurrent()
         assertEquals("heard after the run stopped: no hop", pulse, vm.current.beatPulse)
         val ended = player.lastSession
@@ -2017,10 +2019,10 @@ class FluteViewModelTest {
         assertEquals("the microphone is closed", 0, engine.frames.subscriptionCount.value)
     }
 
-    /** A run ended by [by] ends its tick, and the tick's end is not taken for its dying: one stop line, saying [reason]. */
-    private fun TestScope.stopsTheTick(reason: String, by: FluteViewModel.() -> Unit) {
+    /** A run ended by [ending] ends its tick, and the tick's end is not taken for its dying: one stop line, saying [reason]. */
+    private fun TestScope.stopsTheTick(reason: String, ending: FluteViewModel.() -> Unit) {
         val vm = listeningViewModel()
-        vm.by()
+        vm.ending()
         runCurrent()
         assertFalse(vm.current.isListening)
         assertEquals("the writing staff has no lead-in", 0, vm.current.stones)
@@ -2425,7 +2427,7 @@ class FluteViewModelTest {
     @Test
     fun `opening the shelf stops playback and listening and says why`() = runTest(dispatcher) {
         val playing = playingViewModel()
-        advanceTimeBy(100)
+        advanceTimeBy(100.milliseconds)
         playing.openSlots()
         assertFalse(playing.current.isPlaying)
         assertNull(tonePlayer.sounding)
@@ -2670,7 +2672,7 @@ class FluteViewModelTest {
         vm.onKeyPressed(vm.key(60))
         vm.onJoin()
         assertEquals(0, tonePlayer.offCount)
-        advanceTimeBy(half) // the held note grows to a half note
+        advanceTimeBy(half.milliseconds) // the held note grows to a half note
         clock.now += half
         assertEquals(HALF, vm.current.tune[0].length)
         vm.onKeyPressed(vm.key(62))
@@ -2689,11 +2691,11 @@ class FluteViewModelTest {
         tonePlayer.notesOn.clear()
         val offs = tonePlayer.offCount
         play(vm)
-        advanceTimeBy(1400) // three quarters of 500 ms; the last one ends 80 ms before 1500
+        advanceTimeBy(1400.milliseconds) // three quarters of 500 ms; the last one ends 80 ms before 1500
         assertEquals(listOf(on(60)), tonePlayer.notesOn)
         assertEquals(listOf(on(62)), tonePlayer.glides)
         assertEquals("no gap before a joined note", offs, tonePlayer.offCount)
-        advanceTimeBy(100)
+        advanceTimeBy(100.milliseconds)
         assertEquals(offs + 1, tonePlayer.offCount)
     }
 
@@ -2753,7 +2755,7 @@ class FluteViewModelTest {
         assertFalse(vm.current.signWaiting)
         assertEquals("E's key", 2, vm.current.held?.key)
         clock.now += hold(DOTTED_HALF)
-        advanceTimeBy(hold(DOTTED_HALF))
+        advanceTimeBy(hold(DOTTED_HALF).milliseconds)
         runCurrent()
         assertEquals(listOf(note(63, DOTTED_HALF)), vm.current.tune)
         assertEquals(0, tonePlayer.offCount)
@@ -2769,7 +2771,7 @@ class FluteViewModelTest {
         vm.onKeyPressed(vm.key(62))
         vm.onSign()
         clock.now += half
-        advanceTimeBy(half)
+        advanceTimeBy(half.milliseconds)
         runCurrent()
         assertEquals(0, tonePlayer.offCount)
         assertEquals(on(62), tonePlayer.sounding)
@@ -2797,7 +2799,7 @@ class FluteViewModelTest {
         vm.onSign()
         vm.onKeyActivated(vm.key(71))
         assertEquals(on(70), tonePlayer.sounding)
-        advanceTimeBy(ScoreWriter.TAP_MS + 1)
+        advanceTimeBy((ScoreWriter.TAP_MS + 1).milliseconds)
         assertEquals(1, tonePlayer.offCount)
         assertEquals(listOf(note(70, QUARTER)), vm.current.tune)
     }
@@ -3341,10 +3343,10 @@ class FluteViewModelTest {
         assertEquals(notes + 1, tonePlayer.notesOn.size)
         assertEquals(on(60), tonePlayer.sounding)
         val length = Playback.durationMs(QUARTER.duration, Pulse(120))
-        advanceTimeBy(length - 1)
+        advanceTimeBy((length - 1).milliseconds)
         runCurrent()
         assertEquals(on(60), tonePlayer.sounding)
-        advanceTimeBy(1)
+        advanceTimeBy(1.milliseconds)
         runCurrent()
         assertNull(tonePlayer.sounding)
         assertEquals(offs + 1, tonePlayer.offCount)
@@ -3368,10 +3370,10 @@ class FluteViewModelTest {
         assertEquals(mapOf("index" to 0, "reason" to "tap"), logger.events("flute.select").last().fields)
         assertEquals(on(60), tonePlayer.sounding)
         val length = Playback.durationMs(Duration(6), Pulse(120)) // a dotted quarter: the quarter and the eighth, one sound
-        advanceTimeBy(length - 1)
+        advanceTimeBy((length - 1).milliseconds)
         runCurrent()
         assertEquals(on(60), tonePlayer.sounding)
-        advanceTimeBy(1)
+        advanceTimeBy(1.milliseconds)
         runCurrent()
         assertNull(tonePlayer.sounding)
     }
@@ -3383,7 +3385,7 @@ class FluteViewModelTest {
         vm.onStepTapped(0)
         val offs = tonePlayer.offCount
         vm.onKeyPressed(vm.key(67))
-        advanceTimeBy(10_000)
+        advanceTimeBy(10.seconds)
         runCurrent()
         assertEquals("the held key still sounds", on(67), tonePlayer.sounding)
         assertEquals(offs, tonePlayer.offCount)
@@ -3398,7 +3400,7 @@ class FluteViewModelTest {
         vm.onStepTapped(1) // g, a half: 1 s at 120
         play(vm)
         runCurrent()
-        advanceTimeBy(1_001)
+        advanceTimeBy(1_001.milliseconds)
         runCurrent()
         assertEquals("Play's whole note c goes on", on(60), tonePlayer.sounding)
         vm.togglePlayback()
@@ -3504,7 +3506,7 @@ class FluteViewModelTest {
         assertNull("nor one a breath took the place of", tonePlayer.sounding)
         // Its time running out later cuts nothing that sounds then.
         vm.onKeyPressed(vm.key(67))
-        advanceTimeBy(10_000)
+        advanceTimeBy(10.seconds)
         runCurrent()
         assertEquals(on(67), tonePlayer.sounding)
     }

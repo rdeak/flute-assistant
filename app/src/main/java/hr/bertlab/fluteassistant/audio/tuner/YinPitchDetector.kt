@@ -99,11 +99,11 @@ class YinPitchDetector(
         // A dip whose lowest point lies outside the search is a period outside the range, not a pitch: shorter (a
         // whistle, an alarm), where the range's first dip would be its second multiple, an octave low; or longer (a
         // voice a little under the flute), where the end of the search would be the range's lowest note.
-        if (found < tauMin || found > tauMax) return null
+        if (found !in tauMin..tauMax) return null
 
         // Step 5: parabolic interpolation for sub-sample accuracy.
         val probability = (1.0 - cmnd[found]).coerceIn(0.0, 1.0)
-        var period = parabolicMinimum(cmnd, found, 1, tauMax)
+        var period = parabolicMinimum(cmnd, found, tauMax)
 
         // Step 6: refine using multiples of the period.
         period = refinePeriod(buffer, period)
@@ -162,8 +162,9 @@ class YinPitchDetector(
         return estimate
     }
 
-    private fun parabolicMinimum(values: DoubleArray, index: Int, lo: Int, hi: Int): Double {
-        if (index <= lo || index >= hi) return index.toDouble()
+    /** The minimum at [index] moved to its parabola's vertex; one on the search's ends (lag 1 or [hi]) stays where it is. */
+    private fun parabolicMinimum(values: DoubleArray, index: Int, hi: Int): Double {
+        if (index !in 2..<hi) return index.toDouble()
         return index + parabolicOffset(values[index - 1], values[index], values[index + 1])
     }
 

@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * The words a line says to a screen reader: [text] without the emoji it starts with and the space after it, every
@@ -88,7 +89,7 @@ fun AnnouncedLine(
 fun <T> rememberSteady(value: T, millis: Long): T {
     var held by remember { mutableStateOf(value) }
     LaunchedEffect(value, millis) {
-        if (millis > 0) delay(millis)
+        if (millis > 0) delay(millis.milliseconds)
         held = value
     }
     return if (millis > 0) held else value
@@ -111,7 +112,7 @@ private fun sayAnew(words: String, onArrival: Boolean, again: Any?): String {
         if (arriving && !onArrival) return@LaunchedEffect
         if (!arriving && wordsBefore != words) return@LaunchedEffect // new words say themselves
         quiet = true
-        delay(SAY_ANEW_MS)
+        delay(SAY_ANEW_MS.milliseconds)
         quiet = false
     }
     return if (quiet) "" else words

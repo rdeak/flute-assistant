@@ -326,7 +326,7 @@ internal data class StaffInk(
  * [place], which a caller that draws the staff in more than one place (the first screen, writing, a run, a phone on its
  * side) keeps above them: a staff that comes stands where the last one left it, the child's place kept and a followed
  * place followed again at its own size ([RowPlace]).
- * While [tune] is empty a dashed hint sits on the lines instead.
+ * While the tune ([score]'s line) is empty a dashed hint sits on the lines instead.
  * The step at [selectedIndex], chosen for the keys to change (since 2026-11-24), is lit as well, and while one is
  * chosen the staff does not follow on by itself; with [onStepTap] (the writing staff, never the running one) a tap on
  * a step passes its index. With [onLinesTap] (the first screen at rest, since 2026-12-17, the user: "edit should be trigger
@@ -635,7 +635,7 @@ private fun TuneMarks(
     // really lays each mark, in whole pixels: the layers over it stand on these, so a beam meets its stems at any scale (the
     // final review of 2026-11-25). The first screen hands its own ([row]: its band and its gesture stand on the same); the
     // writing staff works it out here.
-    val laid = if (row != null) row else rememberStaffRow(score, s, LocalStaffNamesRow.current)
+    val laid = row ?: rememberStaffRow(score, s, LocalStaffNamesRow.current)
     val staffLine = laid.line
     val lineMarks = staffLine.marks
     // The notes as the staff draws them: a tie is one (since 2026-11-25; one line item since 2026-11-26).
@@ -771,7 +771,7 @@ private fun TuneMarks(
         }
         come.first = false
     }
-    if (writing) WritingPlace(place, come, score, lineMarks, itemStarts, selectedIndex, heldIndex, caret, target, scroll, { rowWidth })
+    if (writing) WritingPlace(place, come, score, lineMarks, itemStarts, selectedIndex, heldIndex, caret, target, scroll) { rowWidth }
     // While the tune runs a long step sliding out at the row's left keeps its name and its mark in view.
     val rowSlide = remember(listState, lead, animal != null) { if (animal != null) RowSlide(listState, lead) else null }
     // The row starts a little before the first step (so the ring of before was never cut off); after the key signature's room.
@@ -853,7 +853,7 @@ private fun TuneMarks(
             val namesRow = LocalStaffNamesRow.current
             // From just over the top line to just under the names (with no names row, just under the staff), lower by the room.
             val top = StaffGeometry.BAND_TOP - 2f + room
-            val foot = (if (namesRow) StaffGeometry.BAND_BOTTOM + under else StaffGeometry.BOTTOM_LINE_Y + StaffGeometry.BAND_AIR) + room
+            val foot = (if (namesRow) StaffGeometry.BAND_BOTTOM + under else BOTTOM_LINE_Y + StaffGeometry.BAND_AIR) + room
             CaretLayer(caretX, at = caret, held = heldIndex != null, itemStarts, listState, top = top, foot = foot, scale = s)
         }
         // Through a part's count-in (since 2026-12-16) the steps before it are veiled under the stones, until beat one.
@@ -1017,7 +1017,7 @@ internal fun <T> WritingRowPlace(
 }
 
 /**
- * How the writing row's place [x] (dp at rest from its first mark, as [starts]) stands on screen, in dp from the row's left
+ * How the writing row's place `x` (dp at rest from its first mark, as [starts]) stands on screen, in dp from the row's left
  * edge: [rowPx] in dp, the one reading of the row's place (since 2026-12-19; this had a reading of its own, from the first
  * item past the start padding, up to half a dp from what is drawn over the row); null with none laid out. Nothing suspends
  * between this and the caller's use of it, so each place is read from the row as it is laid out now.
@@ -1450,7 +1450,7 @@ internal fun lengthWords(name: String, length: Duration): String {
 }
 
 /**
- * One note or rest as written: its [parts], a piece per length with a bar line between two of
+ * One note or rest as written: its parts ([LineMark.Step.parts]), a piece per length with a bar line between two of
  * them where it crosses one, a note's heads tied, its names under them ([NameRow]) and, under
  * those, what it earned ([MarkRow]: [mark], or the wrong note [heard] for it). A screen reader
  * hears it once, by its whole length, then what it earned. The lit step stands on its yellow rectangle (`drawLitBand`,

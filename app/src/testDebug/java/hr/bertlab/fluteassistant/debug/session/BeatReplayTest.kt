@@ -122,7 +122,7 @@ class BeatReplayTest {
         assertTrue(report, report.contains("marks=0:FIRST_TRY,1:FIRST_TRY,2:FIRST_TRY,3:LATE"))
 
         dir.deleteRecursively()
-        record(marked.map { (it as Sounding).copy(marks = Marks.NONE) }, latencyMs = 120.0) { played[it] }
+        record(marked.map { it.copy(marks = Marks.NONE) }, latencyMs = 120.0) { played[it] }
         val plain = BeatReplay.report(BeatSession.load(sessions().single()))
         assertTrue(plain, plain.contains("marks=0:SHORT,1:LONG,2:LATE,3:LATE"))
     }

@@ -10,6 +10,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
+import kotlin.math.sin
 
 /**
  * [ClickFinder]: the metronome's click (`ClickSynth`'s two) found in the microphone's samples, framed as the engine frames
@@ -119,7 +120,7 @@ class ClickFinderTest {
         val random = java.util.Random(1234)
         val note = FloatArray(12 * hop) { i ->
             val t = 2 * Math.PI * i / rate
-            (0.05 * Math.sin(784 * t) + 0.02 * Math.sin(1568 * t) + 0.01 * Math.sin(2352 * t) + 0.0003 * random.nextGaussian()).toFloat()
+            (0.05 * sin(784 * t) + 0.02 * sin(1568 * t) + 0.01 * sin(2352 * t) + 0.0003 * random.nextGaussian()).toFloat()
         }
         for (variant in ClickVariant.entries) for (into in 0 until hop) {
             val at = 5 * hop + into

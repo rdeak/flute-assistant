@@ -75,6 +75,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import kotlin.random.Random
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class NotesViewModelTest {
@@ -109,14 +111,14 @@ class NotesViewModelTest {
     /** Taps the right place and lets the green second pass. */
     private fun TestScope.answerRight(vm: NotesViewModel) {
         vm.onNoteTapped(vm.current)
-        advanceTimeBy(NotesViewModel.FEEDBACK_MS + 1L)
+        advanceTimeBy((NotesViewModel.FEEDBACK_MS + 1L).milliseconds)
     }
 
     /** Places every note of the phrase right, then lets the whole phrase play back and the next one appear. */
     private fun TestScope.answerPhrase(vm: NotesViewModel) {
         repeat(Phrases.MAX_LENGTH) { if (!vm.state.value.solved) vm.onNoteTapped(vm.current) }
         check(vm.state.value.solved) { "the phrase was not finished" }
-        advanceTimeBy(vm.state.value.phrase.size * (NotesViewModel.NOTE_MS + NotesViewModel.GAP_MS) + 1L)
+        advanceTimeBy((vm.state.value.phrase.size * (NotesViewModel.NOTE_MS + NotesViewModel.GAP_MS) + 1L).milliseconds)
     }
 
     /** Places the phrase with one wrong tap on the way, then lets the playback pass. */
@@ -155,7 +157,7 @@ class NotesViewModelTest {
             tonePlayer.played.single(),
         )
 
-        advanceTimeBy(NotesViewModel.FEEDBACK_MS + 1L)
+        advanceTimeBy((NotesViewModel.FEEDBACK_MS + 1L).milliseconds)
         assertFalse(vm.state.value.solved)
         assertTrue(vm.state.value.wrongTaps.isEmpty())
         assertEquals("the note lets itself go and its room rings on: nothing is stopped", 0, tonePlayer.stopCount)
@@ -185,7 +187,7 @@ class NotesViewModelTest {
         assertEquals(0, vm.state.value.streak)
 
         // The next note starts without crosses or an arrow.
-        advanceTimeBy(NotesViewModel.FEEDBACK_MS.toLong() + 1)
+        advanceTimeBy((NotesViewModel.FEEDBACK_MS.toLong() + 1).milliseconds)
         assertTrue(vm.state.value.wrongTaps.isEmpty())
         assertNull(vm.state.value.lastWrongTap)
     }
@@ -297,7 +299,7 @@ class NotesViewModelTest {
 
         // The tuner may be sounding its own note by now on the shared player: the pending
         // feedback must still move the game on, but must not stop a tone it no longer owns.
-        advanceTimeBy(NotesViewModel.FEEDBACK_MS + 1L)
+        advanceTimeBy((NotesViewModel.FEEDBACK_MS + 1L).milliseconds)
         assertEquals(1, tonePlayer.stopCount)
         assertFalse(vm.state.value.solved)
         assertEquals(1, vm.state.value.answered)
@@ -313,7 +315,7 @@ class NotesViewModelTest {
         val first = vm.current
         assertEquals(stopsBefore + 1, tonePlayer.stopCount)
 
-        advanceTimeBy(NotesViewModel.FEEDBACK_MS + 1L)
+        advanceTimeBy((NotesViewModel.FEEDBACK_MS + 1L).milliseconds)
         assertEquals(first, vm.current) // the old job did not skip the new round's first note
         assertEquals(0, vm.state.value.answered)
         assertEquals(stopsBefore + 1, tonePlayer.stopCount)
@@ -350,7 +352,7 @@ class NotesViewModelTest {
         assertTrue(vm.current in vm.state.value.practiceNotes)
         assertEquals(stopsBefore + 1, tonePlayer.stopCount)
 
-        advanceTimeBy(NotesViewModel.FEEDBACK_MS + 1L) // the old feedback job must be gone
+        advanceTimeBy((NotesViewModel.FEEDBACK_MS + 1L).milliseconds) // the old feedback job must be gone
         assertEquals(0, vm.state.value.answered)
         assertEquals(stopsBefore + 1, tonePlayer.stopCount)
     }
@@ -366,7 +368,7 @@ class NotesViewModelTest {
         vm.onNoteTapped(vm.current) // right, but silent
         assertTrue(vm.state.value.solved)
         assertTrue(tonePlayer.played.isEmpty())
-        advanceTimeBy(NotesViewModel.FEEDBACK_MS + 1L)
+        advanceTimeBy((NotesViewModel.FEEDBACK_MS + 1L).milliseconds)
         assertEquals(1, vm.state.value.answered) // the game still moves on
         assertEquals(0, tonePlayer.stopCount) // nothing was sounding, nothing to stop
 
@@ -399,7 +401,7 @@ class NotesViewModelTest {
         clock.now += 3_000L
         vm.onNoteTapped(vm.current) // the tenth, found 30 s after the first tap
         assertEquals(30_000L, vm.state.value.roundMillis)
-        advanceTimeBy(NotesViewModel.FEEDBACK_MS + 1L)
+        advanceTimeBy((NotesViewModel.FEEDBACK_MS + 1L).milliseconds)
         assertTrue(vm.state.value.roundOver)
         assertEquals(30_000L, vm.state.value.roundMillis)
 
@@ -609,7 +611,7 @@ class NotesViewModelTest {
         val vm = hearing()
         val first = vm.state.value
         vm.onNoteTapped(vm.current) // the last note of the phrase
-        advanceTimeBy(1)
+        advanceTimeBy(1.milliseconds)
         assertTrue(vm.state.value.solved)
         assertTrue(vm.state.value.phrasePlaying)
 
@@ -618,7 +620,7 @@ class NotesViewModelTest {
         vm.onNoteTapped(vm.otherNote())
         assertEquals(playing, vm.state.value)
 
-        advanceTimeBy(first.phrase.size * (NotesViewModel.NOTE_MS + NotesViewModel.GAP_MS) + 1L)
+        advanceTimeBy((first.phrase.size * (NotesViewModel.NOTE_MS + NotesViewModel.GAP_MS) + 1L).milliseconds)
         val next = vm.state.value
         assertFalse(next.phrasePlaying)
         assertFalse(next.solved)
@@ -674,7 +676,7 @@ class NotesViewModelTest {
     fun `changing the game mid-playback drops the old playback`() = runTest(dispatcher) {
         val vm = hearing()
         vm.onNoteTapped(vm.current)
-        advanceTimeBy(1)
+        advanceTimeBy(1.milliseconds)
         assertTrue(vm.state.value.phrasePlaying)
 
         vm.openGame(NotesGame.FIND)
@@ -682,7 +684,7 @@ class NotesViewModelTest {
         assertFalse(vm.state.value.solved)
         val fresh = vm.state.value
 
-        advanceTimeBy(10 * (NotesViewModel.NOTE_MS + NotesViewModel.GAP_MS) + 1L)
+        advanceTimeBy((10 * (NotesViewModel.NOTE_MS + NotesViewModel.GAP_MS) + 1L).milliseconds)
         assertEquals(fresh, vm.state.value) // the old playback did not move the new round on
     }
 
@@ -803,7 +805,7 @@ class NotesViewModelTest {
         vm.leaveTab()
         assertNull(vm.state.value.sounding)
         assertFalse(vm.state.value.phrasePlaying)
-        advanceTimeBy(5_000)
+        advanceTimeBy(5.seconds)
         assertNull(vm.state.value.sounding)
     }
 
@@ -992,15 +994,15 @@ class NotesViewModelTest {
         val vm = hearing()
         val phrase = vm.state.value.phrase
         val length = vm.shownMillis
-        advanceTimeBy(length) // time alone sounds nothing
+        advanceTimeBy(length.milliseconds) // time alone sounds nothing
         assertTrue(tonePlayer.played.isEmpty())
         assertFalse(vm.state.value.phrasePlaying)
 
         vm.onPhraseShown()
         assertTrue(vm.state.value.phrasePlaying)
-        advanceTimeBy(length - 1)
+        advanceTimeBy((length - 1).milliseconds)
         assertTrue(vm.state.value.phrasePlaying)
-        advanceTimeBy(2)
+        advanceTimeBy(2.milliseconds)
         assertFalse(vm.state.value.phrasePlaying)
         assertEquals(tonesOf(phrase), tonePlayer.played)
         assertEquals("the last note's room rings on", 0, tonePlayer.stopCount)
@@ -1012,9 +1014,9 @@ class NotesViewModelTest {
         val phrase = vm.state.value.phrase
         vm.onPhraseShown()
         vm.onPhraseShown() // the same instant
-        advanceTimeBy(vm.shownMillis + 1)
+        advanceTimeBy((vm.shownMillis + 1).milliseconds)
         vm.onPhraseShown() // the screen came back to the same phrase
-        advanceTimeBy(vm.playbackMillis + 1)
+        advanceTimeBy((vm.playbackMillis + 1).milliseconds)
         assertEquals(tonesOf(phrase), tonePlayer.played)
         assertFalse(vm.state.value.phrasePlaying)
     }
@@ -1024,12 +1026,12 @@ class NotesViewModelTest {
         val vm = hearing()
         val phrase = vm.state.value.phrase
         vm.onPhraseShown()
-        advanceTimeBy(vm.shownMillis + 1)
+        advanceTimeBy((vm.shownMillis + 1).milliseconds)
         assertEquals(phrase.size, tonePlayer.played.size)
 
         vm.hearAgain()
         assertTrue(vm.state.value.phrasePlaying)
-        advanceTimeBy(vm.playbackMillis + 1)
+        advanceTimeBy((vm.playbackMillis + 1).milliseconds)
         assertEquals(tonesOf(phrase + phrase), tonePlayer.played)
         assertFalse(vm.state.value.phrasePlaying)
         assertEquals(0, tonePlayer.stopCount)
@@ -1040,11 +1042,11 @@ class NotesViewModelTest {
         val vm = hearing()
         val phrase = vm.state.value.phrase
         vm.onPhraseShown()
-        advanceTimeBy(NotesViewModel.LEAD_MS + NotesViewModel.NOTE_MS + NotesViewModel.GAP_MS + 1L) // the second tone has sounded
+        advanceTimeBy((NotesViewModel.LEAD_MS + NotesViewModel.NOTE_MS + NotesViewModel.GAP_MS + 1L).milliseconds) // the second tone has sounded
         assertEquals(2, tonePlayer.played.size)
 
         vm.hearAgain()
-        advanceTimeBy(vm.playbackMillis + 1)
+        advanceTimeBy((vm.playbackMillis + 1).milliseconds)
         assertEquals(tonesOf(phrase.take(2) + phrase), tonePlayer.played) // the old one stopped where it was
         assertFalse(vm.state.value.phrasePlaying)
     }
@@ -1054,7 +1056,7 @@ class NotesViewModelTest {
         val vm = viewModel()
         vm.hearAgain()
         vm.onPhraseShown()
-        advanceTimeBy(2000)
+        advanceTimeBy(2.seconds)
         assertTrue(tonePlayer.played.isEmpty())
         assertFalse(vm.state.value.phrasePlaying)
     }
@@ -1065,7 +1067,7 @@ class NotesViewModelTest {
         val vm = hearing()
         val first = vm.state.value.phrase
         vm.onPhraseShown()
-        advanceTimeBy(vm.shownMillis + 1)
+        advanceTimeBy((vm.shownMillis + 1).milliseconds)
         assertEquals(tonesOf(first), tonePlayer.played)
 
         answerPhrase(vm) // the phrase just answered sounds again
@@ -1087,12 +1089,12 @@ class NotesViewModelTest {
             assertEquals(playing, vm.state.value)
         }
         vm.onPhraseShown()
-        advanceTimeBy(1)
+        advanceTimeBy(1.milliseconds)
         assertTrue(vm.state.value.phrasePlaying)
         assertNull(vm.state.value.sounding) // the breath: the phrase plays, no note yet
         assertTapsAreIgnored()
 
-        advanceTimeBy(NotesViewModel.LEAD_MS + 1L)
+        advanceTimeBy((NotesViewModel.LEAD_MS + 1L).milliseconds)
         assertEquals(0, vm.state.value.sounding) // a note is sounding now
         assertTrue(vm.state.value.phrasePlaying)
         assertTapsAreIgnored()
@@ -1106,12 +1108,12 @@ class NotesViewModelTest {
         assertTrue(vm.state.value.solved)
         assertTrue(vm.state.value.phrasePlaying)
 
-        advanceTimeBy(vm.playbackMillis - 1)
+        advanceTimeBy((vm.playbackMillis - 1).milliseconds)
         assertEquals(first.phraseId, vm.state.value.phraseId)
         assertTrue(vm.state.value.phrasePlaying)
         assertEquals(tonesOf(first.phrase), tonePlayer.played) // the placed notes were not sounded on top of it
 
-        advanceTimeBy(2)
+        advanceTimeBy(2.milliseconds)
         assertEquals(first.phraseId + 1, vm.state.value.phraseId)
         assertFalse(vm.state.value.phrasePlaying)
         assertFalse(vm.state.value.solved)
@@ -1123,18 +1125,18 @@ class NotesViewModelTest {
         val vm = hearing()
         val first = vm.state.value
         vm.onNoteTapped(vm.current)
-        advanceTimeBy(vm.playbackMillis - 100)
+        advanceTimeBy((vm.playbackMillis - 100).milliseconds)
 
         vm.hearAgain()
-        advanceTimeBy(200) // where the first playback would have ended
+        advanceTimeBy(200.milliseconds) // where the first playback would have ended
         assertEquals(first.phraseId, vm.state.value.phraseId)
         assertTrue(vm.state.value.phrasePlaying)
 
-        advanceTimeBy(vm.playbackMillis)
+        advanceTimeBy(vm.playbackMillis.milliseconds)
         assertEquals(first.phraseId + 1, vm.state.value.phraseId)
         assertFalse(vm.state.value.phrasePlaying)
 
-        advanceTimeBy(5000)
+        advanceTimeBy(5.seconds)
         assertEquals(first.phraseId + 1, vm.state.value.phraseId) // the restarted one was the only one to move on
     }
 
@@ -1142,7 +1144,7 @@ class NotesViewModelTest {
     fun `leaving the tab stops the phrase`() = runTest(dispatcher) {
         val vm = hearing()
         vm.onPhraseShown()
-        advanceTimeBy(NotesViewModel.LEAD_MS + 1L) // the breath is over, the first tone sounds
+        advanceTimeBy((NotesViewModel.LEAD_MS + 1L).milliseconds) // the breath is over, the first tone sounds
         val heard = tonePlayer.played.size
         assertEquals(1, heard)
         val stops = tonePlayer.stopCount
@@ -1151,7 +1153,7 @@ class NotesViewModelTest {
         assertEquals(stops + 1, tonePlayer.stopCount)
         assertFalse(vm.state.value.phrasePlaying)
 
-        advanceTimeBy(2000)
+        advanceTimeBy(2.seconds)
         assertEquals(heard, tonePlayer.played.size)
         assertEquals(stops + 1, tonePlayer.stopCount)
     }
@@ -1160,7 +1162,7 @@ class NotesViewModelTest {
     fun `changing the notes mid-playback stops it and draws a new phrase`() = runTest(dispatcher) {
         val vm = hearing()
         vm.onPhraseShown()
-        advanceTimeBy(NotesViewModel.LEAD_MS + 1L) // the breath is over, the first tone sounds
+        advanceTimeBy((NotesViewModel.LEAD_MS + 1L).milliseconds) // the breath is over, the first tone sounds
         val heard = tonePlayer.played.size
         assertEquals(1, heard)
         val stops = tonePlayer.stopCount
@@ -1174,7 +1176,7 @@ class NotesViewModelTest {
         assertTrue(69 in state.practiceNotes)
         assertTrue(state.results.isEmpty())
 
-        advanceTimeBy(2000)
+        advanceTimeBy(2.seconds)
         assertEquals(heard, tonePlayer.played.size) // no tone of the old phrase
         assertEquals(state, vm.state.value)
     }
@@ -1183,7 +1185,7 @@ class NotesViewModelTest {
     fun `the screen's stop sound ends the playback`() = runTest(dispatcher) {
         val vm = hearing()
         vm.onPhraseShown()
-        advanceTimeBy(NotesViewModel.LEAD_MS + 1L) // the breath is over, the first tone sounds
+        advanceTimeBy((NotesViewModel.LEAD_MS + 1L).milliseconds) // the breath is over, the first tone sounds
         val heard = tonePlayer.played.size
         assertTrue(vm.state.value.phrasePlaying)
         assertEquals(1, heard)
@@ -1193,7 +1195,7 @@ class NotesViewModelTest {
         assertEquals(stops + 1, tonePlayer.stopCount)
         assertFalse(vm.state.value.phrasePlaying)
 
-        advanceTimeBy(2000)
+        advanceTimeBy(2.seconds)
         assertEquals(heard, tonePlayer.played.size)
         assertEquals(stops + 1, tonePlayer.stopCount)
     }
@@ -1203,7 +1205,7 @@ class NotesViewModelTest {
         val vm = hearing()
         val first = vm.state.value
         vm.onNoteTapped(vm.current)
-        advanceTimeBy(1)
+        advanceTimeBy(1.milliseconds)
         assertTrue(vm.state.value.solved)
 
         vm.stopSound()
@@ -1212,7 +1214,7 @@ class NotesViewModelTest {
         assertFalse(state.phrasePlaying)
         assertEquals(first.phraseId + 1, state.phraseId)
 
-        advanceTimeBy(2000)
+        advanceTimeBy(2.seconds)
         assertEquals(state, vm.state.value) // the cut playback did not move it on a second time
         assertEquals(1, tonePlayer.played.size)
     }
@@ -1239,7 +1241,7 @@ class NotesViewModelTest {
         assertFalse(vm.state.value.phrasePlaying)
         assertEquals(stops, tonePlayer.stopCount)
 
-        advanceTimeBy(NotesViewModel.NOTE_MS + 1L) // the note has let itself go: its room rings on
+        advanceTimeBy((NotesViewModel.NOTE_MS + 1L).milliseconds) // the note has let itself go: its room rings on
         assertEquals(stops, tonePlayer.stopCount)
     }
 
@@ -1249,15 +1251,15 @@ class NotesViewModelTest {
         answerPhrase(vm)
         val phrase = vm.state.value.phrase
         vm.onNoteTapped(phrase[1])
-        advanceTimeBy(100)
+        advanceTimeBy(100.milliseconds)
         vm.onNoteTapped(vm.current) // the last note, soon after: the phrase plays
         val stops = tonePlayer.stopCount
 
-        advanceTimeBy(NotesViewModel.NOTE_MS + 50L) // past the placed note's own end
+        advanceTimeBy((NotesViewModel.NOTE_MS + 50L).milliseconds) // past the placed note's own end
         assertEquals(stops, tonePlayer.stopCount)
         assertTrue(vm.state.value.phrasePlaying)
 
-        advanceTimeBy(vm.playbackMillis)
+        advanceTimeBy(vm.playbackMillis.milliseconds)
         assertEquals(stops, tonePlayer.stopCount)
         assertFalse(vm.state.value.phrasePlaying)
     }
@@ -1278,7 +1280,7 @@ class NotesViewModelTest {
     fun `Hold's balloon comes up in silence`() = runTest(dispatcher) {
         val vm = hearing()
         vm.onPhraseShown()
-        advanceTimeBy(vm.shownMillis + 1) // the phrase is over, its last note's room rings
+        advanceTimeBy((vm.shownMillis + 1).milliseconds) // the phrase is over, its last note's room rings
         assertEquals(0, tonePlayer.stopCount)
         vm.openGame(NotesGame.HOLD) // its microphone must not hear the room
         assertEquals(1, tonePlayer.stopCount)
@@ -1300,7 +1302,7 @@ class NotesViewModelTest {
         val vm = hearing()
         val phrase = vm.state.value.phrase
         vm.onPhraseShown()
-        advanceTimeBy(NotesViewModel.LEAD_MS + 1L) // the breath is over, the first tone sounds
+        advanceTimeBy((NotesViewModel.LEAD_MS + 1L).milliseconds) // the breath is over, the first tone sounds
         assertEquals(1, tonePlayer.played.size)
         val stops = tonePlayer.stopCount
 
@@ -1308,7 +1310,7 @@ class NotesViewModelTest {
         assertEquals(stops, tonePlayer.stopCount)
         assertTrue(vm.state.value.phrasePlaying)
 
-        advanceTimeBy(vm.playbackMillis)
+        advanceTimeBy(vm.playbackMillis.milliseconds)
         assertEquals(tonesOf(phrase), tonePlayer.played)
     }
 
@@ -1325,38 +1327,38 @@ class NotesViewModelTest {
         assertNull(vm.state.value.sounding)
         assertTrue(tonePlayer.played.isEmpty())
 
-        advanceTimeBy(NotesViewModel.LEAD_MS - 1L)
+        advanceTimeBy((NotesViewModel.LEAD_MS - 1L).milliseconds)
         runCurrent()
         assertNull(vm.state.value.sounding) // the breath is not over yet
         assertTrue(tonePlayer.played.isEmpty())
 
-        advanceTimeBy(1)
+        advanceTimeBy(1.milliseconds)
         runCurrent()
         assertEquals(tonesOf(phrase.take(1)), tonePlayer.played) // one tone, NOTE_MS long
         assertEquals(0, vm.state.value.sounding)
 
-        advanceTimeBy(NotesViewModel.NOTE_MS - 1L)
+        advanceTimeBy((NotesViewModel.NOTE_MS - 1L).milliseconds)
         runCurrent()
         assertEquals(0, vm.state.value.sounding) // still the first note
-        advanceTimeBy(1)
+        advanceTimeBy(1.milliseconds)
         runCurrent()
         assertNull(vm.state.value.sounding) // it has played out; the gap
         assertEquals(1, tonePlayer.played.size)
 
-        advanceTimeBy(NotesViewModel.GAP_MS - 1L)
+        advanceTimeBy((NotesViewModel.GAP_MS - 1L).milliseconds)
         runCurrent()
         assertNull(vm.state.value.sounding)
         assertEquals(1, tonePlayer.played.size)
-        advanceTimeBy(1)
+        advanceTimeBy(1.milliseconds)
         runCurrent()
         assertEquals(tonesOf(phrase), tonePlayer.played)
         assertEquals(1, vm.state.value.sounding)
         assertTrue(vm.state.value.phrasePlaying)
 
-        advanceTimeBy((NotesViewModel.NOTE_MS + NotesViewModel.GAP_MS) - 1L)
+        advanceTimeBy(((NotesViewModel.NOTE_MS + NotesViewModel.GAP_MS) - 1L).milliseconds)
         runCurrent()
         assertTrue(vm.state.value.phrasePlaying) // the last gap is still to pass
-        advanceTimeBy(1)
+        advanceTimeBy(1.milliseconds)
         runCurrent()
         assertFalse(vm.state.value.phrasePlaying)
         assertNull(vm.state.value.sounding)
@@ -1369,7 +1371,7 @@ class NotesViewModelTest {
         val vm = hearing()
         val phrase = vm.state.value.phrase
         vm.onPhraseShown()
-        advanceTimeBy(vm.shownMillis + 1)
+        advanceTimeBy((vm.shownMillis + 1).milliseconds)
         assertEquals(tonesOf(phrase), tonePlayer.played)
         assertFalse(vm.state.value.phrasePlaying)
         assertNull(vm.state.value.sounding)
@@ -1380,7 +1382,7 @@ class NotesViewModelTest {
         assertEquals(0, vm.state.value.sounding)
         assertTrue(vm.state.value.phrasePlaying)
 
-        advanceTimeBy((NotesViewModel.NOTE_MS + NotesViewModel.GAP_MS).toLong())
+        advanceTimeBy((NotesViewModel.NOTE_MS + NotesViewModel.GAP_MS).milliseconds)
         runCurrent()
         assertEquals(1, vm.state.value.sounding)
         vm.hearAgain() // cut in the middle of the second note: the old note goes dark at once
@@ -1395,7 +1397,7 @@ class NotesViewModelTest {
         val vm = hearing()
         val phrase = vm.state.value.phrase
         vm.onPhraseShown()
-        advanceTimeBy(NotesViewModel.LEAD_MS / 2L)
+        advanceTimeBy((NotesViewModel.LEAD_MS / 2L).milliseconds)
         assertTrue(tonePlayer.played.isEmpty())
 
         vm.hearAgain()
@@ -1403,7 +1405,7 @@ class NotesViewModelTest {
         assertEquals(tonesOf(phrase.take(1)), tonePlayer.played)
         assertEquals(0, vm.state.value.sounding)
 
-        advanceTimeBy(vm.playbackMillis + NotesViewModel.LEAD_MS)
+        advanceTimeBy((vm.playbackMillis + NotesViewModel.LEAD_MS).milliseconds)
         assertEquals(tonesOf(phrase), tonePlayer.played) // the cut breath did not start a second playback
         assertFalse(vm.state.value.phrasePlaying)
         assertNull(vm.state.value.sounding)
@@ -1419,7 +1421,7 @@ class NotesViewModelTest {
         assertEquals(tonesOf(phrase.take(1)), tonePlayer.played) // a tone at once
         assertEquals(0, vm.state.value.sounding)
 
-        advanceTimeBy((NotesViewModel.NOTE_MS + NotesViewModel.GAP_MS).toLong())
+        advanceTimeBy((NotesViewModel.NOTE_MS + NotesViewModel.GAP_MS).milliseconds)
         runCurrent()
         assertEquals(tonesOf(phrase), tonePlayer.played)
         assertEquals(1, vm.state.value.sounding)
@@ -1429,7 +1431,7 @@ class NotesViewModelTest {
     private fun TestScope.soundingFirstNote(): NotesViewModel {
         val vm = hearing()
         vm.onPhraseShown()
-        advanceTimeBy(NotesViewModel.LEAD_MS.toLong())
+        advanceTimeBy(NotesViewModel.LEAD_MS.milliseconds)
         runCurrent()
         assertEquals(0, vm.state.value.sounding)
         return vm
@@ -1446,7 +1448,7 @@ class NotesViewModelTest {
             val vm = soundingFirstNote()
             cut(vm)
             assertNull(name, vm.state.value.sounding)
-            advanceTimeBy(5_000)
+            advanceTimeBy(5.seconds)
             assertNull("$name, later", vm.state.value.sounding) // the cut playback lights nothing more
         }
     }
@@ -1491,14 +1493,14 @@ class NotesViewModelTest {
         assertEquals(tonesOf(listOf(phrase[1])), tonePlayer.played.drop(heard)) // one tone of NOTE_MS
         assertNull(vm.state.value.sounding)
 
-        advanceTimeBy(NotesViewModel.NOTE_MS + 1L)
+        advanceTimeBy((NotesViewModel.NOTE_MS + 1L).milliseconds)
         assertNull(vm.state.value.sounding)
     }
 
-    /** A view model that asks only [midi], the book as stored holding [count] of it. */
-    private fun asking(midi: Int, count: Int, game: NotesGame = NotesGame.FIND): NotesViewModel {
-        settings.practiceNotes = setOf(midi)
-        settings.noteProgress = NoteProgress(mapOf(midi to count))
+    /** A view model that asks only middle C, the book as stored holding [count] of it. */
+    private fun askingC4(count: Int, game: NotesGame = NotesGame.FIND): NotesViewModel {
+        settings.practiceNotes = setOf(60)
+        settings.noteProgress = NoteProgress(mapOf(60 to count))
         return viewModel().also { if (game == NotesGame.HEAR) it.openGame(game) }
     }
 
@@ -1521,7 +1523,7 @@ class NotesViewModelTest {
 
     @Test
     fun `a miss costs the note asked one step, once`() = runTest(dispatcher) {
-        val vm = asking(60, count = 3)
+        val vm = askingC4(count = 3)
         StaffNotes.ALL.filter { it != 60 }.take(3).forEach(vm::onNoteTapped)
         assertEquals(2, vm.state.value.progress.countOf(60))
         assertEquals(2, settings.noteProgress.countOf(60)) // saved at the first miss
@@ -1535,7 +1537,7 @@ class NotesViewModelTest {
 
     @Test
     fun `a known note never loses its star`() = runTest(dispatcher) {
-        val vm = asking(60, count = NoteProgress.KNOWN_AT)
+        val vm = askingC4(count = NoteProgress.KNOWN_AT)
         vm.onNoteTapped(vm.otherNote())
         assertEquals(NoteProgress.KNOWN_AT, vm.state.value.progress.countOf(60))
         assertEquals(NoteProgress.KNOWN_AT, settings.noteProgress.countOf(60))
@@ -1550,7 +1552,7 @@ class NotesViewModelTest {
 
     @Test
     fun `reaching eight is logged once`() = runTest(dispatcher) {
-        val vm = asking(60, count = NoteProgress.KNOWN_AT - 1)
+        val vm = askingC4(count = NoteProgress.KNOWN_AT - 1)
         answerRight(vm)
         assertTrue(vm.state.value.progress.isKnown(60))
         val known = logger.events("notes.known").single()
@@ -1579,7 +1581,7 @@ class NotesViewModelTest {
 
     @Test
     fun `a miss in hear costs the note asked one step, once`() = runTest(dispatcher) {
-        val vm = asking(60, count = 3, game = NotesGame.HEAR)
+        val vm = askingC4(count = 3, game = NotesGame.HEAR)
         assertEquals(60, vm.current)
 
         StaffNotes.ALL.filter { it != 60 }.take(2).forEach(vm::onNoteTapped)
@@ -1628,14 +1630,14 @@ class NotesViewModelTest {
         val vm = hearing()
         val phrase = vm.state.value.phrase
         vm.onPhraseShown()
-        advanceTimeBy(NotesViewModel.LEAD_MS + 1L)
+        advanceTimeBy((NotesViewModel.LEAD_MS + 1L).milliseconds)
         assertEquals(1, tonePlayer.played.size) // one tone has sounded
         vm.stopSound()
         assertFalse(vm.state.value.phrasePlaying)
 
         vm.onPhraseShown() // the screen came back to the same phrase
         assertTrue(vm.state.value.phrasePlaying)
-        advanceTimeBy(vm.shownMillis + 1)
+        advanceTimeBy((vm.shownMillis + 1).milliseconds)
         assertEquals(tonesOf(phrase.take(1) + phrase), tonePlayer.played)
         assertFalse(vm.state.value.phrasePlaying)
     }
@@ -1645,23 +1647,23 @@ class NotesViewModelTest {
         val vm = hearing()
         val phrase = vm.state.value.phrase
         vm.onPhraseShown()
-        advanceTimeBy(NotesViewModel.LEAD_MS - 1L)
+        advanceTimeBy((NotesViewModel.LEAD_MS - 1L).milliseconds)
         runCurrent()
         assertTrue(tonePlayer.played.isEmpty()) // still the breath: nothing has sounded
         vm.stopSound()
         assertFalse(vm.state.value.phrasePlaying)
-        advanceTimeBy(5_000)
+        advanceTimeBy(5.seconds)
         assertTrue(tonePlayer.played.isEmpty()) // the cut breath sounds nothing later
 
         vm.onPhraseShown() // the screen came back to the same phrase
         assertTrue(vm.state.value.phrasePlaying)
-        advanceTimeBy(NotesViewModel.LEAD_MS - 1L)
+        advanceTimeBy((NotesViewModel.LEAD_MS - 1L).milliseconds)
         runCurrent()
         assertTrue(tonePlayer.played.isEmpty()) // it waits its breath again
-        advanceTimeBy(1)
+        advanceTimeBy(1.milliseconds)
         runCurrent()
         assertEquals(tonesOf(phrase.take(1)), tonePlayer.played)
-        advanceTimeBy(vm.playbackMillis + 1)
+        advanceTimeBy((vm.playbackMillis + 1).milliseconds)
         assertEquals(tonesOf(phrase), tonePlayer.played)
         assertFalse(vm.state.value.phrasePlaying)
     }
@@ -1677,12 +1679,12 @@ class NotesViewModelTest {
         val stops = tonePlayer.stopCount
 
         vm.onNoteTapped(phrase[1])
-        advanceTimeBy(100)
+        advanceTimeBy(100.milliseconds)
         vm.onNoteTapped(phrase[2]) // neither is the last note: the second sounds 100 ms into the first
         assertEquals(tonesOf(phrase.subList(1, 3)), tonePlayer.played.drop(heard)) // both NOTE_MS long
         assertEquals(stops, tonePlayer.stopCount)
 
-        advanceTimeBy(NotesViewModel.NOTE_MS + 1L) // both notes are over, their rooms ring on
+        advanceTimeBy((NotesViewModel.NOTE_MS + 1L).milliseconds) // both notes are over, their rooms ring on
         assertEquals(stops, tonePlayer.stopCount)
     }
 
@@ -1890,12 +1892,12 @@ class NotesViewModelTest {
         val vm = holding()
         fly(vm)
         (0..3).forEach { tick(it) } // a full bar: four beats
-        advanceTimeBy(500)
+        advanceTimeBy(500.milliseconds)
         assertEquals(0, player.stopCount)
         tick(4)
-        advanceTimeBy(NotesViewModel.TICK_TAIL_MS - 1)
+        advanceTimeBy((NotesViewModel.TICK_TAIL_MS - 1).milliseconds)
         assertEquals(0, player.stopCount)
-        advanceTimeBy(2)
+        advanceTimeBy(2.milliseconds)
         assertEquals(1, player.stopCount)
         hear(quiet(HoldRules().letGoMs + 300.0))
         assertEquals("stopped once", 1, player.stopCount)
@@ -2367,7 +2369,7 @@ class NotesViewModelTest {
 
     @Test
     fun `each credited note is logged`() = runTest(dispatcher) {
-        val vm = scaling()
+        scaling()
         hear(tongued(listOf(G4)))
         val first = logger.events("notes.scale_note").single()
         assertEquals('d', first.level)
@@ -2408,9 +2410,9 @@ class NotesViewModelTest {
         assertFalse("the microphone closes", vm.scales.value.listening)
         assertFalse("That's it! stands a green second first", vm.scales.value.summaryUp)
 
-        advanceTimeBy(NotesViewModel.FEEDBACK_MS - 1L)
+        advanceTimeBy((NotesViewModel.FEEDBACK_MS - 1L).milliseconds)
         assertFalse(vm.scales.value.summaryUp)
-        advanceTimeBy(2)
+        advanceTimeBy(2.milliseconds)
         assertTrue(vm.scales.value.summaryUp)
 
         vm.startScaleListening() // the summary is up; a round that is over never opens the microphone again
@@ -2500,9 +2502,9 @@ class NotesViewModelTest {
     fun `again inside the green second never brings the summary up over the new round`() = runTest(dispatcher) {
         val vm = scaling()
         hear(tongued(gMajor))
-        advanceTimeBy(NotesViewModel.FEEDBACK_MS / 2L)
+        advanceTimeBy((NotesViewModel.FEEDBACK_MS / 2L).milliseconds)
         vm.resetRound()
-        advanceTimeBy(NotesViewModel.FEEDBACK_MS.toLong())
+        advanceTimeBy(NotesViewModel.FEEDBACK_MS.milliseconds)
         assertFalse(vm.scales.value.summaryUp)
         assertFalse(vm.scaleRound.roundOver)
     }
@@ -2687,9 +2689,9 @@ class NotesViewModelTest {
             val vm = scaling()
             hear(tongued(gMajor))
             assertTrue(how, vm.scaleRound.roundOver)
-            advanceTimeBy(NotesViewModel.FEEDBACK_MS / 2L)
+            advanceTimeBy((NotesViewModel.FEEDBACK_MS / 2L).milliseconds)
             leave(vm)
-            advanceTimeBy(NotesViewModel.FEEDBACK_MS.toLong())
+            advanceTimeBy(NotesViewModel.FEEDBACK_MS.milliseconds)
             assertFalse("$how: the summary came up on the grid", vm.scales.value.summaryUp)
         }
     }
@@ -2861,10 +2863,10 @@ class NotesViewModelTest {
         hear(tongued(gMajor))
         assertTrue(vm.scaleRound.roundOver)
         assertFalse(vm.scales.value.listening)
-        advanceTimeBy(NotesViewModel.FEEDBACK_MS / 2L)
+        advanceTimeBy((NotesViewModel.FEEDBACK_MS / 2L).milliseconds)
 
         vm.scaleFurther()
-        advanceTimeBy(NotesViewModel.FEEDBACK_MS.toLong())
+        advanceTimeBy(NotesViewModel.FEEDBACK_MS.milliseconds)
         assertFalse("the summary that was waiting stays down", vm.scales.value.summaryUp)
         assertFalse(vm.scaleRound.roundOver)
         assertTrue(vm.scaleRound.played.isEmpty())

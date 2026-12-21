@@ -11,7 +11,7 @@ import hr.bertlab.fluteassistant.domain.notes.ScaleRules
  * A kept scales round ([ScaleSession]) run again on the laptop (since 2026-12-03): its audio framed the engine's way and
  * through the real detector, each opening of the microphone apart and only as far as the round got with it
  * ([Openings.frames]), a tracker seeded with the room's floor the round began with under the rules it ran with, and a
- * [ScaleGame] over the round's scale under [rules] (the round's own unless a sweep gives others).
+ * [ScaleGame] over the round's scale under `rules` (the round's own unless a sweep gives others).
  */
 object ScaleReplay {
 

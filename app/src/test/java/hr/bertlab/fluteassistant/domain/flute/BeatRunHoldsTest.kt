@@ -48,7 +48,7 @@ class BeatRunHoldsTest {
         val play = BeatPlay(*tune.toTypedArray(), holds = true, clockMs = click, toldMs = click)
         play.soundMs(60, at(0.0, hold), at(0.9, hold))
         play.soundMs(62, at(1.0, hold), at(2.0, hold) - 50)
-        for (k in 2 until tune.size) play.soundMs((tune[k] as Sounding).midi, at(k.toDouble(), hold), at(k + 0.9, hold))
+        for (k in 2 until tune.size) play.soundMs(tune[k].midi, at(k.toDouble(), hold), at(k + 0.9, hold))
         return play
     }
 
@@ -81,7 +81,7 @@ class BeatRunHoldsTest {
         var start = 0.0
         for (item in dotted) {
             val length = item.duration.quarters
-            play.soundMs((item as Sounding).midi, at(start, holds), at(start + length * 0.9, holds))
+            play.soundMs(item.midi, at(start, holds), at(start + length * 0.9, holds))
             start += length
         }
         val run = play.play()
@@ -121,7 +121,7 @@ class BeatRunHoldsTest {
         val octavePlay = BeatPlay(*octave.toTypedArray(), holds = true, clockMs = octaveClick, toldMs = octaveClick)
         octavePlay.soundMs(60, at(0.0, octaveHold), at(1.0, octaveHold) - 20)
         octavePlay.soundMs(72, at(1.0, octaveHold), at(1.9, octaveHold))
-        for (k in 2 until octave.size) octavePlay.soundMs((octave[k] as Sounding).midi, at(k.toDouble(), octaveHold), at(k + 0.9, octaveHold))
+        for (k in 2 until octave.size) octavePlay.soundMs(octave[k].midi, at(k.toDouble(), octaveHold), at(k + 0.9, octaveHold))
         val octaveRun = octavePlay.play()
         for (step in octavePlay.steps.filter { octavePlay.msAt(it) in 5050.0..5950.0 }) {
             assertEquals(0, step.listening.index)
@@ -319,7 +319,7 @@ class BeatRunHoldsTest {
                 if (slot.item !is Sounding || random.nextDouble() < 0.1) continue
                 val from = maxOf(slot.start + random.nextDouble(-0.5, 0.9), free + 0.05)
                 val to = from + (slot.end - slot.start) * random.nextDouble(0.2, 2.0)
-                play.sound((slot.item as Sounding).midi + if (random.nextDouble() < 0.1) 1 else 0, from, to, cents = random.nextDouble(-40.0, 40.0))
+                play.sound(slot.item.midi + if (random.nextDouble() < 0.1) 1 else 0, from, to, cents = random.nextDouble(-40.0, 40.0))
                 free = to
             }
             val run = play.play()

@@ -52,7 +52,7 @@ class SidewaysPageTest {
         }
     }
 
-    private fun block(tag: String) = Modifier.testTag(tag).fillMaxWidth().height(40.dp)
+    private fun Modifier.block(tag: String) = testTag(tag).fillMaxWidth().height(40.dp)
 
     private fun bounds(tag: String) = compose.onNodeWithTag(tag).getUnclippedBoundsInRoot()
 
@@ -60,7 +60,7 @@ class SidewaysPageTest {
 
     @Test
     fun the_card_and_the_column_keep_their_margins() {
-        show { Box(block(TOP)) }
+        show { Box(Modifier.block(TOP)) }
         val page = bounds(PAGE)
         val card = bounds(CARD)
         val column = bounds(TOP)
@@ -73,13 +73,13 @@ class SidewaysPageTest {
 
     @Test
     fun the_column_is_116_wide() {
-        show { Box(block(TOP)) }
+        show { Box(Modifier.block(TOP)) }
         assertNear(116.dp, bounds(TOP).right - bounds(TOP).left)
     }
 
     @Test
     fun the_column_is_100_wide_on_a_short_window() {
-        show(height = 360) { Box(block(TOP)) }
+        show(height = 360) { Box(Modifier.block(TOP)) }
         assertNear(100.dp, bounds(TOP).right - bounds(TOP).left)
     }
 
@@ -92,8 +92,8 @@ class SidewaysPageTest {
     @Test
     fun two_children_sit_at_the_top_and_the_bottom() {
         show {
-            Box(block(TOP))
-            Box(block(BOTTOM))
+            Box(Modifier.block(TOP))
+            Box(Modifier.block(BOTTOM))
         }
         assertNear(bounds(CARD).top + COLUMN_TOP_ROOM, bounds(TOP).top)
         assertNear(bounds(CARD).bottom - COLUMN_SHADOW_ROOM, bounds(BOTTOM).bottom)
@@ -102,7 +102,7 @@ class SidewaysPageTest {
     /** Play sits low on every tab, also where the column holds nothing else. */
     @Test
     fun a_lone_child_sits_at_the_bottom() {
-        show { Box(block(BOTTOM)) }
+        show { Box(Modifier.block(BOTTOM)) }
         assertNear(bounds(CARD).bottom - COLUMN_SHADOW_ROOM, bounds(BOTTOM).bottom)
     }
 
@@ -154,7 +154,7 @@ class SidewaysPageTest {
     fun the_stage_takes_another_padding() {
         compose.setContent {
             LocaleProvider(Locale.ENGLISH) {
-                Stage(modifier = Modifier.testTag(CARD), padding = 10.dp) { Box(block(TOP)) }
+                Stage(modifier = Modifier.testTag(CARD), padding = 10.dp) { Box(Modifier.block(TOP)) }
             }
         }
         assertEquals(10f, (bounds(TOP).top - bounds(CARD).top).value, 0.5f)

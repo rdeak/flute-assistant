@@ -206,8 +206,8 @@ internal object ScaleStaffGeometry {
     fun keySignX(gap: Float, index: Int): Float = clefX(gap) + clefWidth(gap) + signRoom(gap) * (index + 0.5f)
 
     /** The left of the first column's pill, for the largest gap: the clef, the key signature and a little air. */
-    private fun notesLeft(key: KeySignature, gap: Float = MAX_LINE_GAP): Float =
-        clefX(gap) + clefWidth(gap) + signRoom(gap) * key.letters.size + KEY_GAP
+    private fun notesLeft(key: KeySignature): Float =
+        clefX(MAX_LINE_GAP) + clefWidth(MAX_LINE_GAP) + signRoom(MAX_LINE_GAP) * key.letters.size + KEY_GAP
 
     /**
      * How many played notes stand beside the slot on a card [widthDp] wide under [key]: as many columns as fit between the
@@ -216,11 +216,8 @@ internal object ScaleStaffGeometry {
      * that is five, five, four, four and three for none to four signs on the first, and four, three, three, three and two on
      * the second (five and four under two signs at 10 dp, until then).
      */
-    fun columns(widthDp: Float, key: KeySignature): Int = columnsAt(widthDp, key, MAX_LINE_GAP)
-
-    /** [columns] for a staff space of [gap]: the key signature and the slot take their room at that gap. */
-    fun columnsAt(widthDp: Float, key: KeySignature, gap: Float): Int =
-        ((widthDp - MARGIN - notesLeft(key, gap) - 2 * slotHalfWidth(gap)) / COLUMN_STEP).toInt().coerceAtLeast(1)
+    fun columns(widthDp: Float, key: KeySignature): Int =
+        ((widthDp - MARGIN - notesLeft(key) - 2 * slotHalfWidth(MAX_LINE_GAP)) / COLUMN_STEP).toInt().coerceAtLeast(1)
 
     /**
      * The middle of the first column: what the columns leave of the width (under a column's step) is shared between the

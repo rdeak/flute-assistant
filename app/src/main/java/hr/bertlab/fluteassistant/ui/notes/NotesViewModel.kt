@@ -56,6 +56,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import kotlin.random.Random
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * The notes tab: it keeps the current [NotesRound], whose rules are the round's own
@@ -215,7 +216,7 @@ class NotesViewModel internal constructor(
     private fun afterFeedback(then: () -> Unit) {
         feedbackJob?.cancel()
         feedbackJob = viewModelScope.launch {
-            delay(FEEDBACK_MS.toLong())
+            delay(FEEDBACK_MS.milliseconds)
             then()
         }
     }
@@ -237,13 +238,13 @@ class NotesViewModel internal constructor(
         // A note of the playback just cut may still be lit; none is until the new one sounds.
         _state.update { it.copy(phrasePlaying = true, sounding = null) }
         playbackJob = viewModelScope.launch {
-            if (lead) delay(LEAD_MS.toLong())
+            if (lead) delay(LEAD_MS.milliseconds)
             for ((index, midi) in shown.phrase.withIndex()) {
                 _state.update { it.copy(sounding = index) }
                 soundNote(midi, NOTE_MS)
-                delay(NOTE_MS.toLong())
+                delay(NOTE_MS.milliseconds)
                 _state.update { it.copy(sounding = null) }
-                delay(GAP_MS.toLong())
+                delay(GAP_MS.milliseconds)
             }
             // No suspension point from here on: a playback cut earlier never gets this far, so
             // it cannot move a fresh round on. The last note's room rings on: nothing is stopped.
@@ -712,7 +713,7 @@ class NotesViewModel internal constructor(
         if (clicks++ != tickBeats) return
         tickStopJob?.cancel()
         tickStopJob = viewModelScope.launch {
-            delay(event.msUntilAudible() + TICK_TAIL_MS)
+            delay((event.msUntilAudible() + TICK_TAIL_MS).milliseconds)
             stopTick()
         }
     }
@@ -923,7 +924,7 @@ class NotesViewModel internal constructor(
         closeScales()
         scaleSummaryJob?.cancel()
         scaleSummaryJob = viewModelScope.launch {
-            delay(FEEDBACK_MS.toLong())
+            delay(FEEDBACK_MS.milliseconds)
             _scales.update { it.copy(summaryUp = true) }
         }
     }

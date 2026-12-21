@@ -102,12 +102,11 @@ fun TunerScreen(
     TunerContent(state = state, actions = actions, modifier = modifier)
 }
 
-/** A tap with no ripple: the sound or the guide answers it. No interaction source is kept, as nothing reads one. */
+/** A button's tap with no ripple: the sound or the guide answers it. No interaction source is kept, as nothing reads one. */
 private fun Modifier.noRippleClickable(
     onClickLabel: String? = null,
-    role: Role? = null,
     onClick: () -> Unit,
-) = clickable(interactionSource = null, indication = null, onClickLabel = onClickLabel, role = role, onClick = onClick)
+) = clickable(interactionSource = null, indication = null, onClickLabel = onClickLabel, role = Role.Button, onClick = onClick)
 
 /**
  * Everything the tuner can ask for, as one object, so [TunerContent] takes its state and this.
@@ -310,10 +309,7 @@ internal fun StatusLine(
         onClick = saidCard?.let { card -> { onOpenGuide(card) } },
         onClickLabel = howToTune.takeIf { saidCard != null },
         tap = if (guideCard != null) {
-            Modifier.noRippleClickable(
-                onClickLabel = howToTune,
-                role = Role.Button,
-            ) { onOpenGuide(guideCard) }
+            Modifier.noRippleClickable(onClickLabel = howToTune) { onOpenGuide(guideCard) }
         } else {
             Modifier
         },

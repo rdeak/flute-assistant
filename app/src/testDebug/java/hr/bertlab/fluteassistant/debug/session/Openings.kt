@@ -26,7 +26,7 @@ object Openings {
      */
     fun frames(audio: WavFile.Audio, reopened: List<Reopened>, frames: Int?): List<PitchFrame> {
         val hop = AudioRecordTunerEngine.HOP_SIZE.toLong()
-        val starts = listOf(Reopened(0, 0L)) + reopened.map { it.copy(sample = it.sample ?: it.frame * hop) }
+        val starts = listOf(Reopened(0, 0L)) + reopened.map { it.copy(sample = it.sample ?: (it.frame * hop)) }
         val ends = starts.drop(1).map { it.frame } + (frames ?: Int.MAX_VALUE)
         // By place, not by value: two openings at the same row and sample (opened and closed at once) are two.
         return starts.indices.flatMap { i ->

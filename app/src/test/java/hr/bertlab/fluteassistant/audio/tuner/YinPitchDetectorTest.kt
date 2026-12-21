@@ -9,6 +9,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.PI
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -153,7 +154,7 @@ class YinPitchDetectorTest {
     fun `a breathy low note is not read sharp`() {
         val flute = YinPitchDetector.forFlute(sampleRate)
         for (midi in listOf(60, 62, 64)) {
-            val note = 440.0 * Math.pow(2.0, (midi - 69) / 12.0)
+            val note = 440.0 * 2.0.pow((midi - 69) / 12.0)
             val random = java.util.Random(midi * 7L)
             val cents = (1..400).mapNotNull { flute.detect(noisy(note, noise = 0.06, random)) }
                 .filter { it.probability >= 0.85 } // the tuner's gate

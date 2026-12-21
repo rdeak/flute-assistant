@@ -29,7 +29,6 @@ import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.score.Pitched
 import hr.bertlab.fluteassistant.domain.score.Rest
 import hr.bertlab.fluteassistant.domain.score.Score
-import hr.bertlab.fluteassistant.domain.score.Silence
 import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.score.n
 import hr.bertlab.fluteassistant.domain.score.randomKey
@@ -70,10 +69,10 @@ class EngraverTest {
     @Test
     fun `beams, a slur, a sign and a breath are stored on the notes`() {
         val notes = Engraver.write(listOf(n(66, 2), n(67, 2, slurred = true), Breath, n(66, 4)), FOUR_FOUR, 100).measures[0].notes
-        assertEquals(Pitched(Pitch.of(66), EIGHTH, slurStart = true, beams = listOf(BeamValue.BEGIN), accidental = Accidental.SHARP), notes[0])
+        assertEquals(Pitched(Pitch.of(66), EIGHTH, slurStart = true, beams = listOf(BeamValue.BEGIN), accidental = SHARP), notes[0])
         assertEquals(Pitched(Pitch.of(67), EIGHTH, slurStop = true, beams = listOf(BeamValue.END), breath = true), notes[1])
         // A black note carries its own sign each time, as the staff has drawn it since 2026-11-16 (`Bars.signFor`).
-        assertEquals(Pitched(Pitch.of(66), QUARTER, accidental = Accidental.SHARP), notes[2])
+        assertEquals(Pitched(Pitch.of(66), QUARTER, accidental = SHARP), notes[2])
     }
 
     @Test

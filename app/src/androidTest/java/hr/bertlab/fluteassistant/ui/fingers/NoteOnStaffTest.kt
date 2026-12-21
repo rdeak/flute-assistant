@@ -62,7 +62,7 @@ class NoteOnStaffTest {
     private fun Staves(midis: IntArray) {
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
             Row(Modifier.background(FluteTheme.colors.card)) {
-                midis.forEach { NoteOnStaff(it, Modifier.size(StaffWidth.dp, StaffHeight.dp).testTag("staff$it")) }
+                midis.forEach { NoteOnStaff(it, Modifier.size(STAFF_WIDTH.dp, STAFF_HEIGHT.dp).testTag("staff$it")) }
             }
         }
     }
@@ -72,7 +72,7 @@ class NoteOnStaffTest {
     /** How many pixels near [ink] in the columns [fromDp] to [toDp] of [midi]'s staff. */
     private fun inkIn(midi: Int, fromDp: Float, toDp: Float, ink: Color): Int {
         val map = pixels(midi)
-        val perDp = map.width / StaffWidth
+        val perDp = map.width / STAFF_WIDTH
         var count = 0
         for (x in (fromDp * perDp).toInt() until (toDp * perDp).toInt()) for (y in 0 until map.height) {
             if (map[x, y].isNear(ink, 0.15f)) count++
@@ -115,8 +115,8 @@ class NoteOnStaffTest {
     private fun assertSignDrawn(plain: Int, signed: Int, width: Float) {
         needsDevice()
         show(plain, signed)
-        val g = SymbolStaff.gapFor(StaffHeight)
-        val right = SymbolStaff.signRight(StaffWidth, g)
+        val g = SymbolStaff.gapFor(STAFF_HEIGHT)
+        val right = SymbolStaff.signRight(STAFF_WIDTH, g)
         val ink = LightFluteColors.text
         val without = inkIn(plain, right - width * g, right, ink)
         val with = inkIn(signed, right - width * g, right, ink)
@@ -135,10 +135,10 @@ class NoteOnStaffTest {
         needsDevice()
         show(76) // E5, gold (yellow until 2026-12-01), in a space: no line through it
         val map = pixels(76)
-        val perDp = map.width / StaffWidth
-        val g = SymbolStaff.gapFor(StaffHeight)
-        val bottom = SymbolStaff.bottomLine(StaffHeight, g)
-        val cx = SymbolStaff.noteX(StaffWidth, g) * perDp
+        val perDp = map.width / STAFF_WIDTH
+        val g = SymbolStaff.gapFor(STAFF_HEIGHT)
+        val bottom = SymbolStaff.bottomLine(STAFF_HEIGHT, g)
+        val cx = SymbolStaff.noteX(STAFF_WIDTH, g) * perDp
         val cy = SymbolStaff.yOf(9, bottom, g) * perDp
         val (rx, ry) = 0.78f * g * perDp to 0.44f * g * perDp // inside the head's outer shape (0.844 x 0.5)
         val eColor = NoteLetterColors[2]
@@ -152,8 +152,8 @@ class NoteOnStaffTest {
     }
 
     private companion object {
-        const val StaffWidth = 74f
-        const val StaffHeight = SymbolStaff.TALL
+        const val STAFF_WIDTH = 74f
+        const val STAFF_HEIGHT = SymbolStaff.TALL
 
     }
 }

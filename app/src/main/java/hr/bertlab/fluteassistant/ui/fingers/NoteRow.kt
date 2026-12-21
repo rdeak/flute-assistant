@@ -163,7 +163,7 @@ private fun HandBrackets() {
  */
 @Composable
 internal fun NotePill(midi: Int, modifier: Modifier = Modifier) {
-    val shape = NamePill.shape(PillHeight)
+    val shape = RoundedCornerShape(NamePill.corner(PillHeight.value).dp)
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier

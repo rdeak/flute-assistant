@@ -9,6 +9,7 @@ import androidx.compose.runtime.IntState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalView
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 /** How long the screen stays on after the last touch, or after the phone stopped sounding or hearing a note. */
 const val SCREEN_AWAKE_MS: Long = 5 * 60 * 1_000L
@@ -27,7 +28,7 @@ fun KeepScreenAwake(busy: Boolean, interactions: IntState) {
     LaunchedEffect(view, busy, interaction) {
         view.keepScreenOn = true
         if (!busy) {
-            delay(SCREEN_AWAKE_MS)
+            delay(SCREEN_AWAKE_MS.milliseconds)
             view.keepScreenOn = false
         }
     }

@@ -412,9 +412,8 @@ private fun PianoPlace(
         },
         caretX = geometry::caretX,
         target = {
-            val step = held
-            if (step == null) geometry.anchor(caret) to 0
-            else geometry.heldTarget(step, rowWidth()).let { (item, by) -> item to (by * density.density).roundToInt() }
+            if (held == null) geometry.anchor(caret) to 0
+            else geometry.heldTarget(held, rowWidth()).let { (item, by) -> item to (by * density.density).roundToInt() }
         },
     )
 }

@@ -207,8 +207,8 @@ class ChosenPartScreenTest {
         ChosenPart.of(state.value.score.line.items, from, to)?.let { state.value = state.value.copy(chosenPart = it) }
     }
 
-    private fun set(change: FluteUiState.() -> FluteUiState) {
-        compose.change { state.value = state.value.change() }
+    private fun set(edit: FluteUiState.() -> FluteUiState) {
+        compose.change { state.value = state.value.edit() }
     }
 
     private fun on(each: Layout) {
@@ -250,9 +250,9 @@ class ChosenPartScreenTest {
     }
 
     /** The flute's names row on the first screen: the part's whole width, the pills' height under the staff. */
-    private fun namesBox(marksRow: Boolean): DpRect {
+    private fun namesBox(): DpRect {
         val tune = state.value.tune
-        val s = scale(namesRow = true, marksRow = marksRow)
+        val s = scale(namesRow = true, marksRow = true)
         val part = flute()
         val top = part.top + ((StaffGeometry.NAMES_TOP + StaffGeometry.roomOver(tune) + MarkGeometry.under(tune)) * s).dp
         return DpRect(part.left, top, part.right, top + (StaffGeometry.PILL_HEIGHT * s).dp)
@@ -340,7 +340,7 @@ class ChosenPartScreenTest {
                         // The flute alone: down to its names, which it includes, but never lower than a handle over the strip
                         // (the review of 2026-12-16), and no further than its part.
                         val strip = bounds(node(PIANO_STRIP_TAG))
-                        val foot = minOf(namesBox(marksRow = true).bottom, strip.top - PartGeometry.HANDLE.dp)
+                        val foot = minOf(namesBox().bottom, strip.top - PartGeometry.HANDLE.dp)
                         assertTrue("$case: the band reaches under the names, or a handle over the strip", band.bottom >= foot - 1.dp)
                         assertTrue("$case: the band stays in the flute's part", band.bottom <= flute().bottom + 1.dp)
                     }
@@ -1011,7 +1011,7 @@ class ChosenPartScreenTest {
         assertEquals("the held note alone", listOf(4 to 4), moves)
         assertEquals("settled at the lift, as a hold", listOf(PartHow.HOLD), settles)
         assertEquals(ChosenPart(4, 4), state.value.chosenPart)
-        assertBandOn("G4", "G4")
+        assertBandOnG4()
         assertEquals("no writing opened", 0, writes)
     }
 
@@ -1218,7 +1218,7 @@ class ChosenPartScreenTest {
             assertTrue("$each: the piano's picture's foot under the divider's band", piano.bottom - 2.dp > bandFoot)
             val lines = bounds(node(PIANO_STAFF_TAG))
             val foot = middle(piano.left, piano.right) to piano.bottom - 2.dp
-            val cases = listOf<Triple<String, Pair<Dp, Dp>, Part?>>(
+            val cases = listOf(
                 Triple("the flute's picture, its middle", middle(flute.left, flute.right) to middle(flute.top, flute.bottom), null),
                 Triple("the piano's picture, its middle", middle(piano.left, piano.right) to middle(piano.top, piano.bottom), null),
                 Triple("the piano's picture, its foot", foot, Part.PIANO.takeIf { foot.second > lines.top && foot.first > lines.left }),
@@ -1959,13 +1959,13 @@ class ChosenPartScreenTest {
     /** The stones shown, from the left. */
     private fun stones(): List<DpRect> {
         val nodes = compose.onAllNodesWithTag(LEAD_STONE_TAG, useUnmergedTree = true)
-        return (0 until nodes.fetchSemanticsNodes().size).map { bounds(nodes[it]) }.sortedBy { it.left.value }
+        return nodes.fetchSemanticsNodes().indices.map { bounds(nodes[it]) }.sortedBy { it.left.value }
     }
 
     /** The veils over the steps before the part, from the top: the flute's, and with a piano the piano's. */
     private fun veils(): List<DpRect> {
         val nodes = compose.onAllNodesWithTag(PART_VEIL_TAG, useUnmergedTree = true)
-        return (0 until nodes.fetchSemanticsNodes().size).map { bounds(nodes[it]) }.sortedBy { it.top.value }
+        return nodes.fetchSemanticsNodes().indices.map { bounds(nodes[it]) }.sortedBy { it.top.value }
     }
 
     private fun animal(): DpRect = bounds(compose.onNodeWithTag(WALKING_ANIMAL_TAG))
@@ -2334,7 +2334,7 @@ class ChosenPartScreenTest {
     /** The rightmost step box of the flute's row in view: at a tune's end, its last step. */
     private fun lastStep(): DpRect {
         val nodes = compose.onAllNodesWithContentDescription(", 1 beat", substring = true)
-        return (0 until nodes.fetchSemanticsNodes().size).map { bounds(nodes[it]) }.maxBy { it.right.value }
+        return nodes.fetchSemanticsNodes().indices.map { bounds(nodes[it]) }.maxBy { it.right.value }
     }
 
     /**
@@ -2440,11 +2440,11 @@ class ChosenPartScreenTest {
         }
     }
 
-    /** The band stands from [first]'s step box left to [last]'s right. */
-    private fun assertBandOn(first: String, last: String) {
+    /** The band stands on the one G4: from its step box's left to its right. */
+    private fun assertBandOnG4() {
         val band = band()
-        assertNear("the band starts at $first's left", step(first).left, band.left, 1f)
-        assertNear("the band ends at $last's right", step(last).right, band.right, 1f)
+        assertNear("the band starts at G4's left", step("G4").left, band.left, 1f)
+        assertNear("the band ends at G4's right", step("G4").right, band.right, 1f)
     }
 
     /** No words, and nothing of them left behind: no node with their tag or their text, in any language. */

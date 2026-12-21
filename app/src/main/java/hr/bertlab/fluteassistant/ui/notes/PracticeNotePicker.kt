@@ -75,6 +75,7 @@ import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.Go
 import hr.bertlab.fluteassistant.ui.theme.InkOnFill
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * The game's notes in rows by octave, highest on top as on the staff and the flute: c3
@@ -402,7 +403,7 @@ internal fun risingShare(target: Float, start: Float?): Float {
     val share = remember { Animatable(start) }
     LaunchedEffect(target) {
         if (share.value != target) {
-            delay(RISE_DELAY_MS)
+            delay(RISE_DELAY_MS.milliseconds)
             share.animateTo(target, tween(RISE_MS))
         }
     }

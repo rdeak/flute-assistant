@@ -17,6 +17,7 @@ import org.junit.Test
 import java.io.File
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * A tool that happens to be a test, run by hand as [SessionReplayTest] is (skipped with no `-Psession=`): the spec's
@@ -85,7 +86,7 @@ class TickTargetTest {
                 }
                 val shift = abs(near - start) / hop
                 worstShift = maxOf(worstShift, shift)
-                shifts.merge(Math.round((near - start) / hop).toInt(), 1, Int::plus)
+                shifts.merge(((near - start) / hop).roundToInt(), 1, Int::plus)
                 if (shift > 0.5 && out.lines().count { it.startsWith("  moved") } < 2) {
                     val at = (start / hop).toInt()
                     for (i in (at - 2)..(at + 5)) mixedSteps.getOrNull(i)?.let { s ->

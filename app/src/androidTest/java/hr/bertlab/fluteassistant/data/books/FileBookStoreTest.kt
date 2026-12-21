@@ -20,11 +20,11 @@ import hr.bertlab.fluteassistant.domain.score.PianoPart
 import hr.bertlab.fluteassistant.domain.score.PianoTime
 import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.score.Score
-import hr.bertlab.fluteassistant.domain.score.Silence
 import hr.bertlab.fluteassistant.domain.score.n
 import hr.bertlab.fluteassistant.domain.score.s
 import hr.bertlab.fluteassistant.domain.score.score
 import hr.bertlab.fluteassistant.fakes.FakeLogger
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -46,6 +46,7 @@ import java.io.File
  * and the one-time conversion"), on real files under the test's cache folder and a throwaway preferences file, one of
  * each per test, so the app's own books and settings are never touched.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 class FileBookStoreTest {
 
@@ -73,7 +74,7 @@ class FileBookStoreTest {
         dir.deleteRecursively()
     }
 
-    private val settings = lazy {
+    private val settings by lazy {
         SharedPreferencesSettingsStore(
             object : ContextWrapper(target) {
                 override fun getSharedPreferences(name: String?, mode: Int): SharedPreferences =
@@ -82,7 +83,7 @@ class FileBookStoreTest {
         )
     }
 
-    private fun TestScope.store() = FileBookStore(dir, settings.value, logger, StandardTestDispatcher(testScheduler), backgroundScope)
+    private fun TestScope.store() = FileBookStore(dir, settings, logger, StandardTestDispatcher(testScheduler), backgroundScope)
 
     private fun file(index: Int) = File(dir, "book_$index.musicxml")
 
@@ -176,7 +177,7 @@ class FileBookStoreTest {
         assertEquals(TimeSignature.FOUR_FOUR to 100, scores[0].time to scores[0].tempo)
         assertEquals(listOf(s(4), n(64, 8)), scores[3].line.items)
         assertEquals(TimeSignature.THREE_FOUR to 80, scores[3].time to scores[3].tempo)
-        assertTrue(settings.value.loadStoredTunes().isEmpty)
+        assertTrue(settings.loadStoredTunes().isEmpty)
         assertTrue(logged.toString(), "flute.books_converted books=2 failed=0" in logged)
         val written = listOf(file(0).lastModified(), file(3).lastModified())
         logger.events.clear()
@@ -190,8 +191,8 @@ class FileBookStoreTest {
         assertTrue(raw.edit().putString("tune", "60:2,62:2").commit())
         val scores = store().loadScores()
         assertEquals(listOf(n(60, 4), n(62, 4)), scores[0].line.items)
-        assertEquals(0, settings.value.loadOpenBook())
-        assertTrue(settings.value.loadStoredTunes().isEmpty)
+        assertEquals(0, settings.loadOpenBook())
+        assertTrue(settings.loadStoredTunes().isEmpty)
     }
 
     @Test
@@ -204,7 +205,7 @@ class FileBookStoreTest {
         assertEquals("the book that could not be written shows its tune all the same", listOf(n(64, 8)), first[3].line.items)
         assertTrue(logged.toString(), "flute.books_converted books=1 failed=1" in logged)
         assertTrue(logged.toString(), logged.any { it.startsWith("flute.book_save_failed book=3") })
-        assertEquals("the key of the book written goes, the other stays", listOf(null, null, null, "80;THREE_FOUR;64:4", null, null), settings.value.loadStoredTunes().books)
+        assertEquals("the key of the book written goes, the other stays", listOf(null, null, null, "80;THREE_FOUR;64:4", null, null), settings.loadStoredTunes().books)
         val newer = score(n(72, 16))
         store.save(0, newer)
         assertTrue(file(3).deleteRecursively())
@@ -212,7 +213,7 @@ class FileBookStoreTest {
         assertEquals("a file already there is never written over", newer, scores[0])
         assertEquals(listOf(n(64, 8)), scores[3].line.items)
         assertEquals(TimeSignature.THREE_FOUR to 80, scores[3].time to scores[3].tempo)
-        assertTrue(settings.value.loadStoredTunes().isEmpty)
+        assertTrue(settings.loadStoredTunes().isEmpty)
     }
 
     /** A book written in a session where its conversion failed (the final review): written once, kept, never lost. */
@@ -226,7 +227,7 @@ class FileBookStoreTest {
         val longer = score(n(64, 8), n(65, 4), time = TimeSignature.THREE_FOUR, tempo = 80)
         store.save(3, longer)
         assertEquals(longer, store.loadScores()[3])
-        assertTrue(settings.value.loadStoredTunes().isEmpty)
+        assertTrue(settings.loadStoredTunes().isEmpty)
     }
 
     /** A converted book the child wipes stays wiped when a conversion cut short runs again (the final review). */
@@ -258,7 +259,7 @@ class FileBookStoreTest {
         store.save(3, Score()) // the child erases every note
         advanceUntilIdle()
         assertEquals(Score(), store().loadScores()[3]) // the next start
-        assertTrue(settings.value.loadStoredTunes().isEmpty)
+        assertTrue(settings.loadStoredTunes().isEmpty)
     }
 
     /** The same book written to and then wiped before the next start: its file is there, so its old key goes at once. */
@@ -271,7 +272,7 @@ class FileBookStoreTest {
         assertTrue(file(3).deleteRecursively())
         store.save(3, score(n(64, 8), n(65, 4), time = TimeSignature.THREE_FOUR, tempo = 80))
         advanceUntilIdle()
-        assertTrue("its file is there: the old key goes", settings.value.loadStoredTunes().isEmpty)
+        assertTrue("its file is there: the old key goes", settings.loadStoredTunes().isEmpty)
         store.save(3, Score())
         advanceUntilIdle()
         assertEquals(Score(), store().loadScores()[3])
@@ -288,8 +289,8 @@ class FileBookStoreTest {
         store.save(0, Score())
         advanceUntilIdle()
         assertEquals(Score(), store().loadScores()[0])
-        assertTrue(settings.value.loadStoredTunes().isEmpty)
-        assertEquals(0, settings.value.loadOpenBook())
+        assertTrue(settings.loadStoredTunes().isEmpty)
+        assertEquals(0, settings.loadOpenBook())
     }
 
     /**
@@ -306,14 +307,14 @@ class FileBookStoreTest {
         assertEquals(listOf(n(60, 4), n(62, 4)), tune.line.items)
         first.save(0, tune) // the child leaves book 0 for book 3: its save fails too, and book 3 is the open one
         advanceUntilIdle()
-        settings.value.saveOpenBook(3)
+        settings.saveOpenBook(3)
         val second = store().loadScores() // the next start, the disk still full
         assertEquals("the tune still shows in book 0", listOf(n(60, 4), n(62, 4)), second[0].line.items)
-        assertEquals("and its key is kept", "60:2,62:2", settings.value.loadStoredTunes().tune)
+        assertEquals("and its key is kept", "60:2,62:2", settings.loadStoredTunes().tune)
         assertTrue(file(0).deleteRecursively()) // the disk has room again
         assertEquals(listOf(n(60, 4), n(62, 4)), store().loadScores()[0].line.items)
-        assertTrue("its file is there: the old key goes", file(0).isFile && settings.value.loadStoredTunes().isEmpty)
-        assertEquals("the book the child opened stays the open one", 3, settings.value.loadOpenBook())
+        assertTrue("its file is there: the old key goes", file(0).isFile && settings.loadStoredTunes().isEmpty)
+        assertEquals("the book the child opened stays the open one", 3, settings.loadOpenBook())
     }
 
     /**

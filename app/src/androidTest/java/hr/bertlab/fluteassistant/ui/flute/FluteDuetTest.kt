@@ -25,14 +25,16 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.ForcedSize
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.captureToImage
@@ -225,8 +227,7 @@ class FluteDuetTest {
         assertEquals(1, fluteNaps)
         compose.onNodeWithContentDescription("Piano").performClick()
         assertEquals(1, pianoNaps)
-        val role = compose.onNodeWithContentDescription("Piano").fetchSemanticsNode().config.getOrNull(SemanticsProperties.Role)
-        assertEquals(androidx.compose.ui.semantics.Role.Switch, role)
+        compose.onNodeWithContentDescription("Piano").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
     }
 
     private lateinit var place: RowPlace
@@ -318,7 +319,7 @@ class FluteDuetTest {
     fun a_nap_key_takes_a_tap_just_outside_its_drawn_edge() {
         // 40 dp drawn, 48 to the touch ([CORNER_KEY]): a tap 2 dp outside each drawn edge is the key's.
         show(playing(duet))
-        for ((name, naps) in listOf<Pair<String, () -> Int>>("Flute" to { fluteNaps }, "Piano" to { pianoNaps })) {
+        for ((name, naps) in listOf("Flute" to { fluteNaps }, "Piano" to { pianoNaps })) {
             val key = compose.onNodeWithContentDescription(name).getUnclippedBoundsInRoot()
             val middleX = (key.left + key.right) / 2
             val middleY = (key.top + key.bottom) / 2
@@ -369,8 +370,7 @@ class FluteDuetTest {
         compose.onNodeWithContentDescription("Flute").assertIsOn()
         compose.onNodeWithContentDescription("Piano").assertIsOff()
         for (name in listOf("Flute", "Piano")) {
-            val role = compose.onNodeWithContentDescription(name).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Role)
-            assertEquals("$name is a switch", androidx.compose.ui.semantics.Role.Switch, role)
+            compose.onNodeWithContentDescription(name).assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch)) { "$name is a switch" }
         }
         compose.onNodeWithContentDescription("Flute").performClick()
         assertEquals(1, fluteNaps)
@@ -400,9 +400,9 @@ class FluteDuetTest {
     /** What a key shows: its fill under its top edge, the 💤's pixels over its top right, its picture's darkest and brightest. */
     private class KeyLook(val fill: Color, val sleep: Int, val darkest: Float, val brightest: Float)
 
-    /** The look of the key tagged [tag] on a card of color [card], read from the whole screen (memory: pixel test traps). */
-    private fun keyLook(tag: String, card: Color): KeyLook {
-        val key = bounds(tag)
+    /** The look of the flute's corner key on a card of color [card], read from the whole screen (memory: pixel test traps). */
+    private fun fluteKeyLook(card: Color): KeyLook {
+        val key = bounds(FLUTE_CORNER_TAG)
         val screen = compose.onRoot().captureToImage().toPixelMap()
         val density = compose.density.density
         fun px(dp: Dp) = (dp.value * density).toInt()
@@ -438,7 +438,7 @@ class FluteDuetTest {
                     awake.value = on
                 }
                 val colors = if (dark) DarkFluteColors else LightFluteColors
-                val look = keyLook(FLUTE_CORNER_TAG, colors.card)
+                val look = fluteKeyLook(colors.card)
                 val what = "${if (dark) "night" else "day"}, ${if (on) "awake" else "asleep"}"
                 // White in both themes awake, as Play's picture keys were; the track's gray asleep.
                 assertTrue("$what: the fill ${look.fill}", look.fill.isNear(if (on) Color.White else colors.track, 0.04f))

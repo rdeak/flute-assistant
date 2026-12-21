@@ -260,10 +260,10 @@ class NotesScreenTest {
         }
     }
 
-    /** The screen at this [fontScale], as `show` has it but for the text size; the question unless [initial] says otherwise. */
-    private fun showAtTextSize(fontScale: Float, locale: Locale, initial: NotesRound = asking()) {
+    /** The screen in English at this [fontScale], as `show` has it but for the text size; the question unless [initial] says otherwise. */
+    private fun showAtTextSize(fontScale: Float, initial: NotesRound = asking()) {
         state = mutableStateOf(initial)
-        language = locale
+        language = Locale.ENGLISH
         compose.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(fontScale)) {
                 LocaleProvider(language) {
@@ -341,7 +341,7 @@ class NotesScreenTest {
      * grew over the edge and pushed the dots out. In every language of the app.
      */
     private fun assertThePickButtonHolds(fontScale: Float) {
-        showAtTextSize(fontScale, Locale.ENGLISH)
+        showAtTextSize(fontScale)
         inEveryLanguage(this::speak) { _, resources ->
             val word = resources.getString(R.string.pick_notes)
             val name = resources.getString(R.string.choose_notes)
@@ -367,13 +367,13 @@ class NotesScreenTest {
      * circles of 30, the outline drawn inside them.
      */
     private fun assertTheEndBeadsClearTheOutline(fontScale: Float, notes: Set<Int> = StaffNotes.ALL.toSet()) {
-        showAtTextSize(fontScale, Locale.ENGLISH, asking().copy(practiceNotes = notes))
-        assertThePickBeadsClearTheEnds("Choose notes", fontScale)
+        showAtTextSize(fontScale, asking().copy(practiceNotes = notes))
+        assertThePickBeadsClearTheEnds(fontScale)
     }
 
-    /** The beads of the Pick button named [name], whichever game's, clear its rounded ends at [fontScale] (what is on screen is looked at). */
-    private fun assertThePickBeadsClearTheEnds(name: String, fontScale: Float) {
-        val pick = compose.onNodeWithContentDescription(name).getBoundsInRoot()
+    /** The beads of the Pick button ("Choose notes") clear its rounded ends at [fontScale] (what is on screen is looked at). */
+    private fun assertThePickBeadsClearTheEnds(fontScale: Float) {
+        val pick = compose.onNodeWithContentDescription("Choose notes").getBoundsInRoot()
         val row = tagged("pick_dots")
         val bead = row.height.value
         val radius = pick.height.value / 2
@@ -1014,7 +1014,7 @@ class NotesScreenTest {
      * language of the app: on the emulator's 411 dp, or in a window [width] wide (360 for the narrowest phone).
      */
     private fun assertTheHeroWordsFit(width: Dp? = null) {
-        if (width == null) showAtTextSize(2f, Locale.ENGLISH, over(10)) else showInWindow(DpSize(width, 800.dp), over(10), fontScale = 2f)
+        if (width == null) showAtTextSize(2f, over(10)) else showInWindow(DpSize(width, 800.dp), over(10), fontScale = 2f)
         val headlines = listOf(R.string.round_amazing, R.string.round_great, R.string.round_good, R.string.round_keep_going)
         inEveryLanguage(this::speak, recover = this::closePickAfterAMiss) { _, resources ->
             listOf(10, 8, 5, 2).zip(headlines).forEach { (score, headline) ->
@@ -1125,8 +1125,8 @@ class NotesScreenTest {
         /** The pixel at ([x], [y]). */
         operator fun get(x: Int, y: Int): Color = image[x, y]
 
-        /** The pixel [dy] pitches under the middle of [position]'s place, at [x] pixels from the left. */
-        fun atX(x: Float, position: Int, dy: Float = 0f): Color = image[x.toInt(), middleOf(position, dy).toInt()]
+        /** The pixel on the middle of position 3's place, at [x] pixels from the left. */
+        fun atXOnPlace3(x: Float): Color = image[x.toInt(), middleOf(3).toInt()]
 
         /** The row, in pixels, [dy] pitches under the middle of [position]'s place. */
         fun middleOf(position: Int, dy: Float = 0f): Float = (visible.last - position + 1.5f + dy) * pitch
@@ -1360,8 +1360,8 @@ class NotesScreenTest {
         )
         val capsule = staff.width * 0.42f
         val depth = 0.12f * staff.pitch
-        val near = staff.atX(capsule - staff.slotHalf + depth, 3)
-        val far = staff.atX(capsule + staff.slotHalf - depth, 3)
+        val near = staff.atXOnPlace3(capsule - staff.slotHalf + depth)
+        val far = staff.atXOnPlace3(capsule + staff.slotHalf - depth)
         assertEquals("red inside the near edge: $near, the far edge $far", far.red, near.red, 0.03f)
         assertEquals("green inside the near edge: $near, the far edge $far", far.green, near.green, 0.03f)
         assertEquals("blue inside the near edge: $near, the far edge $far", far.blue, near.blue, 0.03f)
@@ -1814,7 +1814,7 @@ class NotesScreenTest {
         )
         val block = compose.onNode(hasContentDescription("Your notes", substring = true))
         block.assertExists()
-        val description = block.fetchSemanticsNode().config[SemanticsProperties.ContentDescription].joinToString()
+        val description = block.fetchSemanticsNode().config[ContentDescription].joinToString()
         assertTrue("the block is called $description", description.startsWith("Your notes"))
         assertTrue("the block is called $description", "D4" in description)
         assertTrue("only the grown note is named: $description", "C4" !in description && "E4" !in description)
@@ -2358,7 +2358,7 @@ class NotesScreenTest {
      * "Untouched"); their sharps' names that ran over a balloon's outline ("G♯" and "C♯" in a flown one, "G♯⁵" on its side, "gis²") shrink
      * inside it, as every other language's (2026-12-17).
      */
-    private val KEPT = setOf("en", "hr")
+    private val kept = setOf("en", "hr")
 
     /** A white key's note: its name is a letter, with no sign. */
     private fun natural(midi: Int) = midi % 12 in setOf(0, 2, 4, 5, 7, 9, 11)
@@ -2379,7 +2379,7 @@ class NotesScreenTest {
             }
             val case = "$size $tag ${fontScale}x $midi"
             assertBalloonNameInside(case, balloonName())
-            if (tag in KEPT && natural(midi)) assertEquals("$case: an English or Croatian letter's name keeps its size", balloonName().full, balloonName().font, 0.001f)
+            if (tag in kept && natural(midi)) assertEquals("$case: an English or Croatian letter's name keeps its size", balloonName().full, balloonName().font, 0.001f)
         }
     }
 
@@ -2410,7 +2410,7 @@ class NotesScreenTest {
             val up = letter.size * 0.7f / 2
             val room = 2 * (8.6f - 1.1f) * sqrt(1 - (up / tall) * (up / tall))
             assertTrue("$tag ${flights[i].midi}: the letter ${letter.width} units in $room", letter.width <= room + 0.05f)
-            if (tag in KEPT && natural(flights[i].midi)) assertEquals("$tag ${flights[i].midi}: an English or Croatian letter keeps 12 units", 12f, letter.size, 0.001f)
+            if (tag in kept && natural(flights[i].midi)) assertEquals("$tag ${flights[i].midi}: an English or Croatian letter keeps 12 units", 12f, letter.size, 0.001f)
         }
     }
 
@@ -2437,7 +2437,7 @@ class NotesScreenTest {
             // The pill is 38 dp, its dashed outline 2.5 either side: 31 dp inside it with a dp of air either side.
             assertTrue("$tag: a name ${name.width} dp in 31", name.width <= 31f + 0.5f)
             assertTrue("$tag: a name at ${name.font} dp, 11 or more", name.font >= 11f - 0.001f)
-            if (tag in KEPT) assertEquals("$tag: an English or Croatian name keeps 15 dp", 15f, name.font, 0.001f)
+            if (tag in kept) assertEquals("$tag: an English or Croatian name keeps 15 dp", 15f, name.font, 0.001f)
         }
     }
 
@@ -3407,7 +3407,7 @@ class NotesScreenTest {
         val colors = LightFluteColors
         // Pale yellow inside, near the slot's top where nothing else stands: the sun at the slot's share over the card.
         val inside = image[(slotX * d).roundToInt(), ((frame.slotTop + 10f) * d).roundToInt()]
-        val expected = androidx.compose.ui.graphics.lerp(colors.card, hr.bertlab.fluteassistant.ui.theme.Sun, SLOT_FILL_ALPHA)
+        val expected = androidx.compose.ui.graphics.lerp(colors.card, Sun, SLOT_FILL_ALPHA)
         assertTrue("the slot is pale yellow: $inside, expected $expected", inside.isNear(expected, 0.05f))
         // Dashed: down the slot's straight left side the outline is ink for a stretch and the fill for another.
         val half = ScaleStaffGeometry.slotHalfWidth(frame.lineGap)
@@ -3569,7 +3569,7 @@ class NotesScreenTest {
         }
     }
 
-    /** True when some span of [text] is raised, as a note's octave figure is ([noteText]). */
+    /** True when some span of [text] is raised, as a note's octave figure is ([hr.bertlab.fluteassistant.ui.common.noteText]). */
     private fun hasRaisedFigure(text: String): Boolean =
         layoutOf(text).layoutInput.text.spanStyles.any { it.item.baselineShift != null }
 
@@ -4629,7 +4629,7 @@ class NotesScreenTest {
             val top = items.minOf { it.top }
             val bottom = items.maxOf { it.bottom }
             val middle = (label.top + label.bottom) / 2
-            assertTrue("$what: the label's middle $middle is level with its row, ${top}..$bottom", middle >= top && middle <= bottom)
+            assertTrue("$what: the label's middle $middle is level with its row, ${top}..$bottom", middle in top..bottom)
         }
         beside("Major", major, majors)
         beside("Minor", minor, minors)
@@ -4813,10 +4813,10 @@ class NotesScreenTest {
     /** A tile opens its page: the title is its word, its stickers and nothing else, and the row Minor as only on the scales' page. */
     private fun assertATileOpensItsPage(locale: Locale, pick: String, titles: List<String>, formsRow: String) {
         showScales(scalesUiState(choice = everything), locale)
-        aTileOpensItsPage(locale, pick, titles, formsRow, if (locale.language == "hr") "U redu" else "OK", if (locale.language == "hr") "Natrag na igru" else backToGame)
+        aTileOpensItsPage(pick, titles, formsRow, if (locale.language == "hr") "U redu" else "OK", if (locale.language == "hr") "Natrag na igru" else backToGame)
     }
 
-    private fun aTileOpensItsPage(locale: Locale, pick: String, titles: List<String>, formsRow: String, ok: String, backToTheGame: String) {
+    private fun aTileOpensItsPage(pick: String, titles: List<String>, formsRow: String, ok: String, backToTheGame: String) {
         ScaleKind.entries.forEachIndexed { index, kind ->
             openScalesPage(kind, pick)
             compose.onNodeWithText(titles[index]).assertIsDisplayed()
@@ -4844,7 +4844,7 @@ class NotesScreenTest {
         showScales(scalesUiState(choice = everything))
         inEveryLanguage(this::speak, NEWER_LOCALES, this::closePickAfterAMiss) { locale, resources ->
             aTileOpensItsPage(
-                locale, resources.getString(R.string.choose_scales), pageTitlesIn(resources), resources.getString(R.string.scale_row_forms),
+                resources.getString(R.string.choose_scales), pageTitlesIn(resources), resources.getString(R.string.scale_row_forms),
                 resources.getString(R.string.choose_notes_done), resources.getString(R.string.back_to_game),
             )
         }
@@ -5442,8 +5442,9 @@ class NotesScreenTest {
         val choice = ScaleChoice(setOf(KeyScale(ScaleKey.G_MAJOR)), setOf(Mode.NATURAL_MINOR, Mode.MELODIC_MINOR))
         showScales(scalesUiState(choice = choice))
         openScalesPage(ScaleKind.SCALE)
-        fun role(word: String) = compose.onNodeWithText(word).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Role)
-        listOf("natural", "harmonic", "melodic").forEach { assertEquals("$it is a box to tick", Role.Checkbox, role(it)) }
+        listOf("natural", "harmonic", "melodic").forEach {
+            compose.onNodeWithText(it).assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox)) { "$it is a box to tick" }
+        }
         listOf("natural", "melodic").forEach { compose.onNodeWithText(it).assertIsOn() }
         compose.onNodeWithText("harmonic").assertIsOff()
         compose.onNodeWithText("G").assertIsOn()
@@ -5700,7 +5701,7 @@ class NotesScreenTest {
         compose.onAllNodesWithContentDescription("Choose scales").assertCountEquals(1)
         assertEquals("the headline has the row: it ends where the card does", card.right.value, headline.right.value, 1f)
         // With no Pick beside it, the headline's words stand in the middle of the row (2026-12-08).
-        val words = drawnLine("🏆 Amazing!")
+        val words = drawnAmazing()
         assertEquals("the headline's words $words in the middle of the row", ((card.left + card.right) / 2).value, ((words.first + words.second) / 2).value, 1f)
         assertTrue("the tray $tray stands under the headline $headline", tray.top >= headline.bottom)
         assertSameBounds("the tray on the summary", question, tray, tolerance = 0.5f)
@@ -5788,11 +5789,11 @@ class NotesScreenTest {
     }
 
     /**
-     * Where the words of the one text that reads [text] are drawn across the root, in dp, as its layout has them (not its box, which
-     * a fixed width or a weight sets whatever the words take).
+     * Where the words of the one text that reads "🏆 Amazing!" are drawn across the root, in dp, as its layout has them (not its
+     * box, which a fixed width or a weight sets whatever the words take).
      */
-    private fun drawnLine(text: String): Pair<Dp, Dp> {
-        val node = compose.onNodeWithText(text, useUnmergedTree = true)
+    private fun drawnAmazing(): Pair<Dp, Dp> {
+        val node = compose.onNodeWithText("🏆 Amazing!", useUnmergedTree = true)
         val layouts = mutableListOf<TextLayoutResult>()
         node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
         val layout = layouts.single()
@@ -5983,7 +5984,7 @@ class NotesScreenTest {
             val beads = compose.onAllNodesWithTag("scale_pick_bead", useUnmergedTree = true)
             val boxes = beads.fetchSemanticsNodes().indices.map { beads[it].getBoundsInRoot() }
             // Only English and Croatian keep every bead round; a fixed-do label that cannot fit its floor widens its bead into a pill.
-            if (locale.language in KEPT) boxes.forEach { assertEquals("$case: a bead is round, not widened into a pill: $it", it.height.value, it.width.value, 0.5f) }
+            if (locale.language in kept) boxes.forEach { assertEquals("$case: a bead is round, not widened into a pill: $it", it.height.value, it.width.value, 0.5f) }
             val texts = compose.onAllNodes(hasAnyAncestor(hasTestTag("scale_pick_bead")) and hasText("", substring = true), useUnmergedTree = true)
             assertEquals("$case: a label a bead", boxes.size, texts.fetchSemanticsNodes().size)
             texts.fetchSemanticsNodes().indices.forEach { index ->
@@ -6051,7 +6052,7 @@ class NotesScreenTest {
         val middle = (row.top + row.bottom) / 2
         fun centerOf(text: String): Dp = compose.onNodeWithText(text, useUnmergedTree = true).getBoundsInRoot().let { (it.top + it.bottom) / 2 }
         val lift = middle - centerOf("…")
-        assertTrue("the dots' box is ${lift} above the bead's middle, an eighth of the bead (${row.height / 8}) and not less", abs((lift - row.height / 8).value) <= 0.5f)
+        assertTrue("the dots' box is $lift above the bead's middle, an eighth of the bead (${row.height / 8}) and not less", abs((lift - row.height / 8).value) <= 0.5f)
         assertTrue("a letter stands on the bead's middle: ${centerOf("C")} against $middle", abs((centerOf("C") - middle).value) <= 0.5f)
     }
 
@@ -6059,7 +6060,7 @@ class NotesScreenTest {
      * Every row's label is one size at any text size ("Dur" and "Mol" had once grown to twice the size of "Mol kao" and "Koliko
      * daleko"), and since the final review of 2026-12-03 that size grows with the phone's text from 13 sp and the five shrink
      * together to the size the longest needs (a floor in dp under it), where a size fixed in dp never grew for a child who reads
-     * large text. At twice the text no label is smaller than at the normal one, [grows] says whether these words have room to
+     * large text. At twice the text no label is smaller than at the normal one, `grows` says whether these words have room to
      * grow (English's short ones do), and every label stays whole, in every language of the app. The labels that stand on one line are as tall as one another,
      * as the two that stand on two (a line's height differs a little between a paragraph of one line and of two).
      */
@@ -6119,7 +6120,7 @@ class NotesScreenTest {
      * squeezed (OK is the big button's 84 dp, a chip is 32, a sticker 36 dp and more and 40 wide: a column that overflows a
      * card squeezes the last of its parts to what is left, so the sizes are looked at, not only the places), and the chip row,
      * OK with its shadow and the stars that hang 10 dp over the top row's keys and 9 beside the last column's all stand
-     * inside the card, its 3 dp outline clear. [chips] are the three chip words of [locale].
+     * inside the card, its 3 dp outline clear. `chips` are the three chip words of `locale`.
      */
     private fun assertThePickerFitsTheTab(size: DpSize, fontScale: Float = 1f) {
         showScales(scalesUiState(choice = everyKey, progress = everyKeyLearned), Locale.ENGLISH, size, fontScale)

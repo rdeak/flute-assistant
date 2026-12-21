@@ -9,7 +9,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
-import kotlinx.coroutines.flow.onEach
 
 @RunWith(AndroidJUnit4::class)
 class DebugFlowTest2 {

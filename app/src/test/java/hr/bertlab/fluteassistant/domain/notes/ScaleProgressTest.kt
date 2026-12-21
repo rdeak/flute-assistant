@@ -19,6 +19,9 @@ class ScaleProgressTest {
         return progress
     }
 
+    /** This progress after [rounds] more of [item], none with a note shown. */
+    private fun ScaleProgress.then(rounds: Int, item: ScaleItem): ScaleProgress = after(rounds, item, this)
+
     /** The stored sets of [progress], as the store hands them to [ScaleProgress.decode]. */
     private fun stored(progress: ScaleProgress): Map<ScaleKind, Set<String>?> = ScaleKind.entries.associateWith { progress.encode(it) }
 
@@ -82,7 +85,7 @@ class ScaleProgressTest {
     @Test
     fun `each thing keeps its own count`() {
         val aMinor = KeyScale(ScaleKey.A_MINOR)
-        val progress = after(2, gScale).let { after(3, aMinor, it) }.let { after(4, ChromaticScale.FROM_C_SHARP, it) }
+        val progress = after(2, gScale).then(3, aMinor).then(4, ChromaticScale.FROM_C_SHARP)
 
         assertEquals(2, progress.fifthsOf(gScale))
         assertEquals(3, progress.fifthsOf(aMinor))
@@ -93,7 +96,7 @@ class ScaleProgressTest {
 
     @Test
     fun `a scale's and an arpeggio's progress of one key are apart`() {
-        val progress = after(3, gScale).let { after(1, gArpeggio, it) }
+        val progress = after(3, gScale).then(1, gArpeggio)
 
         assertEquals(3, progress.fifthsOf(gScale))
         assertEquals(1, progress.fifthsOf(gArpeggio))
@@ -104,11 +107,11 @@ class ScaleProgressTest {
 
     @Test
     fun `encode by kind and decode round-trip and leave zeros out`() {
-        val progress = after(2, KeyScale(ScaleKey.B_FLAT_MAJOR)).let { after(1, KeyScale(ScaleKey.F_SHARP_MINOR), it) }
-            .let { after(1, gScale, it) }.afterRound(gScale, shown = true)
-            .let { after(3, KeyArpeggio(ScaleKey.B_FLAT_MAJOR), it) }
-            .let { after(5, ChromaticScale.FROM_G, it) }
-            .let { after(2, SeventhChord.DOMINANT_IN_B_FLAT, it) }
+        val progress = after(2, KeyScale(ScaleKey.B_FLAT_MAJOR)).then(1, KeyScale(ScaleKey.F_SHARP_MINOR))
+            .then(1, gScale).afterRound(gScale, shown = true)
+            .then(3, KeyArpeggio(ScaleKey.B_FLAT_MAJOR))
+            .then(5, ChromaticScale.FROM_G)
+            .then(2, SeventhChord.DOMINANT_IN_B_FLAT)
 
         assertEquals(setOf("B_FLAT_MAJOR:2", "F_SHARP_MINOR:1"), progress.encode(ScaleKind.SCALE))
         assertEquals(setOf("B_FLAT_MAJOR:3"), progress.encode(ScaleKind.ARPEGGIO))
@@ -152,7 +155,7 @@ class ScaleProgressTest {
     fun `decode of nothing is empty`() {
         assertEquals(ScaleProgress.EMPTY, ScaleProgress.decode(emptyMap()))
         assertEquals(ScaleProgress.EMPTY, ScaleProgress.decode(ScaleKind.entries.associateWith { null }))
-        assertEquals(ScaleProgress.EMPTY, ScaleProgress.decode(ScaleKind.entries.associateWith { emptySet<String>() }))
+        assertEquals(ScaleProgress.EMPTY, ScaleProgress.decode(ScaleKind.entries.associateWith { emptySet() }))
         assertEquals(ScaleProgress.EMPTY, ScaleProgress.decode(mapOf(ScaleKind.SCALE to setOf("G_MAJOR:0"))))
     }
 }

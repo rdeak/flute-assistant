@@ -10,6 +10,7 @@ import hr.bertlab.fluteassistant.domain.perform.Pulse
 import hr.bertlab.fluteassistant.domain.tuner.NoteMath
 import java.util.Random
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
@@ -23,8 +24,7 @@ import kotlin.math.sin
 object FluteSound {
 
     const val RATE = 48_000
-    private val rate = RATE
-    private val hop = AudioRecordTunerEngine.HOP_SIZE
+    private const val HOP = AudioRecordTunerEngine.HOP_SIZE
 
     /** The engine's samples: the synthesis as floats. */
     fun render(samples: DoubleArray): FloatArray = FloatArray(samples.size) { samples[it].toFloat() }
@@ -54,15 +54,15 @@ object FluteSound {
     ): DoubleArray {
         val leadMs = 500 // the room alone, as the child picks up the flute
         val noteMs = intArrayOf(400, 400, 1500)
-        val total = (leadMs + noteMs.sum() + 2 * gapsMs + 400) * rate / 1000
+        val total = (leadMs + noteMs.sum() + 2 * gapsMs + 400) * RATE / 1000
         val dry = DoubleArray(total)
         val starts = IntArray(3)
-        var at = leadMs * rate / 1000
+        var at = leadMs * RATE / 1000
         for ((n, ms) in noteMs.withIndex()) {
             starts[n] = at
             val db = if (n == 1) secondDb else toneDb
             note(dry, at, ms, 10.0.pow(db / 20.0), wobbleDb, if (n == 2) sagCents else 0.0, if (n == 2) fadeDb else 0.0, cents)
-            at += (ms + gapsMs) * rate / 1000
+            at += (ms + gapsMs) * RATE / 1000
         }
         val wet = reverb(dry, roomDb, rt60)
         val noise = Random(7)
@@ -72,10 +72,10 @@ object FluteSound {
         val floor = rms(floorDb)
         val pause = rms(pauseDb)
         val blink = blinkDb?.let(::rms)
-        val blinkFrom = starts[0] + 180 * rate / 1000
-        val blinkTo = blinkFrom + 2 * hop
-        val firstGap = starts[0] + noteMs[0] * rate / 1000 until starts[1]
-        val secondGap = starts[1] + noteMs[1] * rate / 1000 until starts[2]
+        val blinkFrom = starts[0] + 180 * RATE / 1000
+        val blinkTo = blinkFrom + 2 * HOP
+        val firstGap = starts[0] + noteMs[0] * RATE / 1000 until starts[1]
+        val secondGap = starts[1] + noteMs[1] * RATE / 1000 until starts[2]
         return DoubleArray(total) { i ->
             lp = 0.9 * lp + 0.1 * noise.nextGaussian() // lowpassed: breath, not hiss
             val a = when {
@@ -109,9 +109,9 @@ object FluteSound {
         cents: Double = 0.0,
     ): DoubleArray {
         val leadMs = 500
-        val total = (leadMs + notes.sumOf { it.second } + 400) * rate / 1000
+        val total = (leadMs + notes.sumOf { it.second } + 400) * RATE / 1000
         val dry = DoubleArray(total)
-        val start = leadMs * rate / 1000
+        val start = leadMs * RATE / 1000
         var at = start
         var phase = 0.0
         val changes = mutableListOf<Int>()
@@ -119,18 +119,18 @@ object FluteSound {
             if (n > 0) changes += at
             val f = NoteMath.midiToFrequency(note.first) * 2.0.pow(cents / 1200.0)
             val amp = 10.0.pow((notesDb?.get(n) ?: toneDb) / 20.0)
-            repeat(note.second * rate / 1000) {
-                phase += 2 * PI * f / rate
+            repeat(note.second * RATE / 1000) {
+                phase += 2 * PI * f / RATE
                 dry[at++] = amp * timbre(phase) / 1.5
             }
         }
         val end = at
-        val ramp = 0.010 * rate
-        val stopHalf = changeStopMs * rate / 2000.0
+        val ramp = 0.010 * RATE
+        val stopHalf = changeStopMs * RATE / 2000.0
         for (i in start until end) {
-            var env = min(1.0, (i - start) / (0.030 * rate)) * min(1.0, (end - i) / ramp)
+            var env = min(1.0, (i - start) / (0.030 * RATE)) * min(1.0, (end - i) / ramp)
             for (c in changes) {
-                val d = Math.abs(i - c - if (changeStopMs > 0) 0 else dipAfterMs * rate / 1000).toDouble()
+                val d = abs(i - c - if (changeStopMs > 0) 0 else dipAfterMs * RATE / 1000).toDouble()
                 env *= when {
                     changeStopMs > 0 -> ((d - stopHalf) / ramp).coerceIn(0.0, 1.0)
                     changeDipDb > 0 -> 10.0.pow(-changeDipDb * (1.0 - ((d - ramp) / ramp).coerceIn(0.0, 1.0)) / 20.0)
@@ -151,20 +151,20 @@ object FluteSound {
      * the room and the breath noise as in [sound].
      */
     fun timed(notes: List<Played>, totalMs: Int, toneDb: Double = -22.0, roomDb: Double = -10.0, rt60: Double = 0.4, floorDb: Double = -50.0): DoubleArray {
-        val total = totalMs * rate / 1000
+        val total = totalMs * RATE / 1000
         val dry = DoubleArray(total)
         val amp = 10.0.pow(toneDb / 20.0)
         var phase = 0.0
         for ((i, note) in notes.withIndex()) {
             val f = NoteMath.midiToFrequency(note.midi)
-            val start = note.startMs * rate / 1000
-            val n = note.ms * rate / 1000
+            val start = note.startMs * RATE / 1000
+            val n = note.ms * RATE / 1000
             val goesOn = notes.getOrNull(i + 1)?.joined == true
             if (!note.joined) phase = 0.0
             for (j in 0 until n) {
-                phase += 2 * PI * f / rate
-                val swell = if (note.joined) 1.0 else min(1.0, j / (0.030 * rate))
-                val stop = if (goesOn) 1.0 else min(1.0, (n - j) / (0.010 * rate))
+                phase += 2 * PI * f / RATE
+                val swell = if (note.joined) 1.0 else min(1.0, j / (0.030 * RATE))
+                val stop = if (goesOn) 1.0 else min(1.0, (n - j) / (0.010 * RATE))
                 val v = timbre(phase)
                 if (start + j < total) dry[start + j] += amp * swell * stop * v / 1.5
             }
@@ -192,18 +192,18 @@ object FluteSound {
         rt60: Double = 0.4,
         floorDb: Double = -50.0,
     ): DoubleArray {
-        val start = 500 * rate / 1000
-        val n = ms * rate / 1000
-        val dry = DoubleArray(start + n + 600 * rate / 1000)
+        val start = 500 * RATE / 1000
+        val n = ms * RATE / 1000
+        val dry = DoubleArray(start + n + 600 * RATE / 1000)
         val amp = 10.0.pow(toneDb / 20.0)
         var phase = 0.0
         for (i in 0 until n) {
-            val tMs = i * 1000.0 / rate
+            val tMs = i * 1000.0 / RATE
             val swell = ((tMs - swellAtMs) / swellMs).coerceIn(0.0, 1.0)
             val fade = if (fadeMs > 0) ((tMs - (ms - fadeMs)) / fadeMs).coerceIn(0.0, 1.0) else 0.0
             val f = NoteMath.midiToFrequency(midi) * 2.0.pow(swell * swellCents / 1200.0)
-            phase += 2 * PI * f / rate
-            val env = min(1.0, i / (0.030 * rate)) * min(1.0, (n - i) / (0.010 * rate))
+            phase += 2 * PI * f / RATE
+            val env = min(1.0, i / (0.030 * RATE)) * min(1.0, (n - i) / (0.010 * RATE))
             val loudness = 10.0.pow((swell * swellDb - fade * fadeDb) / 20.0)
             dry[start + i] = amp * env * loudness * timbre(phase) / 1.5
         }
@@ -216,13 +216,13 @@ object FluteSound {
      * its length.
      */
     private fun note(out: DoubleArray, at: Int, ms: Int, amp: Double, wobbleDb: Double, sagCents: Double, fadeDb: Double, cents: Double) {
-        val n = ms * rate / 1000
+        val n = ms * RATE / 1000
         var phase = 0.0
         for (i in 0 until n) {
             val f = NoteMath.midiToFrequency(71) * 2.0.pow((cents + sagCents * i / n) / 1200.0)
-            phase += 2 * PI * f / rate
-            val env = min(1.0, i / (0.030 * rate)) * min(1.0, (n - i) / (0.010 * rate))
-            val loudness = 10.0.pow((wobbleDb * sin(2 * PI * 5 * i / rate) + fadeDb * i / n) / 20.0)
+            phase += 2 * PI * f / RATE
+            val env = min(1.0, i / (0.030 * RATE)) * min(1.0, (n - i) / (0.010 * RATE))
+            val loudness = 10.0.pow((wobbleDb * sin(2 * PI * 5 * i / RATE) + fadeDb * i / n) / 20.0)
             val v = timbre(phase)
             if (at + i < out.size) out[at + i] += amp * env * loudness * v / 1.5
         }
@@ -256,10 +256,10 @@ object FluteSound {
         dueMs: (Int) -> Double = { it * pulse.clickMs },
     ): FloatArray {
         val out = flute.copyOf()
-        val clicks = ClickVariant.entries.associateWith { ClickSynth.render(it, rate) }
+        val clicks = ClickVariant.entries.associateWith { ClickSynth.render(it, RATE) }
         var k = 0
         while (true) {
-            val at = ((dueMs(k) + latencyMs) * rate / 1000).toInt()
+            val at = ((dueMs(k) + latencyMs) * RATE / 1000).toInt()
             if (at >= out.size) break
             mixClick(out, clicks.getValue(if (k % pulse.timeSignature.beatsPerBar == 0) ClickVariant.ACCENT else ClickVariant.BEAT), at, level)
             k++
@@ -276,9 +276,9 @@ object FluteSound {
     private fun reverb(dry: DoubleArray, roomDb: Double, rt60: Double): DoubleArray {
         val out = dry.copyOf()
         val gain = 10.0.pow(roomDb / 20.0)
-        val delays = intArrayOf(11, 17, 23, 31, 41).map { it * rate / 1000 }
+        val delays = intArrayOf(11, 17, 23, 31, 41).map { it * RATE / 1000 }
         for (d in delays) {
-            val feedback = 10.0.pow(-3.0 * d / rate / rt60)
+            val feedback = 10.0.pow(-3.0 * d / RATE / rt60)
             for (i in d until out.size) out[i] += gain / delays.size * dry[i - d] + feedback * (out[i - d] - dry[i - d]) / delays.size
         }
         return out

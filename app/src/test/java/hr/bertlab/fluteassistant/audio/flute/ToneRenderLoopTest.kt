@@ -4,6 +4,7 @@
 package hr.bertlab.fluteassistant.audio.flute
 
 import hr.bertlab.fluteassistant.domain.perform.PlayAsk
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -11,6 +12,7 @@ import org.junit.Test
 import kotlinx.coroutines.channels.Channel
 import kotlin.math.abs
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ToneRenderLoopTest {
 
     private val sampleRate = 48_000
@@ -18,20 +20,20 @@ class ToneRenderLoopTest {
     private val synth = SustainedToneSynth(sampleRate, appFluteSamples)
     private val loop = ToneRenderLoop(synth, commands, sampleRate, blockFrames = 256, bufferFrames = 1024)
 
-    private fun run(running: Boolean, blocks: Int) = repeat(blocks) { assertTrue(loop.next(running)) }
+    private fun run(blocks: Int) = repeat(blocks) { assertTrue(loop.next(running = true)) }
 
     @Test
     fun `while running it applies the queued commands and renders`() {
         assertTrue(loop.next(running = true))
         assertTrue(loop.block.all { it == 0f })
         commands.trySend(ToneCommand.On(440.0, 0.5f))
-        run(running = true, blocks = 20) // 107 ms: a1 has spoken
+        run(blocks = 20) // 107 ms: a1 has spoken
         assertTrue(commands.isEmpty)
         assertTrue(loop.block.any { abs(it) > 0.1f })
         commands.trySend(ToneCommand.Off)
-        run(running = true, blocks = 40) // 213 ms: the note is down its release, its room rings
+        run(blocks = 40) // 213 ms: the note is down its release, its room rings
         assertTrue(!synth.isSilent)
-        run(running = true, blocks = 400) // 2.1 s more, past the room
+        run(blocks = 400) // 2.1 s more, past the room
         assertTrue(synth.isSilent)
         assertTrue(loop.block.all { it == 0f })
     }
@@ -40,16 +42,16 @@ class ToneRenderLoopTest {
     @Test
     fun `a hush silences a note within 120 ms`() {
         commands.trySend(ToneCommand.On(440.0, 0.5f))
-        run(running = true, blocks = 60)
+        run(blocks = 60)
         commands.trySend(ToneCommand.Off)
         commands.trySend(ToneCommand.On(660.0, 0.5f))
-        run(running = true, blocks = 10) // a room under a held note
+        run(blocks = 10) // a room under a held note
         commands.trySend(ToneCommand.Hush)
-        run(running = true, blocks = sampleRate * SustainedToneSynth.HUSH_MS / 1000 / 256 + 1)
+        run(blocks = sampleRate * SustainedToneSynth.HUSH_MS / 1000 / 256 + 1)
         assertTrue(commands.isEmpty)
         assertTrue(synth.isSilent)
         commands.trySend(ToneCommand.On(440.0, 0.5f)) // and the voice is there for the next key
-        run(running = true, blocks = 20)
+        run(blocks = 20)
         assertTrue(loop.block.any { abs(it) > 0.1f })
     }
 
@@ -57,12 +59,12 @@ class ToneRenderLoopTest {
     @Test
     fun `the loop passes a note's length on`() {
         commands.trySend(ToneCommand.On(440.0, 0.5f, lengthMs = 200))
-        run(running = true, blocks = 30) // 160 ms: it sounds
+        run(blocks = 30) // 160 ms: it sounds
         assertTrue(loop.block.any { abs(it) > 0.1f })
-        run(running = true, blocks = 60) // 320 ms more: it has let itself go, and its room rings
+        run(blocks = 60) // 320 ms more: it has let itself go, and its room rings
         assertTrue(!synth.isSilent)
         assertTrue(loop.block.all { abs(it) < 0.1f })
-        run(running = true, blocks = 450) // 2.4 s more, past the room
+        run(blocks = 450) // 2.4 s more, past the room
         assertTrue(synth.isSilent)
     }
 
@@ -111,20 +113,20 @@ class ToneRenderLoopTest {
     /** What a stream that closes itself counts: silence in which nothing was asked for. */
     @Test
     fun `it counts how long nothing has sounded and nothing was asked for`() {
-        run(running = true, blocks = 94)
+        run(blocks = 94)
         assertEquals(501L, loop.idleMs) // 94 blocks of 256 at 48 kHz
         commands.trySend(ToneCommand.Hush) // asked for, though nothing sounds
-        run(running = true, blocks = 1)
+        run(blocks = 1)
         assertEquals(0L, loop.idleMs)
         commands.trySend(ToneCommand.On(440.0, 0.5f, lengthMs = 100))
-        run(running = true, blocks = 94) // the note and some of its room
+        run(blocks = 94) // the note and some of its room
         assertEquals(0L, loop.idleMs)
         var blocks = 0
         while (!synth.isSilent) {
-            run(running = true, blocks = 1)
+            run(blocks = 1)
             assertTrue("the room should end", ++blocks < 1000)
         }
-        run(running = true, blocks = 94)
+        run(blocks = 94)
         assertTrue("${loop.idleMs} ms", loop.idleMs in 501L..507L) // from the block the room ended in
     }
 
@@ -132,7 +134,7 @@ class ToneRenderLoopTest {
     @Test
     fun `a retired loop leaves the queue to its successor`() {
         commands.trySend(ToneCommand.On(440.0, 0.5f))
-        run(running = true, blocks = 10)
+        run(blocks = 10)
         commands.trySend(ToneCommand.On(660.0, 0.5f)) // a press meant for the loop that replaced this one
         var blocks = 0
         while (loop.next(running = false)) assertTrue("the retired loop should end", ++blocks < 1000)
@@ -145,10 +147,10 @@ class ToneRenderLoopTest {
     @Test
     fun `a retired loop hushes a note and the rooms that ring`() {
         commands.trySend(ToneCommand.On(440.0, 0.5f))
-        run(running = true, blocks = 60)
+        run(blocks = 60)
         commands.trySend(ToneCommand.Off)
         commands.trySend(ToneCommand.On(660.0, 0.5f))
-        run(running = true, blocks = 10) // a room under a held note
+        run(blocks = 10) // a room under a held note
         var blocks = 0
         while (loop.next(running = false)) blocks++
         val hushBlocks = sampleRate * SustainedToneSynth.HUSH_MS / 1000 / 256 + 1
@@ -160,7 +162,7 @@ class ToneRenderLoopTest {
     @Test
     fun `after the fade reaches silence it writes one track buffer of silence before it ends`() {
         commands.trySend(ToneCommand.On(440.0, 0.5f))
-        run(running = true, blocks = 10)
+        run(blocks = 10)
         var silentBlocks = 0
         var blocks = 0
         while (true) {

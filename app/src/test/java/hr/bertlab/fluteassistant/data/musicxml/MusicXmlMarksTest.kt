@@ -251,8 +251,7 @@ class MusicXmlMarksTest {
             val reading = MusicXmlFile.read(stream(marked))
             assertTrue("file $round: $marked", reading is FileReading.Read)
             val withMarks = OpenedFile.check(reading)
-            val without = OpenedFile.check(MusicXmlFile.read(stream(plain)))
-            when (without) {
+            when (val without = OpenedFile.check(MusicXmlFile.read(stream(plain)))) {
                 is Opened.Tune -> assertEquals(marked, without.score.line.items, (withMarks as Opened.Tune).score.line.items.map { it.withMarks(Marks.NONE) })
                 is Opened.Refused -> assertEquals(marked, without.reason, (withMarks as Opened.Refused).reason)
             }

@@ -394,10 +394,10 @@ class SideRailTest {
             val wordEnd = inked.zipWithNext().firstOrNull { (a, b) -> b != a + 1 }?.first
             val drumStart = wordEnd?.let { end -> inked.first { it > end } }
             val case = "$height tall, ${locale.language} at $LARGEST_TEXT"
-            assertTrue("$case: ${words[0]}'s ink runs into the drum's, no blank row between them", wordEnd != null && drumStart != null)
+            assertTrue("$case: ${words[0]}'s ink runs into the drum's, no blank row between them", wordEnd != null)
             assertTrue(
                 "$case: ${words[0]}'s ink ends at $wordEnd px, the drum's starts at $drumStart, and it hops ${hop.roundToInt()} px",
-                drumStart!! - hop > wordEnd!!,
+                drumStart!! - hop > wordEnd,
             )
         }
     }

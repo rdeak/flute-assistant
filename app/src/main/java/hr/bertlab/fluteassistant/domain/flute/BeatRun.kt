@@ -233,16 +233,15 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
     /** Frames since the tune's time ended. */
     private var framesFinishing = 0
 
-    private val given = mutableMapOf<Int, StepMark>()
-
     /** The newest record of each step's mark, as its [Step] gave it: what the run this one listens finer for takes over ([decide]). */
     private val records = mutableMapOf<Int, Given>()
 
     /** What each step earned so far, by its index in the tune. */
-    val marks: Map<Int, StepMark> get() = given
+    val marks: Map<Int, StepMark>
+        field = mutableMapOf()
 
     /** The note heard in place of each step marked [StepMark.OTHER]. */
-    val heardInstead: Map<Int, Int> get() = others.filterKeys { given[it] == StepMark.OTHER }
+    val heardInstead: Map<Int, Int> get() = others.filterKeys { marks[it] == StepMark.OTHER }
 
     /**
      * A note the tracker heard: [midi] as it named it, locked at [lockHz], begun at [startMs] on the run's clock, [fresh]
@@ -532,7 +531,7 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
      * [clicks] its place) the note after it has not begun.
      */
     private fun decideBegun(clicks: Double, holding: Boolean, changes: MutableList<Given>) {
-        for (note in notes) if (begun(note, clicks, holding, slack = EPSILON) && note.index !in given) decide(note, changes)
+        for (note in notes) if (begun(note, clicks, holding, slack = EPSILON) && note.index !in marks) decide(note, changes)
     }
 
     /** The beat of the run this one listens finer for: this run is told no click and finds none. */
@@ -573,9 +572,9 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
         val written = heard.written ?: return
         heard.readings += TuneCheck.centsFrom(hz, tune.midiAt(written))
         val now = side(median(heard.readings.takeLast(ListenRules.SMOOTHING_WINDOW)))
-        when {
-            now == heard.shown -> heard.pendingCount = 0
-            now == heard.pending && heard.pendingCount > 0 -> heard.pendingCount++
+        when (now) {
+            heard.shown -> heard.pendingCount = 0
+            heard.pending if heard.pendingCount > 0 -> heard.pendingCount++
             else -> {
                 heard.pending = now
                 heard.pendingCount = 1
@@ -605,9 +604,9 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
         val note = noteOf.getValue(index)
         if (!isTooLong(note, heard) || endedByFiner(note)) return
         heard.long = true
-        if (index !in given) return decide(note, changes)
-        if (given[index] == StepMark.LONG) return
-        given[index] = StepMark.LONG
+        if (index !in marks) return decide(note, changes)
+        if (marks[index] == StepMark.LONG) return
+        marks[index] = StepMark.LONG
         changes += given(note, heard, StepMark.LONG).also { records[index] = it }
         speak(index, StepMark.LONG, heard)
     }
@@ -619,7 +618,7 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
      */
     private fun endedByFiner(note: Timed): Boolean {
         val fine = finer ?: return false
-        val mark = fine.given[note.index] ?: return false
+        val mark = fine.marks[note.index] ?: return false
         if (mark == StepMark.LONG || mark == StepMark.NOTHING || mark == StepMark.OTHER) return false
         val next = beside(note, 1)?.takeIf { it.item is Sounding } ?: return false
         return next.index in fine.taken
@@ -678,7 +677,7 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
      * nearer [note]'s time (the user's word on the final review of 2026-11-27: "Wait for its own time").
      */
     private fun takesOver(note: Timed, at: Double): Boolean {
-        if (note.index in given) return false
+        if (note.index in marks) return false
         val early = taken[note.index] ?: return false
         return isEarly(note, early) && abs(note.start - at) + EPSILON < abs(note.start - heardAt(early.startMs))
     }
@@ -715,7 +714,7 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
     }
 
     /** Whether the written note at [index] is neither taken by a heard note nor marked. */
-    private fun isOpen(index: Int): Boolean = index !in taken && index !in given
+    private fun isOpen(index: Int): Boolean = index !in taken && index !in marks
 
     /**
      * Whether a note begun with no gap after [now] ([onset], locked at [lockHz], from [startMs]) is [now] going on: a sound
@@ -739,8 +738,8 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
 
     /** Whether [hz] lies within [ListenRules.LOCK_CENTS] of where [heard] sounds now, in the nearest octave. */
     private fun soundsAt(heard: Heard, hz: Double?): Boolean {
-        if (hz == null || heard.recent.isEmpty) return false
-        return abs(TuneCheck.nearestOctave(NoteMath.centsApart(hz, heard.recent.median()))) <= ListenRules.LOCK_CENTS
+        return hz != null && !heard.recent.isEmpty &&
+            abs(TuneCheck.nearestOctave(NoteMath.centsApart(hz, heard.recent.median()))) <= ListenRules.LOCK_CENTS
     }
 
     /** [TuneCheck.isNote] at the run's [Rules.highCents]: whether a note heard as [heard], locked at [lockHz], is the written note [written]. */
@@ -750,7 +749,7 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
     private fun ended(heard: Heard, atMs: Double, changes: MutableList<Given>) {
         heard.endMs = atMs
         if (current === heard) current = null
-        val index = heard.written?.takeIf { it !in given } ?: return
+        val index = heard.written?.takeIf { it !in marks } ?: return
         val note = noteOf.getValue(index)
         // A note heard early for its written note waits for that note's own time, where one begun nearer may yet take it.
         if (isEarly(note, heard) && nowMs + EPSILON < msOf(note.start) + onTimeMs()) return
@@ -764,7 +763,7 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
     private fun decideDue(changes: MutableList<Given>) {
         val delayMs = (tracker.rules.lockFrames + 1) * hopMs
         for (note in notes) {
-            if (note.index in given) continue
+            if (note.index in marks) continue
             // A note taken early whose sound has ended is decided when its own on-time window has closed.
             val due = if (taken[note.index]?.endMs != null) msOf(note.start) + onTimeMs() else msOf(deadline(note))
             if (nowMs + EPSILON >= due + delayMs) decide(note, changes)
@@ -794,7 +793,7 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
             else -> finer?.records?.get(index)?.takeIf { it.mark != StepMark.NOTHING && it.mark != StepMark.OTHER }
                 ?.also { byFiner = it }?.mark ?: StepMark.NOTHING
         }
-        given[index] = mark
+        marks[index] = mark
         val record = when {
             heard != null -> given(note, heard, mark)
             else -> byFiner ?: Given(index, mark, heldFor[index]?.midi ?: others[index], null, null, null)
@@ -848,7 +847,7 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
         if (heard.stopDrop != null && heard.stopDrop < run.slurStopDrop) return false
         // A part's first note is struck, as Play of the part strikes it (`Performance.window`): nothing before it to join to.
         val slotBefore = beside(note, -1) ?: return false
-        val before = given[slotBefore.index]
+        val before = marks[slotBefore.index]
         return before != StepMark.OTHER && before != StepMark.NOTHING
     }
 
@@ -887,9 +886,9 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
      * marks are at least [Rules.oftenMin] and [Rules.oftenShare] of the tune's notes; null when none is.
      */
     private fun often(): Often? = listOf(
-        Often.MISSED to given.values.count { it == StepMark.OTHER || it == StepMark.NOTHING },
-        Often.LATE to given.values.count { it == StepMark.LATE },
-        Often.EARLY to given.values.count { it == StepMark.EARLY },
+        Often.MISSED to marks.values.count { it == StepMark.OTHER || it == StepMark.NOTHING },
+        Often.LATE to marks.values.count { it == StepMark.LATE },
+        Often.EARLY to marks.values.count { it == StepMark.EARLY },
     ).firstOrNull { (_, count) -> count >= run.oftenMin && count + EPSILON >= run.oftenShare * notes.size }?.first
 
     /** Rule 3: [offMs] before or after the note's time beyond the on-time window is early or late; null on time, or not measured. */

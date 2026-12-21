@@ -29,12 +29,14 @@ class PhoneLikeTrack : ShadowAudioTrack() {
     @Implementation
     public override fun native_get_buffer_size_frames(): Int = if (used < 0) capacity else used
 
+    @Suppress("unused") // Robolectric calls it by name
     @Implementation
     fun native_set_buffer_size_frames(frames: Int): Int {
         used = frames.coerceIn(1, capacity)
         return used
     }
 
+    @Suppress("unused") // Robolectric calls it by name
     @Implementation
     fun native_get_underrun_count(): Int = underruns
 

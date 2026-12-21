@@ -77,6 +77,7 @@ import hr.bertlab.fluteassistant.ui.theme.InkOnFill
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 private val KeyRowGap = SidewaysGeometry.KEY_ROW_GAPS.dp
 
@@ -473,8 +474,8 @@ private fun EraseKey(enabled: Boolean, chosen: Boolean, beforeCaret: Boolean, on
                             val once = currentChosen // decided as the finger goes down
                             val goesOn = currentOnErase()
                             val repeat = if (once || !goesOn) null else scope.launch {
-                                delay(EraseRepeatDelayMs)
-                                while (isActive && currentOnErase()) delay(EraseRepeatMs)
+                                delay(EraseRepeatDelayMs.milliseconds)
+                                while (isActive && currentOnErase()) delay(EraseRepeatMs.milliseconds)
                             }
                             try {
                                 tryAwaitRelease()

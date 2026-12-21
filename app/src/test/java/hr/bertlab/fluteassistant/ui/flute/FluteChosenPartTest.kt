@@ -26,7 +26,6 @@ import hr.bertlab.fluteassistant.domain.perform.TimedHold
 import hr.bertlab.fluteassistant.domain.perform.Timetable
 import hr.bertlab.fluteassistant.domain.score.Articulation
 import hr.bertlab.fluteassistant.domain.score.Breath
-import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.Hand
 import hr.bertlab.fluteassistant.domain.score.Marks
 import hr.bertlab.fluteassistant.domain.score.PianoNote
@@ -49,6 +48,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The part a child chooses on the flute's first screen, in the view model (since 2026-12-15, spec
@@ -198,7 +198,7 @@ class FluteChosenPartTest : FluteVmTestBase() {
         assertEquals("Stop", part, vm.part)
         vm.togglePlayback()
         runCurrent()
-        advanceTimeBy(30_000)
+        advanceTimeBy(30.seconds)
         runCurrent()
         assertEquals("the tune ended by itself", 1, logger.events("flute.play_done").size)
         assertFalse(vm.state.value.isPlaying)

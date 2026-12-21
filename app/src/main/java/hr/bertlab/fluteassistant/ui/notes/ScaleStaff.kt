@@ -288,7 +288,7 @@ internal fun ScaleStaff(round: ScaleState, key: KeySignature, modifier: Modifier
     }
 }
 
-/** The motion of [round]'s staff: each value read where it is used, in the picture and in a test's read of the semantics. */
+/** The motion of `round`'s staff: each value read where it is used, in the picture and in a test's read of the semantics. */
 private class ScaleMotion(
     val shake: () -> Float,
     /** The count of notes the row is drawn at: the notes played, or between two numbers while a note slides in. */
@@ -329,9 +329,9 @@ private fun rememberScaleMotion(round: ScaleState, reduce: Boolean): ScaleMotion
                 0f,
                 keyframes {
                     durationMillis = SHAKE_MS
-                    -SHAKE_DP at 40
+                    (-SHAKE_DP) at 40
                     SHAKE_DP at 110
-                    -SHAKE_DP * 2 / 3 at 180
+                    (-SHAKE_DP * 2 / 3) at 180
                     SHAKE_DP / 3 at 240
                 },
             )

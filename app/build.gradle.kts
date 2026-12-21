@@ -75,6 +75,7 @@ android {
     androidResources {
         // Shipped languages: English (default resources), Croatian, German, Spanish, Italian and French
         // (the four since 2026-12-17). Other library locales are stripped, and Play lists exactly these.
+        @Suppress("UnstableApiUsage")
         localeFilters += listOf("en", "hr", "de", "es", "it", "fr")
     }
     sourceSets {
@@ -84,8 +85,8 @@ android {
         // run (connectedDebugAndroidTest) stays the check before a release. Android Studio lists
         // a folder under one source set only, so it shows these files as instrumented tests.
         getByName("test") {
-            java.srcDir("src/androidTest/java")
-            kotlin.srcDir("src/androidTest/java")
+            java.directories.add("src/androidTest/java")
+            kotlin.directories.add("src/androidTest/java")
         }
     }
     testOptions {

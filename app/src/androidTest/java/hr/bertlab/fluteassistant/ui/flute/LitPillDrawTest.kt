@@ -100,7 +100,7 @@ class LitPillDrawTest {
 
     private val px get() = compose.density.density
 
-    /** The outline is [OutlineWidth] (3 dp) wide, drawn inside the pill: its middle is 1.5 dp in from the pill's edge. */
+    /** The outline is [hr.bertlab.fluteassistant.ui.common.OutlineWidth] (3 dp) wide, drawn inside the pill: its middle is 1.5 dp in from the pill's edge. */
     private val inOutline get() = 1.5f * px
 
     /** [y] dp down a full-size staff with no room over it, in the picture's pixels, by this pill's top ([StaffGeometry.NAMES_TOP]). */

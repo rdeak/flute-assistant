@@ -14,6 +14,7 @@ class LogLineTest {
         assertEquals("mic.close", LogLine.format("mic.close"))
     }
 
+    @Suppress("KotlinMisorderedAssertEqualsArguments")
     @Test
     fun `parse splits an event and its fields, unquoting text`() {
         val (event, fields) = LogLine.parse("session.start at=2026-11-05T18:32:10+01:00 device=\"Google Pixel 7\" floor=none n=2")

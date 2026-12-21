@@ -9,6 +9,7 @@ import org.junit.Test
 
 class TempoBandTest {
 
+    @Suppress("KotlinConstantConditions", "SimplifyBooleanWithConstants")
     @Test
     fun `bands climb from the snail to the cheetah inside the engine's range`() {
         val starts = TempoBand.entries.map { it.fromBpm }

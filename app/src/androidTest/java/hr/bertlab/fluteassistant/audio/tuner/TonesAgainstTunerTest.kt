@@ -31,6 +31,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.Locale
 import java.util.concurrent.ConcurrentLinkedQueue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The app's tones against the app's own tuner, on one phone: every note of the flute played through the speaker by the
@@ -101,7 +103,7 @@ class TonesAgainstTunerTest {
             val frames = ConcurrentLinkedQueue<Pair<Long, PitchFrame>>()
             val engine = AudioRecordTunerEngine(context, logger, AudioTap.None)
             val listening = launch(Dispatchers.Default) { engine.pitchFrames().collect { frames += System.nanoTime() to it } }
-            withTimeout(10_000) { while (frames.size < 20) delay(20) } // the microphone is open and its first second is past
+            withTimeout(10.seconds) { while (frames.size < 20) delay(20.milliseconds) } // the microphone is open and its first second is past
             val found = check(frames) { line ->
                 logger.i("FA.Tuner", "check.tone", "line" to line)
                 instrumentation.sendStatus(0, Bundle().apply { putString("stream", "\n$line") })
@@ -127,7 +129,7 @@ class TonesAgainstTunerTest {
             frames.clear()
             val played = System.nanoTime()
             player.play(NoteMath.midiToFrequency(midi), NOTE_MS, TONE_VOLUME)
-            delay(NOTE_MS + ROOM_MS.last.toLong())
+            delay((NOTE_MS + ROOM_MS.last).milliseconds)
             val heard = frames.since(played)
             val during = Heard(heard.filter { it.first in DURING_MS }.map { it.second })
             val room = Heard(heard.filter { it.first in ROOM_MS }.map { it.second })
@@ -135,7 +137,7 @@ class TonesAgainstTunerTest {
             say(line)
             if (during.shown.keys != setOf(midi) || during.shown.values.sum() < LEAST_SHOWN) wrong += line
             player.stop()
-            delay(QUIET_MS)
+            delay(QUIET_MS.milliseconds)
         }
         wrong
     }
@@ -155,9 +157,9 @@ class TonesAgainstTunerTest {
             frames.clear()
             val played = System.nanoTime()
             player.play(NoteMath.midiToFrequency(midi), TunerViewModel.REFERENCE_TONE_MS, TONE_VOLUME)
-            delay(toneMs)
+            delay(toneMs.milliseconds)
             player.stop()
-            delay(TunerViewModel.REFERENCE_QUIET_MS + LISTENS_MS)
+            delay((TunerViewModel.REFERENCE_QUIET_MS + LISTENS_MS).milliseconds)
             val heard = frames.since(played)
             val once = Heard(heard.filter { it.first >= listensAt }.map { it.second })
             // Had the tuner listened all along: how long after the hush it would still have shown the note.
@@ -176,18 +178,18 @@ class TonesAgainstTunerTest {
         player.open()
         val wrong = mutableListOf<String>()
         try {
-            delay(QUIET_MS)
+            delay(QUIET_MS.milliseconds)
             for (midi in FluteSamples.LOWEST..FluteSamples.HIGHEST) {
                 frames.clear()
                 val played = System.nanoTime()
                 player.noteOn(NoteMath.midiToFrequency(midi), TONE_VOLUME)
-                delay(NOTE_MS.toLong())
+                delay(NOTE_MS.milliseconds)
                 val during = Heard(frames.since(played).filter { it.first in DURING_MS }.map { it.second })
                 val line = "key midi=$midi during: $during"
                 say(line)
                 if (during.shown.keys != setOf(midi) || during.shown.values.sum() < LEAST_SHOWN_OF_A_KEY) wrong += line
                 player.hush()
-                delay(QUIET_MS)
+                delay(QUIET_MS.milliseconds)
             }
         } finally {
             player.close()

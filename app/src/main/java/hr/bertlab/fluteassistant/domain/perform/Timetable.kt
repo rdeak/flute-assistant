@@ -115,7 +115,7 @@ data class Timetable(val slots: List<Timed>, val countIn: Int, val pulse: Pulse,
         val first = slots.firstOrNull() ?: return null
         val atClick = pulse.click * (click - countIn) // from the start of the tune's first bar
         if (atClick < startAt) return Place(first.index, Duration.ZERO, stone = click)
-        val at = written.indexOfFirst { (start, end) -> atClick >= start && atClick < end }
+        val at = written.indexOfFirst { (start, end) -> atClick in start..<end }
         if (at < 0) return null
         return Place(slots[at].index, atClick - written[at].first)
     }

@@ -44,7 +44,7 @@ fun width(node: SemanticsNodeInteraction): Dp = bounds(node).let { it.right - it
 fun height(node: SemanticsNodeInteraction): Dp = bounds(node).let { it.bottom - it.top }
 
 /**
- * Test helper: how far in from its side the inside of a pill-shaped [face]'s [outline] reaches at the height [y] (its ends half circles,
+ * Test helper: how far in from its side the inside of a pill-shaped face's [outline] reaches at the height [y] (its ends half circles,
  * as `CircleShape` draws a button wider than tall, the outline drawn inside them): what stands nearer the side than this at that height
  * runs into the outline (the scales game's name button, 2026-12-04, whose second line ran into the curve at 360 dp). Measured to the
  * outline's inner edge, a circle [outline] smaller than the face's end, since 2026-12-07: the end's outer edge with the outline's width

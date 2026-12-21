@@ -21,6 +21,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * The first screen's two clears (since 2026-12-17, spec `2026-12-17-flute-first-screen-focus-design.md`, "Clearing"; the user:
@@ -30,12 +31,12 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class FluteClearTest : FluteVmTestBase() {
 
-    private fun key(midi: Int, start: Int, end: Int, hand: Hand = Hand.UPPER) =
-        PianoNote(Pitch.of(midi), PianoTime(start), PianoTime(end - start), hand)
+    /** A piano key struck at the start, held [ticks]. */
+    private fun key(midi: Int, ticks: Int, hand: Hand = Hand.UPPER) = PianoNote(Pitch.of(midi), PianoTime.ZERO, PianoTime(ticks), hand)
 
     /** Two flute quarters, and under them a c below middle c held for a whole bar and an e over it for half of one. */
     private val duet = score(n(72, 4), n(74, 4))
-        .copy(piano = PianoPart.of(listOf(key(48, 0, 192, Hand.LOWER), key(64, 0, 96))))
+        .copy(piano = PianoPart.of(listOf(key(48, 192, Hand.LOWER), key(64, 96))))
 
     private val fileTune = score(n(67, 4), n(69, 8))
 
@@ -139,7 +140,7 @@ class FluteClearTest : FluteVmTestBase() {
 
     /**
      * Review Focus 5, on the whole tune's drawer: the writer would erase an empty slot again, so only the closed drawer keeps
-     * the second Erase from storing and logging once more (the final review: on the piano's, a second [ScoreWriter.removePiano]
+     * the second Erase from storing and logging once more (the final review: on the piano's, a second [hr.bertlab.fluteassistant.domain.edit.ScoreWriter.removePiano]
      * refused by itself).
      */
     @Test
@@ -195,7 +196,7 @@ class FluteClearTest : FluteVmTestBase() {
         val vm = loaded(duet).apply { openPiano(); askClear(ClearWhat.PIANO); clear() }
         vm.openWriting(Part.PIANO)
         vm.onKeyPressed(0)
-        advanceTimeBy(500)
+        advanceTimeBy(500.milliseconds)
         vm.onKeyReleased(0)
         runCurrent()
         assertEquals("the new piano starts at the start", PianoTime.ZERO, vm.state.value.score.piano.notes.single().start)

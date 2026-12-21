@@ -46,6 +46,7 @@ import kotlin.time.TimeSource
  * itself (`@Singleton`). The logger and the session recorder differ by build type and are in
  * `SessionModule` (`src/debug` and `src/release`).
  */
+@Suppress("unused") // Hilt calls the bindings
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class AppModule {

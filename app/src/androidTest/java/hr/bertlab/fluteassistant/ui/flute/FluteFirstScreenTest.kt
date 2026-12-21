@@ -59,7 +59,6 @@ import hr.bertlab.fluteassistant.domain.flute.StepMark
 import hr.bertlab.fluteassistant.domain.flute.WrongNote
 import hr.bertlab.fluteassistant.domain.listen.Hearing
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
-import hr.bertlab.fluteassistant.domain.perform.Performance
 import hr.bertlab.fluteassistant.domain.score.Articulation
 import hr.bertlab.fluteassistant.domain.score.Hairpin
 import hr.bertlab.fluteassistant.domain.score.Hand
@@ -218,7 +217,7 @@ class FluteFirstScreenTest {
 
     /** What [locale] says of [id], a string with one `%1$s`, before and after it: the part a node's description holds whatever goes in the gap. */
     private fun around(locale: Locale, id: Int): Pair<String, String> =
-        resourcesIn(locale).getString(id).split("%1\$s", limit = 2).let { it[0] to it[1] }
+        resourcesIn(locale).getString(id).split($$"%1$s", limit = 2).let { it[0] to it[1] }
 
     /** The misses of a loop over languages and cases, or all at once: the test asserts it empty at its end. */
     private fun assertNoMisses(misses: List<String>) = assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
@@ -249,7 +248,7 @@ class FluteFirstScreenTest {
             .fetchSemanticsNodes()
             .filter { it.layoutInfo.isPlaced }
             .mapNotNull { node ->
-                val key = androidx.compose.ui.semantics.SemanticsProperties.ContentDescription
+                val key = SemanticsProperties.ContentDescription
                 val said = if (key in node.config) node.config[key].firstOrNull() else null
                 if (said == null) return@mapNotNull null
                 with(compose.density) { node.boundsInRoot.left.toDp() } to said
@@ -265,7 +264,7 @@ class FluteFirstScreenTest {
             .fetchSemanticsNodes()
             .filter { it.layoutInfo.isPlaced }
             .mapNotNull { node ->
-                val key = androidx.compose.ui.semantics.SemanticsProperties.ContentDescription
+                val key = SemanticsProperties.ContentDescription
                 val said = if (key in node.config) node.config[key].firstOrNull() else null
                 said?.takeIf { it.isNotEmpty() }?.let { with(node.layoutInfo.density) { node.boundsInRoot.left.toDp() } to it }
             }
@@ -457,25 +456,25 @@ class FluteFirstScreenTest {
         compose.waitForIdle()
     }
 
-    /** Swipes [where] right until the flute's row of [notes] shows its first step first, and lets it settle. */
-    private fun scrollToTheStart(notes: Int, where: () -> androidx.compose.ui.test.SemanticsNodeInteraction) {
+    /** Swipes [where] right until the flute's row of 14 notes shows its first step first, and lets it settle. */
+    private fun scrollToTheStart(where: () -> SemanticsNodeInteraction) {
         repeat(8) {
-            if (firstStep(notes) == "C4, 1 beat") return settle()
+            if (firstStep(14) == "C4, 1 beat") return settle()
             where().performTouchInput { swipeRight() }
             compose.waitForIdle()
         }
-        assertEquals("the row's start", "C4, 1 beat", firstStep(notes))
+        assertEquals("the row's start", "C4, 1 beat", firstStep(14))
         settle()
     }
 
-    /** Swipes [where] left until the flute's row of [notes] shows [last], and lets it settle. */
-    private fun scrollToTheEnd(notes: Int, last: String, where: () -> androidx.compose.ui.test.SemanticsNodeInteraction) {
+    /** Swipes [where] left until the flute's row of 14 notes shows its last, B5, and lets it settle. */
+    private fun scrollToTheEnd(where: () -> SemanticsNodeInteraction) {
         repeat(8) {
-            if (steps(notes).any { it.second == last }) return settle()
+            if (steps(14).any { it.second == "B5, 1 beat" }) return settle()
             where().performTouchInput { swipeLeft() }
             compose.waitForIdle()
         }
-        assertTrue("the row's end", steps(notes).any { it.second == last })
+        assertTrue("the row's end", steps(14).any { it.second == "B5, 1 beat" })
         settle()
     }
 
@@ -489,14 +488,14 @@ class FluteFirstScreenTest {
     fun writing_opens_at_its_caret_and_the_first_screen_keeps_a_place_the_child_scrolled_to_in_writing() {
         show(FluteUiState(score = long), least)
         compose.waitForIdle()
-        scrollToTheEnd(14, "B5, 1 beat") { fluteRow(14) }
-        scrollToTheStart(14) { fluteRow(14) }
+        scrollToTheEnd { fluteRow(14) }
+        scrollToTheStart { fluteRow(14) }
         page().performTouchInput { click(center) }
         compose.waitForIdle()
         compose.onNodeWithTag(WRITING_SCREEN_TAG).assertExists()
         assertTrue("writing shows the tune's end, where the caret is", steps(14).any { it.second == "B5, 1 beat" })
         // In writing the child drags back to bar 1: OK brings the first screen back there.
-        scrollToTheStart(14) { fluteRow(14) }
+        scrollToTheStart { fluteRow(14) }
         compose.onNodeWithContentDescription("Done writing").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag(FIRST_SCREEN_TAG).assertExists()
@@ -523,18 +522,18 @@ class FluteFirstScreenTest {
         compose.waitForIdle()
         // A swipe on the piano's lines moves the flute's row too: on, and back to bar 1. Writing the flute opens at the
         // caret, the tune's end (since 2026-12-12; until then it kept bar 1), and the first screen then follows its start.
-        scrollToTheEnd(14, "B5, 1 beat") { compose.onNodeWithTag(PIANO_STAFF_TAG) }
-        scrollToTheStart(14) { compose.onNodeWithTag(PIANO_STAFF_TAG) }
+        scrollToTheEnd { compose.onNodeWithTag(PIANO_STAFF_TAG) }
+        scrollToTheStart { compose.onNodeWithTag(PIANO_STAFF_TAG) }
         compose.change { shown.view = FluteView.WRITING }
         assertTrue("writing shows the tune's end", steps(14).any { it.second == "B5, 1 beat" })
         compose.change { shown.view = FluteView.FIRST }
         assertEquals("the first screen again", "C4, 1 beat", firstStep(14))
     }
 
-    /** That the piano's writing row shows its caret, at the part's end, its last step in view. */
-    private fun assertPianoAtItsCaret(notes: Int, last: String) {
-        assertTrue("the piano's last step in view", pianoSteps(notes).contains(last))
-        val row = bounds(compose.onNodeWithContentDescription("Your piano, $notes notes"))
+    /** That the piano's writing row of 14 notes shows its caret, at the part's end, its last step (C3 and B5) in view. */
+    private fun assertPianoAtItsCaret() {
+        assertTrue("the piano's last step in view", pianoSteps(14).contains("C3, B5, 1 beat"))
+        val row = bounds(compose.onNodeWithContentDescription("Your piano, 14 notes"))
         assertTrue("the caret on the card", bounds(compose.onNodeWithContentDescription("Next note goes here")).isInside(row))
     }
 
@@ -548,13 +547,13 @@ class FluteFirstScreenTest {
         show(FluteUiState(score = long.copy(piano = longPiano)), least)
         compose.waitForIdle()
         // The child looks on and comes back to bar 1, then taps the piano's lines there.
-        scrollToTheEnd(14, "B5, 1 beat") { compose.onNodeWithTag(PIANO_STAFF_TAG) }
-        scrollToTheStart(14) { compose.onNodeWithTag(PIANO_STAFF_TAG) }
+        scrollToTheEnd { compose.onNodeWithTag(PIANO_STAFF_TAG) }
+        scrollToTheStart { compose.onNodeWithTag(PIANO_STAFF_TAG) }
         compose.onNodeWithTag(PIANO_STAFF_TAG).performTouchInput { click(center) }
         compose.waitForIdle()
         assertEquals(listOf(Part.PIANO), writeOpens)
         compose.onNodeWithTag(PIANO_WRITING_TAG).assertExists()
-        assertPianoAtItsCaret(14, "C3, B5, 1 beat")
+        assertPianoAtItsCaret()
         assertFalse("not on bar 1", pianoSteps(14).first().contains("C4"))
     }
 
@@ -578,7 +577,7 @@ class FluteFirstScreenTest {
     fun the_pianos_row_opens_at_its_caret_from_a_page_left_mid_tune() {
         show(FluteUiState(score = long.copy(piano = longPiano)), least)
         compose.waitForIdle()
-        scrollToTheEnd(14, "B5, 1 beat") { compose.onNodeWithTag(PIANO_STAFF_TAG) }
+        scrollToTheEnd { compose.onNodeWithTag(PIANO_STAFF_TAG) }
         // The flute's first step at the notes' start too, as the piano's below: since stage 5's smaller duet the row's end shows
         // the step before it as a sliver of 4 dp under the start padding, on both rows alike.
         val fluteStart = { bounds(fluteRow(14)).left }
@@ -591,19 +590,19 @@ class FluteFirstScreenTest {
         assertNotEquals("the page mid-tune", "C4, 1 beat", shown)
         compose.onNodeWithTag(PIANO_STAFF_TAG).performTouchInput { click(center) }
         compose.waitForIdle()
-        assertPianoAtItsCaret(14, "C3, B5, 1 beat")
+        assertPianoAtItsCaret()
     }
 
     @Test
     fun back_on_the_piano_after_the_flute_it_stands_where_it_was_written() {
         show(FluteUiState(score = long.copy(piano = longPiano)), least)
         compose.waitForIdle()
-        scrollToTheEnd(14, "B5, 1 beat") { compose.onNodeWithTag(PIANO_STAFF_TAG) }
-        scrollToTheStart(14) { compose.onNodeWithTag(PIANO_STAFF_TAG) }
+        scrollToTheEnd { compose.onNodeWithTag(PIANO_STAFF_TAG) }
+        scrollToTheStart { compose.onNodeWithTag(PIANO_STAFF_TAG) }
         compose.onNodeWithTag(PIANO_STAFF_TAG).performTouchInput { click(center) }
         compose.waitForIdle()
         // At its caret, the part's end (since 2026-12-15; on the page's bar 1 until then).
-        assertPianoAtItsCaret(14, "C3, B5, 1 beat")
+        assertPianoAtItsCaret()
         // The child writes a chord at the piano's end, looks at the flute and comes back: the piano's row stands at its
         // end, where it was written, not at the flute's bar 1 (the page's place is not carried in, and the flute's writing
         // staff, unmoved, gives no place either).
@@ -1010,7 +1009,7 @@ class FluteFirstScreenTest {
             show(initial, size)
             val tab = bounds(compose.onNodeWithTag(TAB))
             compose.onNodeWithTag(FIRST_SCREEN_TAG).assertExists()
-            assertFalse("$size ${initial.hasPiano}: the first screen does not scroll", compose.onNodeWithTag(FIRST_SCREEN_TAG).fetchSemanticsNode().config.contains(androidx.compose.ui.semantics.SemanticsActions.ScrollBy))
+            assertFalse("$size ${initial.hasPiano}: the first screen does not scroll", compose.onNodeWithTag(FIRST_SCREEN_TAG).fetchSemanticsNode().config.contains(SemanticsActions.ScrollBy))
             assertTrue("$size ${initial.hasPiano}: Play is in the tab", bounds(play()).bottom <= tab.bottom - 16.dp + 0.5.dp)
             assertTrue("$size ${initial.hasPiano}: the knob is in the tab", bounds(knob()).top >= tab.top)
         }
@@ -1021,7 +1020,7 @@ class FluteFirstScreenTest {
         // A 560 dp tab: the page at its least size (call 4's floor) does not fit, and what gives way is the scroll.
         show(FluteUiState(score = twoNotes.copy(piano = piano)), DpSize(412.dp, 560.dp))
         val tab = bounds(compose.onNodeWithTag(TAB))
-        assertTrue("the first screen scrolls", compose.onNodeWithTag(FIRST_SCREEN_TAG).fetchSemanticsNode().config.contains(androidx.compose.ui.semantics.SemanticsActions.ScrollBy))
+        assertTrue("the first screen scrolls", compose.onNodeWithTag(FIRST_SCREEN_TAG).fetchSemanticsNode().config.contains(SemanticsActions.ScrollBy))
         assertTrue("Play starts out of the tab", bounds(play()).bottom > tab.bottom)
         play().performScrollTo()
         assertTrue("Play is reached in the tab", bounds(play()).bottom <= tab.bottom + 0.5.dp)
@@ -1576,7 +1575,7 @@ class FluteFirstScreenTest {
         settle()
         assertNotEquals("the page stands at the part, not at bar 1", "C4, 1 beat", firstStep(14))
         compose.change { shown.view = FluteView.WRITING }
-        scrollToTheStart(14) { fluteRow(14) }
+        scrollToTheStart { fluteRow(14) }
         compose.onNodeWithContentDescription("Done writing").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag(FIRST_SCREEN_TAG).assertExists()
@@ -1593,6 +1592,6 @@ class FluteFirstScreenTest {
         const val TAB = "tab"
 
         /** How far the G clef reaches over the top line of the piano's upper staff, in spaces: its tip, at the clef's share. */
-        val PIANO_CLEF_RISE = hr.bertlab.fluteassistant.ui.common.MusicSymbols.CLEF_RISE * 0.875f - 3f
+        const val PIANO_CLEF_RISE = MusicSymbols.CLEF_RISE * 0.875f - 3f
     }
 }

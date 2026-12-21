@@ -391,7 +391,7 @@ class FingersScreenTest {
                 val chart = bounds(words.getString(R.string.fingering_for, name))
                 assertTrue("$name ends at ${pill.getUnclippedBoundsInRoot().bottom}, its chart starts at ${chart.top}",
                     pill.getUnclippedBoundsInRoot().bottom <= chart.top + SLACK)
-                assertWhole("$name", pill)
+                assertWhole(name, pill)
                 assertWhole("${words.getString(R.string.hand_left)} $i", compose.onAllNodesWithText(words.getString(R.string.hand_left), useUnmergedTree = true)[i])
                 assertWhole("${words.getString(R.string.hand_right)} $i", compose.onAllNodesWithText(words.getString(R.string.hand_right), useUnmergedTree = true)[i])
                 val row = compose.onAllNodesWithTag("fingers_row")[i].getUnclippedBoundsInRoot()

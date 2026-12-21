@@ -37,7 +37,6 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -618,13 +617,13 @@ class NotesSidewaysTest {
             // The staff takes the card's full height: the window less the margins and the card's 10 dp.
             assertNear("$each: the staff's height", (each.height - 36).dp, height(staff()))
             assertNear("$each: a place", expected.dp, height(compose.onNodeWithContentDescription("Staff position 2")), tolerance = 1.5f)
-            assertEquals((each.height - 36f) / ordinary, expected, 0.2f)
+            assertEquals(expected, (each.height - 36f) / ordinary, 0.2f)
         }
         compose.runOnIdle { state.value = state.value.copy(practiceNotes = StaffNotes.ALL.toSet()) }
         listOf(Phone(915, 411) to 22.1f, Phone(800, 360) to 19.1f).forEach { (each, expected) ->
             on(each)
             assertNear("$each: a place with all fifteen", expected.dp, height(compose.onNodeWithContentDescription("Staff position 2")), tolerance = 1.5f)
-            assertEquals((each.height - 36f) / all, expected, 0.2f)
+            assertEquals(expected, (each.height - 36f) / all, 0.2f)
         }
     }
 
@@ -1192,7 +1191,6 @@ class NotesSidewaysTest {
     /** A balloon of G4 asking [beats], waiting. */
     private fun balloon(beats: Int = 4) = HoldState(midi = 67, beats = beats, fullMs = beats * 1000.0)
 
-    /** The tab on [game] (Hold unless said), Hold's round [round], the microphone allowed; the phone, the language and the text size can change. */
     /** On its side the game's line, in the question's panel, is said to a screen reader as upright (2026-12-02). */
     @Test
     fun on_its_side_the_feedback_line_is_said_to_a_screen_reader() {
@@ -1207,6 +1205,7 @@ class NotesSidewaysTest {
         compose.assertAnnounced("🎈 Play and hold", said = "Play and hold")
     }
 
+    /** The tab on [game] (Hold unless said), Hold's round [round], the microphone allowed; the phone, the language and the text size can change. */
     private fun showHold(
         round: HoldState = balloon(),
         at: Phone = Phone(915, 411),
@@ -2431,7 +2430,7 @@ class NotesSidewaysTest {
         /** The backpack's ink ends clear of the beads' room: it is not cut off by where this reads, and does not stand over the beads. */
         val endsClear: Boolean get() = backpackInk.last < regionEnd
         override fun toString() = "backpack box ${backpack.bottom - backpack.top} tall, ink rows $backpackInk; word box ${word.bottom - word.top} tall, ink rows $wordInk; " +
-            "the backpack's box middle ${level} under the word's, its ink begins $rise px over the word's, the ink read to row $regionEnd (a pixel is ${1 / pixel} dp)"
+            "the backpack's box middle $level under the word's, its ink begins $rise px over the word's, the ink read to row $regionEnd (a pixel is ${1 / pixel} dp)"
     }
 
     private fun wordRow(button: SemanticsNodeInteraction, backpack: SemanticsNodeInteraction, word: SemanticsNodeInteraction, beadsTop: Dp): WordRow {

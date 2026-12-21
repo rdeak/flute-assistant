@@ -121,6 +121,7 @@ class PianoLitTest {
         assertTrue("the sign adds to the left: ${sharp.start} against ${plain.start}", sharp.start < plain.start - 5f)
     }
 
+    @Suppress("KotlinMisorderedAssertEqualsArguments")
     @Test
     fun `the rectangle is never narrower than its heads`() {
         val heads = 6f..18f

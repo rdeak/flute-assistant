@@ -30,6 +30,7 @@ import hr.bertlab.fluteassistant.ui.common.NamePill
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 class StaffGeometryTest {
@@ -68,9 +69,10 @@ class StaffGeometryTest {
         assertTrue("the dot's foot $dot", dot < StaffGeometry.tapBand(dotted, under = 0f).endInclusive)
     }
 
+    @Suppress("KotlinConstantConditions", "SimplifyBooleanWithConstants")
     @Test
     fun `every note, lit and tied, with its stem up, stays inside the staff's box and the room allowed around it`() {
-        for (position in 0 until StaffNotes.ALL.size) {
+        for (position in StaffNotes.ALL.indices) {
             val extent = noteExtent(position)
             assertTrue("position $position reaches ${extent.start}", extent.start >= -StaffGeometry.OVERFLOW_TOP)
             assertTrue("position $position reaches ${extent.endInclusive}", extent.endInclusive <= StaffGeometry.HEIGHT + StaffGeometry.OVERFLOW_BOTTOM)
@@ -88,6 +90,7 @@ class StaffGeometryTest {
         assertEquals(StaffGeometry.TOTAL_HEIGHT, StaffGeometry.MARKS_TOP + StaffGeometry.MARKS_HEIGHT)
     }
 
+    @Suppress("KotlinConstantConditions", "SimplifyBooleanWithConstants")
     @Test
     fun `the marks row sits under the names and the whole staff grew by sixteen`() {
         assertEquals(StaffGeometry.NAMES_TOP + StaffGeometry.PILL_HEIGHT + StaffGeometry.MARKS_GAP, StaffGeometry.MARKS_TOP)
@@ -198,7 +201,7 @@ class StaffGeometryTest {
         val quarter = listOf(StepPart.Length(NoteValue.QUARTER))
         assertEquals(StaffGeometry.BEAT_WIDTH, StaffGeometry.beatX(quarter, Duration(2))) // 6/8: the second click, at the room's edge
         // The next note's head is the same distance on again: one place a click, all along the line.
-        assertEquals(StaffGeometry.slotWidth(NoteValue.QUARTER) + StaffGeometry.HEAD_X - StaffGeometry.beatX(quarter, Duration(2)), StaffGeometry.BEAT_WIDTH / 2)
+        assertEquals(StaffGeometry.BEAT_WIDTH / 2, StaffGeometry.slotWidth(NoteValue.QUARTER) + StaffGeometry.HEAD_X - StaffGeometry.beatX(quarter, Duration(2)))
         // A half note tied over a bar line: its second beat is past the bar line, over the second head.
         val tied = listOf(StepPart.Length(NoteValue.QUARTER), LineMark.BarLine, StepPart.Length(NoteValue.QUARTER))
         assertEquals(StaffGeometry.BEAT_WIDTH + StaffGeometry.BAR_SLOT + StaffGeometry.HEAD_X, StaffGeometry.beatX(tied, Duration(4)))
@@ -269,6 +272,7 @@ class StaffGeometryTest {
         assertEquals("a step not on the row", 0, StaffGeometry.leadMark(lineMarks, leadIn = 4, leadStep = 99))
     }
 
+    @Suppress("KotlinMisorderedAssertEqualsArguments")
     @Test
     fun `with an origin the last stone stands a beat before the part's first step`() {
         // c d e f | g a b c: the second bar's last quarter starts 213 dp in (seven quarters and a bar line), seven stones.
@@ -296,6 +300,7 @@ class StaffGeometryTest {
     }
 
     @Test
+    @Suppress("KotlinMisorderedAssertEqualsArguments")
     fun `the running row keeps the first stone's room before the origin`() {
         val origin = 400f
         val leadIn = 6
@@ -573,6 +578,7 @@ class StaffGeometryTest {
         }
     }
 
+    @Suppress("KotlinMisorderedAssertEqualsArguments")
     @Test
     fun `a short tune's row has the end room for its lead-in to scroll out whole, and no more`() {
         val s = RunningStaffScale
@@ -601,6 +607,7 @@ class StaffGeometryTest {
         assertEquals(StaffGeometry.BREATH_SLOT, StaffGeometry.markWidth(LineMark.Breath(1)))
     }
 
+    @Suppress("KotlinConstantConditions", "SimplifyBooleanWithConstants")
     @Test
     fun `the knob's badge stops where the notes start and holds its animal`() {
         val badgeEnd = StaffGeometry.CORNER_BUTTON + StaffGeometry.KNOB_BADGE_OVERHANG
@@ -712,7 +719,7 @@ class StaffGeometryTest {
 
     /** The outer curve's y where it passes [x], sampled. */
     private fun lowestAt(c: StaffGeometry.SlurCurve, x: Float): Float =
-        (0..1000).map { it / 1000f }.minBy { Math.abs(c.x(it) - x) }.let { c.y(it) }
+        (0..1000).map { it / 1000f }.minBy { abs(c.x(it) - x) }.let { c.y(it) }
 
     private fun lowestOf(c: StaffGeometry.SlurCurve): Float = (0..1000).maxOf { c.y(it / 1000f) }
 
@@ -744,6 +751,7 @@ class StaffGeometryTest {
         assertTrue("${lowestOf(over)}", lowestOf(over) < StaffGeometry.NAMES_TOP)
     }
 
+    @Suppress("KotlinConstantConditions", "SimplifyBooleanWithConstants")
     @Test
     fun `the waiting arc fits the room after the newest note`() {
         // The staff scrolls its newest note to the end: the arc after it has the rest of its beat and the end padding.
@@ -813,6 +821,7 @@ class StaffGeometryTest {
         assertTrue(widened.beams === line.beams && widened.slurs === line.slurs)
     }
 
+    @Suppress("KotlinConstantConditions", "SimplifyBooleanWithConstants")
     @Test
     fun `the sign lies inside its own step's room`() =
         assertTrue(StaffGeometry.ACCIDENTAL_ROOM + StaffGeometry.HEAD_X - StaffGeometry.SIGN_X - StaffGeometry.SIGN_HALF_WIDTH >= 0f)
@@ -856,26 +865,27 @@ class StaffGeometryTest {
 
     /**
      * A slur passes under the signs of the notes it reaches, as under their heads (the final review's look, 2026-11-16: it
-     * ran through the foot of C♯4's sharp): the sign's ink reaches [StaffGeometry.SIGN_BELOW] under its head's center.
+     * ran through the foot of C♯4's sharp): the sign's ink reaches [StaffGeometry.SIGN_BELOW] under its head's center. The
+     * sign is the second note's.
      */
-    private fun assertTheSlurClearsTheSign(vararg midis: Int, signed: Int) {
+    private fun assertTheSlurClearsTheSign(vararg midis: Int) {
         val tune = midis.mapIndexed { k, midi -> note(midi, HoldLength.EIGHTH, joined = k > 0) }
         val lineMarks = StaffLine.of(score(tune, time = TimeSignature.FOUR_FOUR)).marks
         val starts = lineMarks.runningFold(0f) { x, mark -> x + StaffGeometry.markWidth(mark) }
         val places = stepPlaces(lineMarks, starts)
         val curve = slurFor(StaffLine.of(score(tune)).slurs.single(), tune, places)
-        val sign = places.getValue(signed).heads.first() - StaffGeometry.SIGN_X
-        val foot = StaffGeometry.yOf(Pitch.of(midis[signed]).place) + StaffGeometry.SIGN_BELOW
+        val sign = places.getValue(1).heads.first() - StaffGeometry.SIGN_X
+        val foot = StaffGeometry.yOf(Pitch.of(midis[1]).place) + StaffGeometry.SIGN_BELOW
         for (x in listOf(sign - 3f, sign, sign + 3f)) {
             assertTrue("under the sign at $x: ${lowestAt(curve, x)} against its foot $foot", lowestAt(curve, x) >= foot + 1f)
         }
     }
 
     @Test
-    fun `a slur passes under the sign of a note inside it`() = assertTheSlurClearsTheSign(64, 66, 67, signed = 1)
+    fun `a slur passes under the sign of a note inside it`() = assertTheSlurClearsTheSign(64, 66, 67)
 
     @Test
-    fun `a slur passes under the sign of the note it ends on`() = assertTheSlurClearsTheSign(71, 73, signed = 1)
+    fun `a slur passes under the sign of the note it ends on`() = assertTheSlurClearsTheSign(71, 73)
 
     @Test
     fun `a slur clears the sign of every black note, inside it, at its end and coming down onto it`() {
@@ -884,7 +894,7 @@ class StaffGeometryTest {
             val runs = listOf("inside" to intArrayOf(black - 1, black, black + 1), "at its end" to intArrayOf(black - 1, black), "coming down" to intArrayOf(black + 3, black))
             for ((how, midis) in runs) {
                 try {
-                    assertTheSlurClearsTheSign(*midis, signed = 1)
+                    assertTheSlurClearsTheSign(*midis)
                 } catch (e: AssertionError) {
                     misses += "$how $black: ${e.message}"
                 }
@@ -991,6 +1001,7 @@ class StaffGeometryTest {
      * The figures' ink must not reach under the notes' row, which starts at NOTES_CLIP, nor meet the clef: they stand in
      * the middle between, with air each side (a note scrolled to the row's left edge sat 0.2 dp from the 4 at x 50).
      */
+    @Suppress("KotlinConstantConditions", "SimplifyBooleanWithConstants")
     @Test
     fun `the time signature's figures stand clear of the clef and of the notes' row`() {
         val notesAir = StaffGeometry.NOTES_CLIP - (StaffGeometry.SIGNATURE_X + StaffGeometry.SIGNATURE_FIGURE_HALF)
@@ -1054,6 +1065,7 @@ class StaffGeometryTest {
      * The flag hangs right of its stem no further than [StaffGeometry.FLAG_RIGHT] from its head, and never above the stem's
      * top, so checking across is enough at every interval: the next head stands a beat on, a signed one's sign before it.
      */
+    @Suppress("KotlinConstantConditions", "SimplifyBooleanWithConstants")
     @Test
     fun `an eighth's flag keeps clear of the next step`() {
         val nextHead = StaffGeometry.BEAT_WIDTH - StaffGeometry.HEAD_RX - StaffGeometry.HEAD_AIR / 2
@@ -1239,6 +1251,7 @@ class StaffGeometryTest {
 
     // ---- The yellow rectangle behind the current step (2026-12-12), where a ring (and a disc before it) was ----
 
+    @Suppress("KotlinConstantConditions", "SimplifyBooleanWithConstants")
     @Test
     fun `the lit rectangle starts just over the top line, or over a head or a breath's face higher than that`() {
         assertEquals(StaffGeometry.TOP_LINE_Y - 6f, StaffGeometry.litTop(null))
@@ -1256,6 +1269,7 @@ class StaffGeometryTest {
         assertTrue("a chosen breath's face inside it", StaffGeometry.litTop(face) <= face - StaffGeometry.BREATH_FACE_SIZE / 2 - 2f)
     }
 
+    @Suppress("KotlinMisorderedAssertEqualsArguments")
     @Test
     fun `the lit rectangle ends under the names, or with no names row just under the staff or a head lower than that`() {
         assertEquals(StaffGeometry.NAMES_TOP + StaffGeometry.PILL_HEIGHT + 6f, StaffGeometry.litBottom(null, 0f, namesRow = true))
@@ -1306,6 +1320,7 @@ class StaffGeometryTest {
         }
     }
 
+    @Suppress("KotlinConstantConditions", "SimplifyBooleanWithConstants")
     @Test
     fun `the rectangle's corners and a name pill's are nearly square, a fifth of the pill's height`() {
         assertEquals(7f, StaffGeometry.PILL_RADIUS)
@@ -1314,6 +1329,7 @@ class StaffGeometryTest {
         assertTrue(StaffGeometry.PILL_RADIUS <= StaffGeometry.PILL_HEIGHT / 5)
     }
 
+    @Suppress("KotlinConstantConditions", "SimplifyBooleanWithConstants")
     @Test
     fun `a sixteenth's flags keep clear of the next step and nothing it draws reaches over the room above the staff`() {
         val nextHead = StaffGeometry.BEAT_WIDTH - StaffGeometry.HEAD_RX - StaffGeometry.HEAD_AIR / 2
@@ -1471,6 +1487,7 @@ class StaffGeometryTest {
         )
     }
 
+    @Suppress("KotlinConstantConditions", "SimplifyBooleanWithConstants")
     @Test
     fun `the caret's numbers are the drawing's, and the writing staff's end room holds it`() {
         assertEquals(3f, StaffGeometry.CARET_WIDTH)

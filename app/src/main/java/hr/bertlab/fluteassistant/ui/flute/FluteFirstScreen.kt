@@ -129,7 +129,7 @@ internal fun FirstScreen(
     val rowAndPage: @Composable ColumnScope.() -> Unit = {
         if (words != null) {
             // One call whose words change through the run, so a screen reader is told each.
-            WordsRow(words, onDismiss = actions.onRefusedSeen.takeIf { refused != null && !running })
+            WordsRow(words, onDismiss = actions.onRefusedSeen.takeIf { refused != null })
         } else {
             // Drawn after the page, so the tab's foot lies over the card's outline (the knob's shadow stays clear of it).
             SpeedRow(

@@ -72,9 +72,9 @@ class BeatPathTest {
 
     private val quarters = listOf(n(60, 4), n(62, 4), n(64, 4), n(65, 4))
 
-    /** Eight quarters c to c', each sounding 0.85 of its beat from [lateMs] after its tick, at [bpm]. */
+    /** Eight quarters c to c', each sounding 0.85 of its beat from its tick. */
     private val scale = listOf(60, 62, 64, 65, 67, 69, 71, 72).map { n(it, 4) }
-    private fun scalePlayed() = scale.mapIndexed { i, note -> Note((note as hr.bertlab.fluteassistant.domain.score.Sounding).midi, i.toDouble(), i + 0.85) }
+    private fun scalePlayed() = scale.mapIndexed { i, note -> Note(note.midi, i.toDouble(), i + 0.85) }
 
     @Test
     fun `on the tick the detector's own lag is not the child's`() {
@@ -134,7 +134,7 @@ class BeatPathTest {
     @Test
     fun `a tune on the beat under a loud tick earns its stars`() {
         val steps = mutableListOf<BeatRun.Step>()
-        val played = quarters.mapIndexed { i, note -> Note((note as hr.bertlab.fluteassistant.domain.score.Sounding).midi, i.toDouble(), i + 0.85) }
+        val played = quarters.mapIndexed { i, note -> Note(note.midi, i.toDouble(), i + 0.85) }
         val run = run(quarters, played, steps = steps)
         assertEquals("the clocks outrank the sound", BeatRun.Timing.CLOCK, run.timing)
         assertEquals((0..3).associateWith { StepMark.FIRST_TRY }, run.marks)
@@ -144,7 +144,7 @@ class BeatPathTest {
 
     @Test
     fun `a tune half a beat behind under a loud tick is late`() {
-        val played = quarters.mapIndexed { i, note -> Note((note as hr.bertlab.fluteassistant.domain.score.Sounding).midi, i + 0.5, i + 1.35) }
+        val played = quarters.mapIndexed { i, note -> Note(note.midi, i + 0.5, i + 1.35) }
         assertEquals((0..3).associateWith { StepMark.LATE }, run(quarters, played).marks)
     }
 
@@ -175,7 +175,7 @@ class BeatPathTest {
 
     @Test
     fun `noodling in the count-in`() {
-        val played = quarters.mapIndexed { i, note -> Note((note as hr.bertlab.fluteassistant.domain.score.Sounding).midi, i.toDouble(), i + 0.85) }
+        val played = quarters.mapIndexed { i, note -> Note(note.midi, i.toDouble(), i + 0.85) }
         val noodle = listOf(Note(79, -3.6, -0.4)) + played
         val run = run(quarters, noodle)
         assertTrue("${run.timing}", run.timing == BeatRun.Timing.SOUND || run.timing == BeatRun.Timing.CLOCK)

@@ -146,7 +146,7 @@ class NoteOnsetTrackerTest {
         assertEquals(listOf(null, null, 60), feed(tracker, List(3) { note }).onsets())
     }
 
-    private fun note(midi: Int, level: Float, minLevel: Float = level) = pitched(midi, level = level, minLevel = minLevel)
+    private fun c4(level: Float, minLevel: Float = level) = pitched(60, level = level, minLevel = minLevel)
 
     @Test
     fun `a tongued stop inside the newest hop starts the same note again`() {
@@ -154,20 +154,20 @@ class NoteOnsetTrackerTest {
         // pitch gate to notice, but the quietest stretch of that hop falls to the room's floor;
         // once the tone is back at its loudness, the note has started again.
         val tracker = NoteOnsetTracker()
-        feed(tracker, List(4) { note(60, 0.6f) })
-        val stop = feed(tracker, listOf(note(60, 0.55f, minLevel = 0.2f)))
+        feed(tracker, List(4) { c4(0.6f) })
+        val stop = feed(tracker, listOf(c4(0.55f, minLevel = 0.2f)))
         assertEquals(listOf(null), stop.onsets())
-        val again = feed(tracker, listOf(note(60, 0.6f)))
+        val again = feed(tracker, listOf(c4(0.6f)))
         assertEquals(listOf(NoteOnsetTracker.Onset(60, fresh = true)), again.map { it.onset })
         assertEquals(60, tracker.sounding)
-        assertTrue("the note going on is not new again", feed(tracker, List(3) { note(60, 0.6f) }).all { it.onset == null })
+        assertTrue("the note going on is not new again", feed(tracker, List(3) { c4(0.6f) }).all { it.onset == null })
     }
 
     @Test
     fun `a wobble that never falls far is no new note`() {
         val tracker = NoteOnsetTracker()
-        feed(tracker, List(4) { note(60, 0.6f) })
-        val wobble = feed(tracker, listOf(note(60, 0.58f, minLevel = 0.5f), note(60, 0.6f), note(60, 0.6f)))
+        feed(tracker, List(4) { c4(0.6f) })
+        val wobble = feed(tracker, listOf(c4(0.58f, minLevel = 0.5f), c4(0.6f), c4(0.6f)))
         assertTrue(wobble.all { it.onset == null })
     }
 
@@ -177,7 +177,7 @@ class NoteOnsetTrackerTest {
         val tracker = NoteOnsetTracker()
         val results = feed(
             tracker,
-            listOf(note(60, 0.5f), note(60, 0.6f), note(60, 0.7f, minLevel = 0.2f), note(60, 0.7f, minLevel = 0.2f), note(60, 0.7f), note(60, 0.7f)),
+            listOf(c4(0.5f), c4(0.6f), c4(0.7f, minLevel = 0.2f), c4(0.7f, minLevel = 0.2f), c4(0.7f), c4(0.7f)),
         )
         assertEquals(listOf(null, null, 60, null, null, null), results.onsets())
     }
@@ -185,8 +185,8 @@ class NoteOnsetTrackerTest {
     @Test
     fun `a stop followed by silence is the end of the note, not a note started again`() {
         val tracker = NoteOnsetTracker()
-        feed(tracker, List(4) { note(60, 0.6f) })
-        feed(tracker, listOf(note(60, 0.55f, minLevel = 0.2f)))
+        feed(tracker, List(4) { c4(0.6f) })
+        feed(tracker, listOf(c4(0.55f, minLevel = 0.2f)))
         val gone = feed(tracker, List(NoteOnsetTracker.ONSET_GAP_FRAMES) { PitchFrame(null, 0.0, 0.1f) })
         assertTrue(gone.all { it.onset == null })
         assertNull(tracker.sounding)
@@ -226,8 +226,8 @@ class NoteOnsetTrackerTest {
     fun `a smaller stop drop hears a shallower tongued stop`() {
         // A dip of 0.09 under the note's level: too shallow for STOP_DROP (0.12), a stop for 0.08.
         fun run(tracker: NoteOnsetTracker): List<Int?> {
-            feed(tracker, List(4) { note(60, 0.6f) })
-            return feed(tracker, listOf(note(60, 0.58f, minLevel = 0.51f), note(60, 0.65f))).onsets()
+            feed(tracker, List(4) { c4(0.6f) })
+            return feed(tracker, listOf(c4(0.58f, minLevel = 0.51f), c4(0.65f))).onsets()
         }
         assertEquals(listOf(null, null), run(NoteOnsetTracker()))
         assertEquals(listOf(null, 60), run(NoteOnsetTracker(rules = NoteOnsetTracker.Rules(stopDrop = 0.08f))))
@@ -366,9 +366,9 @@ class NoteOnsetTrackerTest {
     @Test
     fun `a tongued restart starts at its onset`() {
         val restart = NoteOnsetTracker()
-        feed(restart, List(4) { note(60, 0.6f) })
-        feed(restart, listOf(note(60, 0.55f, minLevel = 0.2f)))
-        val again = feed(restart, listOf(note(60, 0.6f))).single()
+        feed(restart, List(4) { c4(0.6f) })
+        feed(restart, listOf(c4(0.55f, minLevel = 0.2f)))
+        val again = feed(restart, listOf(c4(0.6f))).single()
         assertEquals(NoteOnsetTracker.Onset(60, fresh = true), again.onset)
         assertEquals("the stop's frame is not the new note's", 0, again.leadFrames)
     }

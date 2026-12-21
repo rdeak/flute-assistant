@@ -17,7 +17,6 @@ import hr.bertlab.fluteassistant.domain.score.NoteValue.DOTTED_QUARTER
 import hr.bertlab.fluteassistant.domain.score.NoteValue.EIGHTH
 import hr.bertlab.fluteassistant.domain.score.NoteValue.HALF
 import hr.bertlab.fluteassistant.domain.score.NoteValue.QUARTER
-import hr.bertlab.fluteassistant.domain.score.Silence
 import hr.bertlab.fluteassistant.domain.score.n
 import hr.bertlab.fluteassistant.domain.score.s
 import org.junit.Assert.assertEquals

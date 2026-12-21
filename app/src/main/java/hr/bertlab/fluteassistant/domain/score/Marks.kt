@@ -41,7 +41,7 @@ data class Marks(
      * [joinedWith], with the articulations of both: two sets of marks read for one note (a direction's and the note's own,
      * a chord's notes').
      */
-    fun unitedWith(other: Marks): Marks = joinedWith(other).let { it.copy(articulations = articulations + other.articulations) }
+    fun unitedWith(other: Marks): Marks = joinedWith(other).copy(articulations = articulations + other.articulations)
 
     /**
      * The marks one written piece of an item with these marks carries, as a book prints them: the articulations, the

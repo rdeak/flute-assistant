@@ -39,9 +39,9 @@ object LogLine {
         val token = StringBuilder()
         var quoted = false
         for (c in line) {
-            when {
-                c == '"' -> quoted = !quoted
-                c == ' ' && !quoted -> if (token.isNotEmpty()) {
+            when (c) {
+                '"' -> quoted = !quoted
+                ' ' if !quoted -> if (token.isNotEmpty()) {
                     out += token.toString()
                     token.clear()
                 }

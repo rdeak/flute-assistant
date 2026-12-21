@@ -27,6 +27,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.pow
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TunerViewModelTest : TunerVmTestBase() {
@@ -308,23 +309,23 @@ class TunerViewModelTest : TunerVmTestBase() {
         )
 
         steady(440.0) // the speaker, not the child: ignored
-        advanceTimeBy(TunerViewModel.REFERENCE_TONE_MS - 1L)
+        advanceTimeBy((TunerViewModel.REFERENCE_TONE_MS - 1L).milliseconds)
         assertNull(vm.state.value.reading)
         assertEquals("the note sounds for its whole length", 0, tonePlayer.stopCount)
 
         // The note is over, and the tuner is about to listen: the note is hushed, not let ring. Its room would ring
         // on for two seconds, and the microphone would read it as a note (on the user's phone e1's as e2).
-        advanceTimeBy(2)
+        advanceTimeBy(2.milliseconds)
         assertEquals(1, tonePlayer.stopCount)
 
         // The hush fades, and the last of it is on its way through the speaker to the microphone: still ignored.
-        advanceTimeBy(TunerViewModel.REFERENCE_QUIET_MS - 3L)
+        advanceTimeBy((TunerViewModel.REFERENCE_QUIET_MS - 3L).milliseconds)
         assertTrue(vm.state.value.isPlayingReference)
         steady(440.0)
         runCurrent()
         assertNull(vm.state.value.reading)
 
-        advanceTimeBy(3)
+        advanceTimeBy(3.milliseconds)
         assertFalse(vm.state.value.isPlayingReference)
         assertEquals("hushed once", 1, tonePlayer.stopCount)
         steady(440.0)
@@ -390,7 +391,7 @@ class TunerViewModelTest : TunerVmTestBase() {
         silent(ListenRules.HOLD_FRAMES)
         vm.playTargetNote()
         assertEquals(TunerLine.Listen, vm.state.value.line)
-        advanceTimeBy(TunerViewModel.REFERENCE_TONE_MS + TunerViewModel.REFERENCE_QUIET_MS + 1L)
+        advanceTimeBy((TunerViewModel.REFERENCE_TONE_MS + TunerViewModel.REFERENCE_QUIET_MS + 1L).milliseconds)
         assertEquals("nor after the note", TunerLine.PlayNote(69), vm.state.value.line)
     }
 
@@ -453,7 +454,7 @@ class TunerViewModelTest : TunerVmTestBase() {
         vm.playTargetNote()
         assertEquals(Hearing.CLEAR, vm.state.value.hearing)
         repeat(HearingTracker.UNCLEAR_FRAMES) { engine.frames.tryEmit(quiet(0.6f)) } // the speaker, ignored
-        advanceTimeBy(TunerViewModel.REFERENCE_TONE_MS + TunerViewModel.REFERENCE_QUIET_MS + 1L)
+        advanceTimeBy((TunerViewModel.REFERENCE_TONE_MS + TunerViewModel.REFERENCE_QUIET_MS + 1L).milliseconds)
         assertEquals(Hearing.CLEAR, vm.state.value.hearing)
     }
 

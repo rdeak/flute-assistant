@@ -15,16 +15,16 @@ class MetronomeRendererTest {
     private val sampleRate = 48_000
     private val block = 480 // divides one second of audio evenly
 
-    /** Renders [totalFrames] in fixed blocks, returning all events and the concatenated audio. */
-    private fun renderSeconds(config: MetronomeConfig, totalFrames: Int): Pair<List<ClickEvent>, FloatArray> {
+    /** Renders one second in fixed blocks, returning all events and the concatenated audio. */
+    private fun renderOneSecond(config: MetronomeConfig): Pair<List<ClickEvent>, FloatArray> {
         val renderer = MetronomeRenderer(sampleRate)
-        val audio = FloatArray(totalFrames)
+        val audio = FloatArray(sampleRate)
         val events = mutableListOf<ClickEvent>()
         val buffer = FloatArray(block)
         var pos = 0
-        while (pos < totalFrames) {
+        while (pos < sampleRate) {
             events += renderer.render(buffer, config)
-            buffer.copyInto(audio, pos, 0, minOf(block, totalFrames - pos))
+            buffer.copyInto(audio, pos, 0, minOf(block, sampleRate - pos))
             pos += block
         }
         return events to audio
@@ -32,7 +32,7 @@ class MetronomeRendererTest {
 
     @Test
     fun `one second at 120 bpm contains two clicks`() {
-        val (events, audio) = renderSeconds(MetronomeConfig(bpm = 120), sampleRate)
+        val (events, audio) = renderOneSecond(MetronomeConfig(bpm = 120))
         assertEquals(listOf(0L, 24_000L), events.map { it.frame })
         assertEquals(listOf(BeatStrength.STRONG, BeatStrength.WEAK), events.map { it.strength })
 
@@ -57,7 +57,7 @@ class MetronomeRendererTest {
     @Test
     fun `the clicks keep the loudness the volume control left them at`() {
         // The accent is synthesized to a 0.9 peak and played at the fixed 0.8 gain; a plain beat at 0.7 of that.
-        val (_, audio) = renderSeconds(MetronomeConfig(bpm = 120), sampleRate)
+        val (_, audio) = renderOneSecond(MetronomeConfig(bpm = 120))
         assertEquals(0.72f, audio.take(24_000).maxOf { abs(it) }, 0.001f)
         assertEquals(0.504f, audio.drop(24_000).maxOf { abs(it) }, 0.001f)
     }
@@ -66,7 +66,7 @@ class MetronomeRendererTest {
     fun `a silent session renders silence and counts its clicks`() {
         // Listen to me's tick switched off (since 2026-11-27): the session runs and says its clicks, and nothing is heard.
         val config = MetronomeConfig(bpm = 120)
-        val (heard, _) = renderSeconds(config, sampleRate)
+        val (heard, _) = renderOneSecond(config)
         val renderer = MetronomeRenderer(sampleRate, audible = false)
         val buffer = FloatArray(block)
         val events = mutableListOf<ClickEvent>()

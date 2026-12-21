@@ -8,8 +8,6 @@ import android.content.ContextWrapper
 import android.content.SharedPreferences
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
-import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.notes.ChromaticScale
 import hr.bertlab.fluteassistant.domain.notes.KeyArpeggio
 import hr.bertlab.fluteassistant.domain.notes.KeyScale

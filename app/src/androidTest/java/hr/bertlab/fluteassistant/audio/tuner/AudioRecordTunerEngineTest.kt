@@ -21,6 +21,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The engine's [AudioTap] on a real microphone (the emulator's: silence under `-no-audio`, which
@@ -63,7 +65,7 @@ class AudioRecordTunerEngineTest {
         val frames = AtomicInteger()
 
         val job = launch { engine.pitchFrames().collect { frames.incrementAndGet() } }
-        withTimeout(10_000) { while (frames.get() < 10) delay(20) }
+        withTimeout(10.seconds) { while (frames.get() < 10) delay(20.milliseconds) }
         // cancel() marks the engine's producer canceled before it returns; the hop its blocking
         // read is in the middle of returns up to 43 ms later and must not reach the tap.
         job.cancel()
@@ -92,7 +94,7 @@ class AudioRecordTunerEngineTest {
         val frames = java.util.Collections.synchronizedList(mutableListOf<PitchFrame>())
 
         val job = launch { engine.pitchFrames().collect { frames += it } }
-        withTimeout(10_000) { while (frames.size < 30) delay(20) }
+        withTimeout(10.seconds) { while (frames.size < 30) delay(20.milliseconds) }
         job.cancel()
         job.join()
 

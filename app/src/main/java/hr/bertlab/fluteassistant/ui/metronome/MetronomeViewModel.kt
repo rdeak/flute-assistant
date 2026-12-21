@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Unidirectional data flow: the screen renders [state] and calls the intent methods below.
@@ -72,7 +73,7 @@ class MetronomeViewModel @Inject constructor(
                 if (event.sessionId != activeSession) return@collect
                 // Hold the visual until the click is actually audible (compensates output latency).
                 val waitMillis = event.msUntilAudible()
-                if (waitMillis > 0) delay(waitMillis)
+                if (waitMillis > 0) delay(waitMillis.milliseconds)
                 // Playback may have stopped while we waited: never light an LED on a stopped metronome.
                 if (event.sessionId != activeSession || !_state.value.isPlaying) return@collect
                 _state.update { it.copy(currentBeat = event.click.beatIndex, beatPulse = it.beatPulse + 1) }

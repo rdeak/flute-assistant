@@ -1164,7 +1164,7 @@ class BeatRunTest {
         assertTrue(run.listening.ended)
         assertNull(run.listening.often)
         val endsAt = play.clicksAt(play.steps.last())
-        assertTrue("ended at $endsAt clicks, after the rest's end at 3", endsAt >= 3.0 && endsAt < 3.5)
+        assertTrue("ended at $endsAt clicks, after the rest's end at 3", endsAt in 3.0..<3.5)
     }
 
     @Test

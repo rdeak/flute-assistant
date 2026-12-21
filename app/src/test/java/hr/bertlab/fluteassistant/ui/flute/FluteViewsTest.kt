@@ -342,7 +342,7 @@ class FluteViewsTest : FluteVmTestBase() {
     @Test
     fun `every act that changes the screen or starts something takes the refusal's line away, and a key does not`() = runTest(dispatcher) {
         val vm = loaded(tune)
-        val acts = listOf<Pair<String, () -> Unit>>(
+        val acts = listOf(
             "the lines" to { vm.openWriting(Part.FLUTE) },
             "the knob" to { vm.openSpeed() },
             "the tune's tab" to { vm.openSlots() },

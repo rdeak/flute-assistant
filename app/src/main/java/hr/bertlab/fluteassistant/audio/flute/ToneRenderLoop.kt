@@ -80,7 +80,7 @@ internal sealed interface ToneCommand {
 
 /**
  * The render thread's loop body, pure Kotlin so the close path can be tested on the JVM: while
- * [running] it applies the queued commands and renders the next block into [block]; once it is
+ * `running` it applies the queued commands and renders the next block into [block]; once it is
  * not, it hushes what sounds (a note and the rooms that ring: bounded), then writes one track buffer's worth of
  * silence so the end of the fade is played out rather than flushed with the track, and then
  * says it is done. A retired loop never touches the queue, and the queue is the loop's own:

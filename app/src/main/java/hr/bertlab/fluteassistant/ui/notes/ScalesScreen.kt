@@ -92,10 +92,10 @@ import java.util.Locale
  */
 
 /**
- * The words of the line for [scales]: the note a line names (the tonic at the start, the one shown after a second miss) is the
+ * The words of the line for the game's state ([scaleLineWords]): the note a line names (the tonic at the start, the one shown after a second miss) is the
  * round's wanted note as written, with its octave figure raised as the flute's "Get ready" has it, and [spoken] the same
  * words as one plain string for [AnnouncedLine], which says them without the emoji. A line that names a note has one to
- * name: [ScaleState.line] is worked out from the notes played, and its last is "That's it!".
+ * name: [hr.bertlab.fluteassistant.domain.notes.ScaleState.line] is worked out from the notes played, and its last is "That's it!".
  */
 private class ScaleLineWords(val shown: AnnotatedString, val spoken: String)
 
@@ -123,8 +123,8 @@ private fun scaleLineWords(scales: ScaleUiState): ScaleLineWords {
  * the error color, that the microphone failed, as on the tuner and in Hold. "That's it!" bounces in. It shrinks to
  * [WordFloor] before it cuts a word (the longest Croatian line stays whole at twice the text on a 360 dp phone), and a caller
  * short of room breaks it between words ([maxLines]). A screen reader hears each new line by itself, without its emoji
- * ([AnnouncedLine], since 2026-12-02), "Try again" again for each new miss ([ScaleState.missCount]: the words are the same
- * for a miss on another note), and the line as it comes ([sayOnArrival], as Hold's does): the staff's spoken name names no
+ * ([AnnouncedLine], since 2026-12-02), "Try again" again for each new miss ([hr.bertlab.fluteassistant.domain.notes.ScaleState.missCount]: the words are the same
+ * for a miss on another note), and the line as it comes (`sayOnArrival`, as Hold's does): the staff's spoken name names no
  * note, so "Start on G4" is how a screen reader's user is told the tonic, and nothing else says it on the tile, on Yes at the
  * microphone card or on Again. The line is quiet for [hr.bertlab.fluteassistant.ui.common.SAY_ANEW_MS] first, so the words are
  * a change to a line the screen reader knows.

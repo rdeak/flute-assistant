@@ -321,7 +321,7 @@ internal object ScalePickTrayGeometry {
      * The room for the corner button's rows across (2026-12-08, spec `2026-12-08-scales-bigger-staff-and-pick-tray-design.md`, "A phone on its
      * side"): the column's width less [SidewaysGeometry.PICK_DOT_INSET] either side, as the notes games' dots keep it, 98 dp in the 116 dp
      * column and 82 in the 100 dp one. A column is a whole number of dp, and a layout can report it a pixel off (99.98), so the width is
-     * rounded: a row of a mark and five 12 dp beads is exactly 82 dp, and is not one bead short for a pixel. [corner]'s [width].
+     * rounded: a row of a mark and five 12 dp beads is exactly 82 dp, and is not one bead short for a pixel. [corner]'s `width`.
      */
     fun cornerRowsRoom(columnWidth: Float): Float = round(columnWidth) - 2 * SidewaysGeometry.PICK_DOT_INSET
 

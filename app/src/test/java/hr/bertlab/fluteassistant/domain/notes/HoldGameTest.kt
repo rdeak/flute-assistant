@@ -329,10 +329,10 @@ class HoldGameTest {
 
     // ---- Pushed, out of air, and sound with no note (Task 4) ----
 
-    /** A note held 600 ms as it began, then [ms] of it [louder] and [sharper]: the states of the second part. */
-    private fun pushing(ms: Double, louder: Float, sharper: Double, game: HoldGame = game(67, beats = 4)): List<HoldState> {
+    /** A note held 600 ms as it began, then 600 ms more of it [louder] and [sharper]: the states of the second part. */
+    private fun pushing(louder: Float, sharper: Double, game: HoldGame = game(67, beats = 4)): List<HoldState> {
         game.hear(tone(67, 600.0))
-        return game.each(tone(67, ms, level = 0.75f + louder, cents = sharper))
+        return game.each(tone(67, 600.0, level = 0.75f + louder, cents = sharper))
     }
 
     @Test
@@ -348,12 +348,12 @@ class HoldGameTest {
 
     @Test
     fun `louder alone is not pushed`() {
-        assertTrue(pushing(600.0, louder = 0.10f, sharper = 0.0).none { it.pushed })
+        assertTrue(pushing(louder = 0.10f, sharper = 0.0).none { it.pushed })
     }
 
     @Test
     fun `sharper alone is not pushed`() {
-        assertTrue(pushing(600.0, louder = 0f, sharper = 12.0).none { it.pushed })
+        assertTrue(pushing(louder = 0f, sharper = 12.0).none { it.pushed })
     }
 
     @Test
@@ -366,7 +366,7 @@ class HoldGameTest {
     @Test
     fun `it ends when she eases`() {
         val game = game(67, beats = 4)
-        assertTrue(pushing(600.0, louder = 0.10f, sharper = 8.0, game).last().pushed)
+        assertTrue(pushing(louder = 0.10f, sharper = 8.0, game).last().pushed)
         val eased = game.hear(tone(67, 300.0))
         assertFalse(eased.pushed)
         assertEquals(HoldLine.STEADY, eased.line)
@@ -429,7 +429,7 @@ class HoldGameTest {
         val rules = HoldRules().with("pushCents", 20.0)
         assertEquals(20.0, rules.pushCents, 0.0)
         val game = game(67, beats = 4, rules = rules)
-        assertTrue(pushing(600.0, louder = 0.10f, sharper = 8.0, game).none { it.pushed })
+        assertTrue(pushing(louder = 0.10f, sharper = 8.0, game).none { it.pushed })
     }
 
     @Test

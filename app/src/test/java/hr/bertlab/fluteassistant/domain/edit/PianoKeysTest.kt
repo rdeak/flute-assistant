@@ -24,7 +24,7 @@ class PianoKeysTest {
     }
 
     @Test
-    fun `with the sign the letters write C♯ E♭ F♯ G♯ B♭, and D and A write none`() {
+    fun `with the sign the letters write C sharp, E flat, F sharp, G sharp, B flat, and D and A write none`() {
         assertEquals(listOf(49, null, 51, 54, 56, null, 58), (0..6).map { PianoKeys.inOctave(it, signed = true, 3) })
         assertEquals(37, PianoKeys.inOctave(0, signed = true, 2)) // C♯2
         assertEquals(82, PianoKeys.inOctave(6, signed = true, 5)) // B♭5

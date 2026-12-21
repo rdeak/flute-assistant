@@ -369,9 +369,9 @@ class TuningGuideTest {
     /** The Stage's 20 dp padding and 3 dp border, each side. */
     private val stageChrome = 46.dp
 
-    /** The guide's button names in [language]: Back, Next, Close, OK. */
     private class Names(val back: String, val next: String, val close: String, val ok: String)
 
+    /** The guide's button names in [language]: Back, Next, Close, OK. */
     private fun names(language: Locale) = resourcesIn(language).let {
         Names(it.getString(R.string.tune_guide_back), it.getString(R.string.tune_guide_next), it.getString(R.string.tune_guide_close), it.getString(R.string.tune_guide_done))
     }

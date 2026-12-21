@@ -168,7 +168,7 @@ class PageGeometryTest {
     fun `upright the knob's air takes 8 dp from the page, 391 at 618, 424 on an A55`() {
         assertEquals(8f, PageGeometry.ROW_AIR, 0f)
         assertEquals(67f, PageGeometry.ROW, 0f)
-        assertEquals(PageGeometry.pageInner(618f) + 8f, 618f - 20f - 59f - 16f - 92f - 32f, 0.001f)
+        assertEquals(618f - 20f - 59f - 16f - 92f - 32f, PageGeometry.pageInner(618f) + 8f, 0.001f)
     }
 
     /** On its side the tab less the margins over and under, the row and the page's padding. */
@@ -305,9 +305,10 @@ class PageGeometryTest {
      * An upright flute-alone page keeps a row at its top for the words that say what a tap and a hold do (the piano folded,
      * or none), so the flute and the 🎹 strip share what is left; the flute never stands above the row's foot.
      */
+    @Suppress("KotlinMisorderedAssertEqualsArguments")
     @Test
     fun `an upright flute-alone page keeps the words row over the flute and the strip under it`() {
-        val height = StaffGeometry.totalHeight(true, true)
+        val height = StaffGeometry.totalHeight(namesRow = true, marksRow = true)
         val scale = PageGeometry.scale(391f, 0f, 0f, piano = null)
         assertEquals((391f - PageGeometry.WORDS_ROW - PageGeometry.PIANO_STRIP) / height, scale, 0.001f)
         assertEquals(1.23f, scale, 0.005f)
@@ -350,7 +351,7 @@ class PageGeometryTest {
 
     /**
      * The flute's 🗑️ (since 2026-12-17): its middle in the room before the first step, never so far right that its 48 dp touch
-     * box reaches the first step's (a hold there chooses the part), and never further left than [least].
+     * box reaches the first step's (a hold there chooses the part), and never further left than `least`.
      */
     @Test
     fun `the flute's bin stands in the room before the first step and its touch box never reaches it`() {
@@ -375,7 +376,7 @@ class PageGeometryTest {
 
     /**
      * The final review of stage 2: down the part, the flute's bin stands on the names row's middle, but never so low that its
-     * touch box (its face and its shadow) passes the part's foot, and none where its face would come within [BIN_AIR] of the
+     * touch box (its face and its shadow) passes the part's foot, and none where its face would come within [PageGeometry.BIN_AIR] of the
      * clef's foot over it.
      */
     @Test

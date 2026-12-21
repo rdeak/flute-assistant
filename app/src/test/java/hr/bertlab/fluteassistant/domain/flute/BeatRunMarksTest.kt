@@ -161,7 +161,7 @@ class BeatRunMarksTest {
             if (slot.item !is Sounding || random.nextDouble() < 0.1) continue
             val from = maxOf(slot.start + random.nextDouble(-0.5, 0.9), free + 0.05)
             val to = from + (slot.end - slot.start) * random.nextDouble(0.2, 2.0)
-            played += Played((slot.item as Sounding).midi, from, to, slot.start, slot.end)
+            played += Played(slot.item.midi, from, to, slot.start, slot.end)
             free = to
         }
         val marked = tune.map { item ->
@@ -194,7 +194,7 @@ class BeatRunMarksTest {
                 val now = withMarks[index]
                 val forgiven = was in FORGIVEN && now != null && harshness(now) < harshness(was!!)
                 assertTrue("round $round, step $index: $was, marked $now\n$tune\n$marked\n$played", now == was || forgiven)
-                if (forgiven) forgivenSeen += was!!
+                if (forgiven) forgivenSeen += was
             }
         }
         assertEquals("the random playing reaches every rule", FORGIVEN, forgivenSeen)
@@ -244,7 +244,7 @@ class BeatRunMarksTest {
                 val now = withMarks[index]
                 val forgiven = was in forgivable && now != null && harshness(now) < harshness(was!!)
                 assertTrue("round $round, step $index: $was, marked $now\n$tune\n$marked\n$played", now == was || forgiven)
-                if (forgiven) forgivenSeen += was!!
+                if (forgiven) forgivenSeen += was
             }
         }
         assertTrue("enough rounds: $rounds", rounds >= 60)

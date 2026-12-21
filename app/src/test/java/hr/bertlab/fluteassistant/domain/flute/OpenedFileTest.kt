@@ -109,7 +109,7 @@ class OpenedFileTest {
     /** Design section 5: until the keys can write a file's spelling, a step a key replaces is in the app's. */
     @Test
     fun `a file's note replaced by a key is written the app's way and the rest stays`() {
-        val file = taken(read(byHand(Pitch(Letter.D, 1, 5)).let { s -> s.copy(measures = listOf(Measure(listOf(Pitched(Pitch(Letter.D, 1, 5), NoteValue.HALF), Pitched(Pitch(Letter.E, 0, 5), NoteValue.HALF))))) }))
+        val file = taken(read(byHand(Pitch(Letter.D, 1, 5)).copy(measures = listOf(Measure(listOf(Pitched(Pitch(Letter.D, 1, 5), NoteValue.HALF), Pitched(Pitch(Letter.E, 0, 5), NoteValue.HALF)))))))
         val writer = ScoreWriter(file)
         writer.chooseOctave(2)
         writer.choose(0)
@@ -166,7 +166,7 @@ class OpenedFileTest {
     /** Every note a gap (a jig all in triplets, M5): what the parent reads is that the app cannot write it yet. */
     @Test
     fun `a file whose every note is a gap cannot be written yet`() =
-        assertEquals(Refusal.NOT_WRITTEN_YET, reason(read(Score(TimeSignature.FOUR_FOUR, 100, listOf(Measure(emptyList()))), Gap.VALUE)))
+        assertEquals(NOT_WRITTEN_YET, reason(read(Score(TimeSignature.FOUR_FOUR, 100, listOf(Measure(emptyList()))), Gap.VALUE)))
 
     /** A reader never hands one over ([hr.bertlab.fluteassistant.data.musicxml.MusicXmlFile] drops them); the check does not lean on that. */
     @Test

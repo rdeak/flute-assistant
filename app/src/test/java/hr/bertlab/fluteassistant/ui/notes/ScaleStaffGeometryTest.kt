@@ -58,6 +58,7 @@ class ScaleStaffGeometryTest {
     }
 
     /** The ledger lines are `StaffNotes`' own, for any place: c1's line under the staff, and every line over it up to the note. */
+    @Suppress("KotlinMisorderedAssertEqualsArguments")
     @Test
     fun `ledger lines run from c1 to c4`() {
         assertEquals(listOf(0), StaffNotes.ledgerLinesFor(0))
@@ -174,7 +175,7 @@ class ScaleStaffGeometryTest {
     @Test
     fun `at the cap a sharp stands clear of the head before it`() {
         val gap = ScaleStaffGeometry.MAX_LINE_GAP
-        val sharpLeft = -ScaleStaffGeometry.signOffset(Accidental.SHARP, gap) + ScaleStaffGeometry.signHalfWidth(Accidental.SHARP, gap)
+        val sharpLeft = -ScaleStaffGeometry.signOffset(SHARP, gap) + ScaleStaffGeometry.signHalfWidth(SHARP, gap)
         assertTrue(ScaleStaffGeometry.COLUMN_STEP - ScaleStaffGeometry.headHalfWidth(gap) - sharpLeft >= 8f)
     }
 
@@ -200,11 +201,12 @@ class ScaleStaffGeometryTest {
             assertEquals("its em is four spaces", 4 * gap, ScaleStaffGeometry.glyphEm(gap), 0.001f)
             assertEquals("a head's width", 1.18f * gap, 2 * ScaleStaffGeometry.headHalfWidth(gap), 0.001f)
             assertEquals("the clef's width", 2.684f * gap, ScaleStaffGeometry.clefWidth(gap), 0.001f)
-            assertEquals("a sharp's width", 0.996f * gap, 2 * ScaleStaffGeometry.signHalfWidth(Accidental.SHARP, gap), 0.001f)
+            assertEquals("a sharp's width", 0.996f * gap, 2 * ScaleStaffGeometry.signHalfWidth(SHARP, gap), 0.001f)
         }
     }
 
     /** Hear's ink edge, 2.5 dp on its head about 21 dp tall on the user's phone, in proportion on ours. */
+    @Suppress("KotlinMisorderedAssertEqualsArguments")
     @Test
     fun `the ink edge is Hear's in proportion to the head`() {
         val hearHead = NoteStaffSymbols.HEAD_SHARE * 47f // Hear's head on the user's phone: a line gap of about 47 dp
@@ -220,6 +222,7 @@ class ScaleStaffGeometryTest {
         assertTrue("never none, however narrow", ScaleStaffGeometry.columns(100f, KeySignature(-4)) >= 1)
     }
 
+    @Suppress("KotlinMisorderedAssertEqualsArguments")
     @Test
     fun `the newest stand at the right and older ones go a note at a time`() {
         assertEquals(4..8, ScaleStaffGeometry.shownPlayed(9, 5))
@@ -251,6 +254,7 @@ class ScaleStaffGeometryTest {
         }
     }
 
+    @Suppress("KotlinConstantConditions", "SimplifyBooleanWithConstants")
     @Test
     fun `the sizes are the drawing's`() {
         assertEquals(44f, ScaleStaffGeometry.COLUMN_STEP, 0f)
@@ -396,7 +400,7 @@ class ScaleStaffGeometryTest {
     }
 
     /**
-     * The five stages of [ScaleStaffGeometry.dotsLook], each at its edge (a row of [total] dots of [size] and [gap] is `total * (size + gap) - gap`
+     * The five stages of [ScaleStaffGeometry.dotsLook], each at its edge (a row of `total` dots of `size` and `gap` is `total * (size + gap) - gap`
      * wide): the row fits at 12 and 4; 12 dp dots closer down to a gap of 2; smaller dots 2 apart down to 7 dp; 7 dp dots closer down to 0.6;
      * smaller dots 0.6 apart. A hair under an edge the next stage begins from where this one ended.
      */
@@ -618,6 +622,7 @@ class ScaleStaffGeometryTest {
         }
     }
 
+    @Suppress("KotlinMisorderedAssertEqualsArguments")
     @Test
     fun `the dots of two octaves fill a 320 dp row inside the card with room for their rise`() {
         val look = ScaleStaffGeometry.dotsLook(29, 320f)
@@ -738,7 +743,7 @@ class ScaleStaffGeometryTest {
                 // The first note at rest: its head with the widest sign it can carry, and its name's pill.
                 val head = ScaleStaffGeometry.headX(0, 0f, columns, first)
                 val pillLeft = head - ScaleStaffGeometry.PILL_WIDTH / 2
-                val headLeft = head + ScaleStaffGeometry.signOffset(Accidental.SHARP, gap) - ScaleStaffGeometry.signHalfWidth(Accidental.SHARP, gap)
+                val headLeft = head + ScaleStaffGeometry.signOffset(SHARP, gap) - ScaleStaffGeometry.signHalfWidth(SHARP, gap)
                 assertTrue("$says: the first pill's left edge $pillLeft is right of the last sign's $edge", pillLeft > edge)
                 assertTrue("$says: the first head's left edge with its sign $headLeft is right of the last sign's $edge", headLeft > edge)
                 assertTrue("$says: and right of the clef's $clefRight", headLeft > clefRight)
@@ -762,16 +767,16 @@ class ScaleStaffGeometryTest {
         val drawn = drawn(ScaleState(notes = notes), KeySignature(1))
         assertEquals(listOf(DrawnHead(g4, null, shown = true)), drawn.heads)
         assertEquals(false, drawn.slotAsks)
-        assertEquals(listOf(KeySignaturePlaces.Placed(10, Accidental.SHARP)), drawn.keySigns)
+        assertEquals(listOf(KeySignaturePlaces.Placed(10, SHARP)), drawn.keySigns)
     }
 
     @Test
     fun `a played note stands with its sign and the slot asks for the next`() {
         val notes = notesOf(d4, Mode.MAJOR, Span.TWO_OCTAVES)
-        val signs = List(notes.size) { if (it == 2) Accidental.SHARP else null }
+        val signs = List(notes.size) { if (it == 2) SHARP else null }
         val drawn = drawn(ScaleState(notes = notes, played = played(notes, 3)), KeySignature(2), signs = signs)
         assertEquals(notes.take(3), drawn.heads.map { it.pitch })
-        assertEquals(listOf(null, null, Accidental.SHARP), drawn.heads.map { it.sign })
+        assertEquals(listOf(null, null, SHARP), drawn.heads.map { it.sign })
         assertEquals(listOf(false, false, false), drawn.heads.map { it.shown })
         assertEquals(true, drawn.slotAsks)
     }
@@ -779,20 +784,20 @@ class ScaleStaffGeometryTest {
     @Test
     fun `older notes go off to the left and a sign stays with its note`() {
         val notes = notesOf(d4, Mode.MAJOR, Span.TWO_OCTAVES)
-        val signs = List(notes.size) { if (it == 6) Accidental.NATURAL else null }
+        val signs = List(notes.size) { if (it == 6) NATURAL else null }
         val drawn = drawn(ScaleState(notes = notes, played = played(notes, 9)), KeySignature(2), columns = 5, signs = signs)
         assertEquals(notes.subList(4, 9), drawn.heads.map { it.pitch })
-        assertEquals(listOf(null, null, Accidental.NATURAL, null, null), drawn.heads.map { it.sign })
+        assertEquals(listOf(null, null, NATURAL, null, null), drawn.heads.map { it.sign })
     }
 
     @Test
     fun `a shown note stands in the slot with its sign and no question`() {
         val notes = notesOf(d4, Mode.MAJOR, Span.TWO_OCTAVES)
-        val signs = List(notes.size) { if (it == 9) Accidental.SHARP else null }
+        val signs = List(notes.size) { if (it == 9) SHARP else null }
         val round = ScaleState(notes = notes, played = played(notes, 9), misses = 2)
         val drawn = drawn(round, KeySignature(2), signs = signs)
         assertEquals(notes.subList(4, 9) + notes[9], drawn.heads.map { it.pitch })
-        assertEquals(DrawnHead(notes[9], Accidental.SHARP, shown = true), drawn.heads.last())
+        assertEquals(DrawnHead(notes[9], SHARP, shown = true), drawn.heads.last())
         assertEquals(false, drawn.slotAsks)
     }
 

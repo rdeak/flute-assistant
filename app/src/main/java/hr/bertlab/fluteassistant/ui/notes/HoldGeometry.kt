@@ -37,7 +37,7 @@ internal object HoldGeometry {
     private const val SIDEWAYS_BESIDE = 16f + 16f + CHART_LEAST
 
     /** Half the height of a full balloon: 119.2. */
-    val RY_FULL: Float = RY0 * (1f + FULL_BEATS * STEP)
+    const val RY_FULL: Float = RY0 * (1f + FULL_BEATS * STEP)
 
     /** The balloon's scale [beats] full (fractions too): 1 before a breath. */
     fun scaleAt(beats: Double): Float = 1f + beats.toFloat() * STEP

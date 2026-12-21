@@ -292,7 +292,7 @@ class SustainedToneSynthTest {
             val hz = NoteMath.midiToFrequency(midi)
             val s = synth().apply { noteOn(hz, toneAmplitude(TONE_VOLUME), lengthMs = 2000, steady = true) }.render(2000)
             val level = s.levelMovesDb(STEADY_BY_MS, 1950)
-            val overtone = s.overtonesMoveDb(hz, STEADY_BY_MS, 1950)
+            val overtone = s.overtonesMoveDb(hz)
             val cents = centsHeard(s, sampleRate, midi, STEADY_BY_MS, 1950).maxOf { abs(it) }
             if (!(level in STEADY_MOVES_DB && overtone <= STEADY_OVERTONE_DB && cents <= STEADY_CENTS)) {
                 wrong += "$midi: level %.2f dB, an overtone %.2f dB, pitch %.2f c".format(Locale.ROOT, level, overtone, cents)
@@ -309,12 +309,12 @@ class SustainedToneSynthTest {
     private fun FloatArray.levelMovesDb(fromMs: Int, untilMs: Int): Double = levelMovesDb(sampleRate, fromMs, untilMs)
 
     /**
-     * How far the overtone that moves most does from [fromMs] to [untilMs], in dB, of those of the first eight within
+     * How far the overtone that moves most does from [STEADY_BY_MS] to 1950 ms, in dB, of those of the first eight within
      * 20 dB of the strongest: each one's power over 40 ms, a Hann's weights, 20 ms apart.
      */
-    private fun FloatArray.overtonesMoveDb(frequencyHz: Double, fromMs: Int, untilMs: Int): Double {
+    private fun FloatArray.overtonesMoveDb(frequencyHz: Double): Double {
         val window = samplesOf(40)
-        val starts = samplesOf(fromMs)..samplesOf(untilMs) - window step window / 2
+        val starts = samplesOf(STEADY_BY_MS)..samplesOf(1950) - window step window / 2
         val powers = (1..8).filter { it * frequencyHz < sampleRate * 0.45 }.map { k ->
             starts.map { start ->
                 DoubleArray(window) { this[start + it] * (0.5 - 0.5 * cos(2 * PI * it / (window - 1))) }.powerAt(2 * PI * k * frequencyHz / sampleRate)

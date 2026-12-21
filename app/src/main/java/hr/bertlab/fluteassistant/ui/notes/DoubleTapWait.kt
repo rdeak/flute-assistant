@@ -14,6 +14,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalViewConfiguration
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * What this holds sees no touch until a double tap's time has passed since it came up (`doubleTapTimeoutMillis`; nothing shows it):
@@ -34,7 +35,7 @@ internal fun Modifier.seesNoTouchForADoubleTap(): Modifier {
     val waitMillis = LocalViewConfiguration.current.doubleTapTimeoutMillis
     var waited by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        delay(waitMillis)
+        delay(waitMillis.milliseconds)
         waited = true
     }
     return pointerInput(waited) {

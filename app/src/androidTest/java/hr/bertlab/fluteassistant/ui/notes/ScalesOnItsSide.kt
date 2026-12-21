@@ -49,7 +49,7 @@ internal class ScalesOnItsSide(private val rule: ComposeContentTestRule) {
 
     var phone by mutableStateOf(Phone(915, 411))
     var sideways by mutableStateOf(true)
-    var language by mutableStateOf(Locale.ENGLISH)
+    var language: Locale by mutableStateOf(Locale.ENGLISH)
     var textScale by mutableStateOf(1f)
 
     /** The phone's Back, as the tests press it. */

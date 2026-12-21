@@ -232,7 +232,7 @@ class FluteNote(
     ] * scale
 
     /** The sample at [index] of the room's tail, from the moment the note is let go: nothing before it or past its end. */
-    fun tailAt(index: Int): Float = if (index < 0 || index >= tailLength) 0f else tail[tailFrom + index] * tailScale
+    fun tailAt(index: Int): Float = if (index !in 0..<tailLength) 0f else tail[tailFrom + index] * tailScale
 }
 
 /**

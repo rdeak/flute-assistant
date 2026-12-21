@@ -14,6 +14,7 @@ import hr.bertlab.fluteassistant.domain.score.n
 import hr.bertlab.fluteassistant.domain.score.score
 import hr.bertlab.fluteassistant.fakes.FakeLogger
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -34,6 +35,7 @@ import kotlin.coroutines.CoroutineContext
  * way in"), on real files under the test's cache folder: the same on the JVM (Robolectric) and on the emulator. What is
  * logged says how the file was labeled and how many bytes it had, never its name or address.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 class FileOpenerTest {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext

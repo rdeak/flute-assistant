@@ -40,6 +40,7 @@ class StaffNotesTest {
         assertEquals(listOf(12, 14, 16, 18, 20), StaffNotes.ledgerLinesFor(NoteSpelling.placeOf(96)))
     }
 
+    @Suppress("KotlinMisorderedAssertEqualsArguments")
     @Test
     fun `visible places stretch from the staff to the chosen ledger notes`() {
         assertEquals(1..11, StaffNotes.STAFF_POSITIONS) // d1 to g2 need no ledger line
@@ -60,6 +61,7 @@ class StaffNotesTest {
         assertSame("a black note is not offered", last, StaffNotes.toggled(last, 61))
     }
 
+    @Suppress("KotlinMisorderedAssertEqualsArguments")
     @Test
     fun `sanitize drops foreign notes and never returns empty`() {
         assertEquals(setOf(60), StaffNotes.sanitize(setOf(60, 61, 96)))

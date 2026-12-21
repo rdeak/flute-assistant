@@ -14,7 +14,6 @@ import hr.bertlab.fluteassistant.domain.score.Hairpin
 import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.Loudness
 import hr.bertlab.fluteassistant.domain.score.Marks
-import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.score.n
 import hr.bertlab.fluteassistant.domain.score.s
 import hr.bertlab.fluteassistant.domain.tuner.FluteRange
@@ -164,7 +163,7 @@ class MarkGeometryTest {
 
     @Test
     fun `a slur under marked notes takes its room under the staff, and none without marks`() {
-        val marks = Marks(setOf(Articulation.STACCATO, Articulation.ACCENT))
+        val marks = Marks(setOf(STACCATO, ACCENT))
         val plain = listOf(n(62, 4).copy(marks = marks), n(64, 4).copy(marks = marks))
         val slurred = listOf(n(62, 4).copy(marks = marks), n(64, 4, slurred = true).copy(marks = marks))
         assertEquals(MarkGeometry.SLUR_ROOM + StaffGeometry.SLUR_PILL_AIR - MarkGeometry.NAMES_AIR, MarkGeometry.under(slurred) - MarkGeometry.under(plain), 0.01f)

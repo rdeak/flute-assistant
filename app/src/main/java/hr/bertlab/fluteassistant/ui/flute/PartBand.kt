@@ -90,7 +90,7 @@ internal class PartPlace(
     val listState: LazyListState,
     val rowLeft: Dp,
 ) {
-    /** Where the part's first and last steps stand in [marks], found once: [ends] is read many times a frame. -1: not on the row. */
+    /** Where the part's first and last steps stand in `marks`, found once: [ends] is read many times a frame. -1: not on the row. */
     private val from = StaffGeometry.markOf(marks, part.first)
     private val to = StaffGeometry.markOf(marks, part.last)
 
@@ -180,7 +180,7 @@ internal fun PartBandLayer(place: PartPlace, top: Dp, bottom: Dp, modifier: Modi
                 val start = place.rowLeft.toPx()
                 val ends = place.ends(this)
                 val x = ends?.let { maxOf(start, start + it.left).roundToInt() } ?: 0
-                val end = ends?.let { minOf(constraints.maxWidth.toFloat(), start + it.right).roundToInt() } ?: x
+                val end = ends?.let { minOf(constraints.maxWidth.toFloat(), start + it.right).roundToInt() } ?: 0
                 val y = top.roundToPx()
                 val width = (end - x).coerceAtLeast(0)
                 val placeable = measurable.measure(Constraints.fixed(width, (bottom.roundToPx() - y).coerceAtLeast(0)))

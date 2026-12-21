@@ -90,7 +90,7 @@ class PianoPageTest {
         )
         // A held note a few ticks over a bar line, with room: its tied head is drawn.
         val over = PianoPage.of(withPiano(note(60, 96, 100)), tickWide)
-        assertEquals(listOf(setOf<Int>(), setOf(60)), over.chords.map { it.tiedIn })
+        assertEquals(listOf(setOf(), setOf(60)), over.chords.map { it.tiedIn })
     }
 
     @Test

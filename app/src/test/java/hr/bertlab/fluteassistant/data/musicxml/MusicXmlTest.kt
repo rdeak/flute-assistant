@@ -36,7 +36,8 @@ import kotlin.random.Random
 /** The MusicXML text a score is written as and read back from (spec 2026-11-26, "The file"), on the JVM. */
 class MusicXmlTest {
 
-    private fun resource(path: String): String = checkNotNull(javaClass.classLoader?.getResource(path)) { path }.readText()
+    /** The written file the plain score must come out as, from the test resources. */
+    private fun plainFile(): String = checkNotNull(javaClass.classLoader?.getResource("musicxml/plain.musicxml")).readText()
 
     /**
      * The official MusicXML 4.0 schema (test resources only, never in the app), its two imports resolved from the same
@@ -56,7 +57,7 @@ class MusicXmlTest {
 
     @Test
     fun `a score is written as the golden file`() =
-        assertEquals(resource("musicxml/plain.musicxml"), MusicXmlWriter.write(score(n(67, 4), n(69, 4), n(71, 12), n(72, 2), n(74, 2), n(76, 8))))
+        assertEquals(plainFile(), MusicXmlWriter.write(score(n(67, 4), n(69, 4), n(71, 12), n(72, 2), n(74, 2), n(76, 8))))
 
     @Test
     fun `every score comes back as it was`() {
@@ -151,7 +152,7 @@ class MusicXmlTest {
 
     @Test
     fun `a file from elsewhere reads to a regular score`() {
-        val text = resource("musicxml/plain.musicxml")
+        val text = plainFile()
             .replace(
                 "<score-partwise",
                 "<!DOCTYPE score-partwise PUBLIC \"-//Recordare//DTD MusicXML 4.0 Partwise//EN\" \"http://www.musicxml.org/dtds/partwise.dtd\">\n<score-partwise",
@@ -177,7 +178,7 @@ class MusicXmlTest {
     /** A number that is not a number (the final review of 2026-11-26: `NaN` crashed every start) is read as none. */
     @Test
     fun `a number that is not finite is read as none`() {
-        val plain = resource("musicxml/plain.musicxml")
+        val plain = plainFile()
         val notes = score(n(67, 4), n(69, 4), n(71, 12), n(72, 2), n(74, 2), n(76, 8))
         val noTempo = plain.replace("<per-minute>100</per-minute>", "<per-minute>NaN</per-minute>").replace("<sound tempo=\"100\"/>", "<sound tempo=\"NaN\"/>")
         assertEquals(notes.copy(tempo = MetronomeConfig.DEFAULT_BPM), MusicXmlReader.read(noTempo))
@@ -189,7 +190,7 @@ class MusicXmlTest {
     /** A speed off the speed knob's ring, from a file from elsewhere, is brought onto it, as opening a book does. */
     @Test
     fun `a speed off the ring is brought onto it`() {
-        val plain = resource("musicxml/plain.musicxml")
+        val plain = plainFile()
         assertEquals(TempoBand.MIN_BPM, MusicXmlReader.read(plain.replace("<per-minute>100</per-minute>", "<per-minute>-5</per-minute>")).tempo)
         assertEquals(TempoBand.MAX_BPM, MusicXmlReader.read(plain.replace("<per-minute>100</per-minute>", "<per-minute>999</per-minute>")).tempo)
     }
@@ -197,7 +198,7 @@ class MusicXmlTest {
     /** Whatever the parser trips on in a file is a [MusicXmlException], never a crash: a character it cannot hold. */
     @Test
     fun `what the reader trips on is refused, not thrown`() {
-        val text = resource("musicxml/plain.musicxml").replace("<part-name>Flute</part-name>", "<part-name>&#99999999999;</part-name>")
+        val text = plainFile().replace("<part-name>Flute</part-name>", "<part-name>&#99999999999;</part-name>")
         assertThrows(MusicXmlException::class.java) { MusicXmlReader.read(text) }
     }
 

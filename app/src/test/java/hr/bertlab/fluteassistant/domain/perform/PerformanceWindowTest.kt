@@ -87,7 +87,7 @@ class PerformanceWindowTest {
             val window = whole.window(steps, throughEnd)
             val from = startOf(whole, steps.first)
             val to = endOf(whole, steps.last, throughEnd)
-            val inside = whole.moments.filter { it.atMs > from && it.atMs < to }.map { it.copy(atMs = it.atMs - from) }
+            val inside = whole.moments.filter { it.atMs in (from + 1)..<to }.map { it.copy(atMs = it.atMs - from) }
             assertTrue("$steps has moments inside", inside.isNotEmpty())
             assertEquals("$steps", inside, window.moments.filter { it.atMs > 0 && it.atMs < window.lengthMs })
             assertEquals("$steps", 0L, window.moments.first().atMs)
@@ -350,7 +350,7 @@ class PerformanceWindowTest {
         val whole = perform(items, twoParts)
         assertTrue(whole.window(-3..-1, throughEnd = false).moments.isEmpty())
         assertTrue(whole.window(-3..-1, throughEnd = true).moments.isEmpty())
-        assertTrue(whole.window(3..1, throughEnd = false).moments.isEmpty()) // an empty range
+        assertTrue(whole.window(IntRange(3, 1), throughEnd = false).moments.isEmpty()) // an empty range
         assertTrue(whole.window(20..25, throughEnd = false).moments.isEmpty())
         assertEquals(0L, whole.window(20..25, throughEnd = true).lengthMs)
         // One that reaches past the line is cut to it: the same as the part to its last step.
@@ -362,7 +362,7 @@ class PerformanceWindowTest {
     @Test
     fun `a part of the whole tune is the whole performance`() {
         val whole = perform(items, twoParts)
-        val all = whole.window(0..items.lastIndex, throughEnd = true)
+        val all = whole.window(items.indices, throughEnd = true)
         assertEquals(whole.moments, all.moments)
         assertEquals(whole.lengthMs, all.lengthMs)
         // The same of tunes with no piano, with one, with pickups and in every time signature.
@@ -378,7 +378,7 @@ class PerformanceWindowTest {
                 at += item.duration
             }
             val performance = Performance.of(tune.line.items, PianoPart.of(notes), runPulse, tune.startAt)
-            val window = performance.window(0..tune.line.items.lastIndex, throughEnd = true)
+            val window = performance.window(tune.line.items.indices, throughEnd = true)
             assertEquals("run $run", performance.moments, window.moments)
             assertEquals("run $run", performance.lengthMs, window.lengthMs)
         }

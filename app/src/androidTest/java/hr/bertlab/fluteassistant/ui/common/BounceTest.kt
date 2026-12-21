@@ -33,17 +33,17 @@ class BounceTest {
         compose.mainClock.autoAdvance = false
         compose.setContent { scale = rememberBounce(on) }
         on = true
-        after(100)
+        afterATenth()
         assertTrue("the bounce should be under way: ${scale()}", scale() > 1.05f)
         on = false
-        after(100)
+        afterATenth()
         assertEquals(1f, scale(), 0f)
     }
 
-    /** With the clock held, a change reaches the composition once it is applied (`waitForIdle`) and frames pass. */
-    private fun after(ms: Long) {
+    /** With the clock held, a change reaches the composition once it is applied (`waitForIdle`) and a tenth of a second of frames pass. */
+    private fun afterATenth() {
         compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(ms)
+        compose.mainClock.advanceTimeBy(100)
     }
 
     @Test

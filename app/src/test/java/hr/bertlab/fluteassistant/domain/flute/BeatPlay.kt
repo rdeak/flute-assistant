@@ -18,7 +18,7 @@ import kotlin.math.pow
  * 42.67 ms), the metronome's clicks told to the run as heard exactly on time (by the clocks; none when ![measured]).
  *
  * The frames, on the run's timeline (0 is the count-in's first click): frame k covers [k·hop, (k+1)·hop) and sounds the
- * sound whose [from, to) holds its middle, a clear pitch at [LEVEL]; a sound [tongued] silences the frame before its
+ * sound whose [from, to) holds its middle, a clear pitch at [LEVEL]; a sound `tongued` silences the frame before its
  * first one, as a tongue cuts the note before. A start the run measures is then within half a hop of the true one.
  *
  * The microphone and the clicks (Task 5): with [found], every click is heard [found] ms after it is due and the frame
@@ -58,10 +58,10 @@ class BeatPlay(
     private val held = if (holds) Holds.of(items, time) else emptyList()
     val timetable = Timetable.of(items, part, Pulse(bpm, time), startAt, held)
     private val sounds = mutableListOf<Sound>()
-    private val played = mutableListOf<BeatRun.Step>()
 
     /** One frame's step each, in order, after [play]. */
-    val steps: List<BeatRun.Step> get() = played
+    val steps: List<BeatRun.Step>
+        field = mutableListOf()
 
     private class Sound(
         val midi: Int, val fromMs: Double, val toMs: Double, val cents: Double, val tongued: Boolean, val fade: Boolean, val level: Float,
@@ -103,17 +103,17 @@ class BeatPlay(
                 run.onClick(click, clockMs?.invoke(click) ?: if (measured) clickMs(click) else null)
                 click++
             }
-            played += run.onFrame(frame(k))
+            steps += run.onFrame(frame(k))
             if (run.isOver) break
         }
         return run
     }
 
     /** The time on the run's timeline, in clicks into the tune, at the end of the frame of [step]. */
-    fun clicksAt(step: BeatRun.Step): Double = timetable.clicksAt((played.indexOf(step) + 1) * HOP)
+    fun clicksAt(step: BeatRun.Step): Double = timetable.clicksAt((steps.indexOf(step) + 1) * HOP)
 
     /** The end of the frame of [step] on the run's timeline, in ms. */
-    fun msAt(step: BeatRun.Step): Double = (played.indexOf(step) + 1) * HOP
+    fun msAt(step: BeatRun.Step): Double = (steps.indexOf(step) + 1) * HOP
 
     /** The moments clicks are heard in the frames, on the timeline. */
     private fun heard(): List<Double> =

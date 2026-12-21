@@ -73,7 +73,7 @@ class FluidSynthGoldenTest {
             quiet = minOf(quiet, v)
             start += window / 2
         }
-        val partial = partials(held, ms(500), ms(500), hz, 6)
+        val partial = partials(held, ms(500), ms(500), hz)
         val quarter = SustainedToneSynth(rate, appFluteSamples)
         quarter.noteOn(hz, AMPLITUDE)
         quarter.renderMs(rate, 420)
@@ -88,11 +88,11 @@ class FluidSynthGoldenTest {
         )
     }
 
-    /** The power of the first [count] partials of [hz] over [n] samples from [from]: the tool's `partials`. */
-    private fun partials(x: FloatArray, from: Int, n: Int, hz: Double, count: Int): DoubleArray {
+    /** The power of the first six partials of [hz] over [n] samples from [from]: the tool's `partials`. */
+    private fun partials(x: FloatArray, from: Int, n: Int, hz: Double): DoubleArray {
         val w = DoubleArray(n) { x[from + it] * (0.5 - 0.5 * cos(2 * PI * it / (n - 1))) }
         val step = rate / (4.0 * n)
-        return DoubleArray(count) { index ->
+        return DoubleArray(6) { index ->
             val k = index + 1
             var most = 0.0
             var f = k * hz * 0.985

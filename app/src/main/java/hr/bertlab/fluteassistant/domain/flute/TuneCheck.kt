@@ -25,7 +25,7 @@ enum class StepMark { FIRST_TRY, RETRY, HIGH, LOW, SHORT, LONG, TONGUED, EARLY, 
 /**
  * Whether a note heard is a written one, for "Your turn" ([BeatRun]): its letter in any octave (a beginner overblows
  * into the octave above, and the detector itself speaks the lower octave at an onset), or since 2026-11-14 the semitone
- * above it locked within [highCents] of it: the right fingering blown high, which the tracker's nearest semitone names as
+ * above it locked within `highCents` of it: the right fingering blown high, which the tracker's nearest semitone names as
  * the next note up (on the evening's runs a B 48 to 71 cents high read as C). Under the written note the semitone's own
  * 50 cents hold: an F sharp fingered for G sounds just under the G and is a wrong note. `highCents` 0 is the rule before.
  *

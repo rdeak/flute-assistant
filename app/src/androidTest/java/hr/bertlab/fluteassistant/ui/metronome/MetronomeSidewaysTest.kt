@@ -91,14 +91,14 @@ class MetronomeSidewaysTest {
         compose.setContent {
             LocaleProvider(shown) {
                 SidewaysHost(width = phone.width, height = phone.height, fontScale = fontScale, sideways = sideways) {
-                    content()
+                    Content()
                 }
             }
         }
     }
 
     @Composable
-    private fun content() {
+    private fun Content() {
         MetronomeContent(
             state = state.value,
             onTogglePlayback = { toggles++ },
@@ -258,7 +258,7 @@ class MetronomeSidewaysTest {
     @Test
     fun upright_keeps_the_ring_while_it_plays() {
         state = mutableStateOf(MetronomeUiState(isPlaying = true))
-        compose.setContent { LocaleProvider(Locale.ENGLISH) { content() } }
+        compose.setContent { LocaleProvider(Locale.ENGLISH) { Content() } }
         ring().assertIsDisplayed()
         fewer().assertIsDisplayed()
         more().assertIsDisplayed()
@@ -406,7 +406,7 @@ class MetronomeSidewaysTest {
                                 drumBeating = state.value.isPlaying,
                                 beatPulse = 0L,
                             )
-                            Box(Modifier.weight(1f).fillMaxHeight()) { content() }
+                            Box(Modifier.weight(1f).fillMaxHeight()) { Content() }
                         }
                     }
                 }

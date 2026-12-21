@@ -140,7 +140,7 @@ class TimetablePartTest {
         assertNull(Timetable.ofPart(line, 8..9, pulse, Duration.ZERO).slots.firstOrNull())
         // A range that is no step of the line has no slot, as `Performance.window` has no moment for it.
         assertNull(Timetable.ofPart(line, -3..-1, pulse, Duration.ZERO).slots.firstOrNull())
-        assertNull(Timetable.ofPart(line, 4..2, pulse, Duration.ZERO).slots.firstOrNull())
+        assertNull(Timetable.ofPart(line, IntRange(4, 2), pulse, Duration.ZERO).slots.firstOrNull())
         assertEquals(listOf(0, 2), Timetable.ofPart(line, -2..2, pulse, Duration.ZERO).slots.map { it.index })
     }
 
@@ -185,8 +185,8 @@ class TimetablePartTest {
 
         // A part with no fermata waits nowhere; and the whole line as a part is the whole tune's own timetable, holds and all.
         assertTrue(Timetable.ofPart(line, 2..4, pulse, Duration.ZERO, holds).holds.isEmpty())
-        assertEquals(whole, Timetable.ofPart(line, 0..line.lastIndex, pulse, Duration.ZERO, holds))
-        assertEquals(Timetable.of(line, pulse, pickup, holds), Timetable.ofPart(line, 0..line.lastIndex, pulse, pickup, holds))
+        assertEquals(whole, Timetable.ofPart(line, line.indices, pulse, Duration.ZERO, holds))
+        assertEquals(Timetable.of(line, pulse, pickup, holds), Timetable.ofPart(line, line.indices, pulse, pickup, holds))
     }
 
     // The review of Task 9 (M2): a run over a part is recorded with the tune's own start, which its timetable no longer holds
@@ -211,8 +211,8 @@ class TimetablePartTest {
             assertEquals("$what: the tune's start back", Duration(startAt), Timetable.tuneStartOf(tune, steps, part))
         }
         // The whole line as a part: its own start.
-        val whole = Timetable.ofPart(tune, 0..tune.lastIndex, pulse, Duration(12))
-        assertEquals(Duration(12), Timetable.tuneStartOf(tune, 0..tune.lastIndex, whole))
+        val whole = Timetable.ofPart(tune, tune.indices, pulse, Duration(12))
+        assertEquals(Duration(12), Timetable.tuneStartOf(tune, tune.indices, whole))
     }
 
     private data class Shape(val what: String, val pulse: Pulse, val startAt: Int, val steps: IntRange, val inBar: Int)

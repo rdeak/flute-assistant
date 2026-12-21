@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Foreground service that keeps the metronome alive while the app is off screen.
@@ -67,7 +68,7 @@ class MetronomeService : Service() {
                     finish()
                 } else {
                     showNotification(config)
-                    delay(NOTIFICATION_UPDATE_INTERVAL_MS)
+                    delay(NOTIFICATION_UPDATE_INTERVAL_MS.milliseconds)
                 }
             }
     }

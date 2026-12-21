@@ -104,7 +104,7 @@ class ScalesPickSidewaysTest {
         // The unclipped bounds are in the host's forced dp, which a conversion of pixels by the emulator's density would not be.
         fun boundsOf(matcher: SemanticsMatcher): List<DpRect> {
             val all = compose.onAllNodes(matcher, useUnmergedTree = true)
-            return (0 until all.fetchSemanticsNodes().size).map { all[it].getUnclippedBoundsInRoot() }
+            return all.fetchSemanticsNodes().indices.map { all[it].getUnclippedBoundsInRoot() }
         }
         inEveryLanguage(this::speak) { locale, _ ->
             val words = wordsOf(locale)
@@ -168,7 +168,7 @@ class ScalesPickSidewaysTest {
         scales.openPage(ScaleKind.SCALE)
         fun sticker(): List<DpRect> {
             val all = compose.onAllNodes(SemanticsMatcher.keyIsDefined(ScaleStickerDrawnKey), useUnmergedTree = true)
-            return (0 until all.fetchSemanticsNodes().size).map { all[it].getUnclippedBoundsInRoot() }
+            return all.fetchSemanticsNodes().indices.map { all[it].getUnclippedBoundsInRoot() }
         }
         // The last chip of the row, the one that must end where the stickers do: the melodic form's, in each language's own word.
         inEveryLanguage(this::speak) { locale, resources ->
@@ -585,9 +585,9 @@ class ScalesPickSidewaysTest {
                 } else {
                     val stickers = compose.onAllNodes(SemanticsMatcher.keyIsDefined(ScaleStickerDrawnKey), useUnmergedTree = true)
                     assertEquals("$case: a sticker for each of its things", ScaleItems.of(kind).size, stickers.fetchSemanticsNodes().size)
-                    (0 until ScaleItems.of(kind).size).forEach { assertWithin("a sticker", stickers[it].getUnclippedBoundsInRoot(), hang = NoteKeyDepth) }
+                    ScaleItems.of(kind).indices.forEach { assertWithin("a sticker", stickers[it].getUnclippedBoundsInRoot(), hang = NoteKeyDepth) }
                     val stars = compose.onAllNodes(hasTestTag("key_star"), useUnmergedTree = true)
-                    (0 until stars.fetchSemanticsNodes().size).forEach { assertWithin("a star", stars[it].getUnclippedBoundsInRoot()) }
+                    stars.fetchSemanticsNodes().indices.forEach { assertWithin("a star", stars[it].getUnclippedBoundsInRoot()) }
                 }
                 val ok = scales.word(levels.ok).assertIsDisplayed()
                 assertWhole("$case: OK", compose.onNodeWithText(levels.ok, useUnmergedTree = true), textScale = scale)
@@ -664,7 +664,7 @@ class ScalesPickSidewaysTest {
                 scales.phone = if (upright) Phone(412 + 92, 915) else Phone(915, 411)
             }
         }
-        val ways = listOf<Pair<String, () -> Unit>>(
+        val ways = listOf(
             "OK" to { scales.pressOk() },
             "the back key" to {
                 compose.onNode(hasContentDescription("Back to the", substring = true)).performClick()

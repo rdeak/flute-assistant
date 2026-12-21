@@ -94,7 +94,7 @@ class PianoWriterTest {
                     assertEquals("seed $seed", pressed?.rejoinGapMs, struck?.rejoinGapMs)
                     assertEquals("seed $seed", pressed?.ended?.length, struck?.ended?.length)
                     if (struck?.rejoinGapMs != null) {
-                        val gap = struck.rejoinGapMs!!
+                        val gap = struck.rejoinGapMs
                         assertTrue("seed $seed: only a bounce goes on", gap <= ScoreWriter.HOLD_REJOIN_MS)
                         bounces++
                     } else if (letter == null && lastRest && !holdingBefore) restsAdded++

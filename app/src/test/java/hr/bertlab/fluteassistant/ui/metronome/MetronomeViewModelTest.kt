@@ -31,6 +31,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MetronomeViewModelTest {
@@ -163,9 +164,9 @@ class MetronomeViewModelTest {
         vm.togglePlayback()
 
         player.events.tryEmit(beat(0, BeatStrength.STRONG, audibleAtNanos = System.nanoTime() + 300_000_000L))
-        advanceTimeBy(100)
+        advanceTimeBy(100.milliseconds)
         assertEquals(-1, vm.state.value.currentBeat)
-        advanceTimeBy(300)
+        advanceTimeBy(300.milliseconds)
         assertEquals(0, vm.state.value.currentBeat)
     }
 

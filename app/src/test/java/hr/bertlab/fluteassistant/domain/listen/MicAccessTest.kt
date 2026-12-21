@@ -14,6 +14,7 @@ class MicAccessTest {
         assertEquals(MicAccess(granted = false, blocked = false), MicAccess())
     }
 
+    @Suppress("KotlinMisorderedAssertEqualsArguments")
     @Test
     fun `a yes to the question is a grant with no block`() {
         assertEquals(MicAccess(granted = true), MicAccess.answered(granted = true, canAskAgain = true))
@@ -21,11 +22,13 @@ class MicAccessTest {
         assertEquals(MicAccess(granted = true), MicAccess.answered(granted = true, canAskAgain = false))
     }
 
+    @Suppress("KotlinMisorderedAssertEqualsArguments")
     @Test
     fun `a no the phone will ask about again is no block`() {
         assertEquals(MicAccess(granted = false, blocked = false), MicAccess.answered(granted = false, canAskAgain = true))
     }
 
+    @Suppress("KotlinMisorderedAssertEqualsArguments")
     @Test
     fun `a no the phone will not ask about again is a block`() {
         assertEquals(MicAccess(granted = false, blocked = true), MicAccess.answered(granted = false, canAskAgain = false))

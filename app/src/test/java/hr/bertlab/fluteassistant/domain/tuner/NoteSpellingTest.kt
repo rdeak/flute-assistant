@@ -5,7 +5,6 @@ package hr.bertlab.fluteassistant.domain.tuner
 
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 /** One spelling for the whole app (since 2026-11-16): each note's letter and sign, as beginners' flute music writes them. */

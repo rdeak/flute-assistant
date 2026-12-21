@@ -197,7 +197,7 @@ class FluteSidewaysTest {
 
     /** What [locale] says of [id], a string with one `%1$s`, before and after the gap: the part a node's description holds whatever goes in it. */
     private fun around(locale: Locale, id: Int): Pair<String, String> =
-        resourcesIn(locale).getString(id).split("%1\$s", limit = 2).let { it[0] to it[1] }
+        resourcesIn(locale).getString(id).split($$"%1$s", limit = 2).let { it[0] to it[1] }
 
     /** The misses of a loop over languages and phones, all at once. */
     private fun assertNoMisses(misses: List<String>) = assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
@@ -964,10 +964,10 @@ class FluteSidewaysTest {
             .config[SemanticsProperties.ContentDescription].first()
     }
 
-    private fun assertWholeInRow(what: String, name: String) {
+    private fun assertWholeInRow(name: String) {
         val row = row().getUnclippedBoundsInRoot()
         val at = compose.onNodeWithContentDescription(name).getUnclippedBoundsInRoot()
-        assertTrue("$what: $name ($at) in the row ($row)", at.left >= row.left - 0.5.dp && at.right <= row.right + 0.5.dp)
+        assertTrue("upright: $name ($at) in the row ($row)", at.left >= row.left - 0.5.dp && at.right <= row.right + 0.5.dp)
     }
 
     /**
@@ -982,7 +982,7 @@ class FluteSidewaysTest {
         compose.waitForIdle()
         val first = firstWholeStep()
         flip()
-        assertWholeInRow("upright", first)
+        assertWholeInRow(first)
     }
 
     @Test
@@ -995,7 +995,7 @@ class FluteSidewaysTest {
         compose.change { state.value = state.value.copy(caret = 15) }
         assertEquals("a tap moves nothing", first, firstWholeStep())
         flip()
-        assertWholeInRow("upright", first)
+        assertWholeInRow(first)
     }
 
     /**
@@ -1351,7 +1351,7 @@ class FluteSidewaysTest {
     /** The other four languages' heard name is whole too, the arrow at its edge and clear of the marks: whether it stands in a circle or a pill is its own width's. */
     @Test
     fun a_heard_name_is_whole_in_every_other_language() =
-        assertHeardBubble(*(APP_LOCALES - listOf(Locale.ENGLISH, Locale.forLanguageTag("es"))).map<Locale, Pair<Locale, Int?>> { it to null }.toTypedArray())
+        assertHeardBubble(*(APP_LOCALES - setOf(Locale.ENGLISH, Locale.forLanguageTag("es"))).map<Locale, Pair<Locale, Int?>> { it to null }.toTypedArray())
 
     /**
      * Two wrong notes on neighboring quarters, on the ended run's screen: the written names are short, so the steps did not widen,
@@ -1563,7 +1563,7 @@ class FluteSidewaysTest {
             val stone = bounds(stones()[0])
             val middle = (animal.left + animal.right) / 2
             val off = (stone.left + stone.right) / 2 - middle
-            assertTrue("$where: the stone left is ${off} off the animal's middle", abs(off.value) <= 1f)
+            assertTrue("$where: the stone left is $off off the animal's middle", abs(off.value) <= 1f)
             assertTrue("$where: the stone $stone is under the animal $animal", stone.top > (animal.top + animal.bottom) / 2)
             // The staff's scale, read off the stone, which is 17 dp wide at rest: the second place is 48.5 dp at rest in.
             val scale = (stone.right - stone.left).value / StaffGeometry.STONE_WIDTH

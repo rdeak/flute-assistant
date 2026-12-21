@@ -31,6 +31,7 @@ import org.junit.After
 import org.junit.Before
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.AbstractLongTimeSource
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.DurationUnit
 
 /**
@@ -58,7 +59,7 @@ internal fun TestScope.play(vm: FluteViewModel) {
     runCurrent()
     var waited = 0
     while (vm.state.value.playing?.stone != null) {
-        advanceTimeBy(1)
+        advanceTimeBy(1.milliseconds)
         runCurrent()
         check(++waited < 60_000) { "Play's count-in never ended" }
     }
@@ -70,7 +71,7 @@ internal fun TestScope.play(vm: FluteViewModel) {
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun TestScope.after(ms: Long) {
-    advanceTimeBy(ms)
+    advanceTimeBy(ms.milliseconds)
     runCurrent()
 }
 
@@ -136,7 +137,7 @@ abstract class FluteVmTestBase {
     /** [ms] go by, on the key clock and the test's. */
     protected fun TestScope.after(ms: Long) {
         clock.now += ms
-        advanceTimeBy(ms)
+        advanceTimeBy(ms.milliseconds)
         runCurrent()
     }
 }

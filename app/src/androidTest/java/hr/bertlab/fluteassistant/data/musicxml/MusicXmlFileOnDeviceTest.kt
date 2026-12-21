@@ -43,9 +43,9 @@ class MusicXmlFileOnDeviceTest {
         }
     }.toByteArray()
 
-    private fun container(path: String) = """
+    private fun container() = """
         <?xml version="1.0" encoding="UTF-8"?>
-        <container><rootfiles><rootfile full-path="$path" media-type="application/vnd.recordare.musicxml+xml"/></rootfiles></container>
+        <container><rootfiles><rootfile full-path="tune/score.musicxml" media-type="application/vnd.recordare.musicxml+xml"/></rootfiles></container>
     """.trimIndent().toByteArray()
 
     /** [plain] with [declarations] in a DOCTYPE's internal subset (none: the standard DOCTYPE) and [words] in a direction. */
@@ -66,7 +66,7 @@ class MusicXmlFileOnDeviceTest {
         val mxl = zip(
             "mimetype" to "application/vnd.recordare.musicxml".toByteArray(),
             "first.xml" to other,
-            "META-INF/container.xml" to container("tune/score.musicxml"),
+            "META-INF/container.xml" to container(),
             "tune/score.musicxml" to plain.toByteArray(),
         )
         assertEquals(tune, lineOf(mxl))

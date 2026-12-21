@@ -12,7 +12,8 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
@@ -164,8 +165,7 @@ class InstrumentTabsTest {
     fun a_screen_reader_hears_two_buttons_the_chosen_one_selected() {
         show(FluteUiState(score = tune, writing = Part.PIANO))
         for (name in listOf("Write the flute", "Write the piano")) {
-            val node = compose.onNodeWithContentDescription(name).fetchSemanticsNode()
-            assertEquals(Role.Button, node.config.getOrNull(SemanticsProperties.Role))
+            compose.onNodeWithContentDescription(name).assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
         }
         compose.onNodeWithContentDescription("Write the piano").assertIsSelected()
         compose.onNodeWithContentDescription("Write the flute").assertIsNotSelected()

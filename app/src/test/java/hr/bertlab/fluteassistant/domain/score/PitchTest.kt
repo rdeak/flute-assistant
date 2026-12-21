@@ -11,6 +11,7 @@ import org.junit.Test
 
 class PitchTest {
 
+    @Suppress("KotlinMisorderedAssertEqualsArguments")
     @Test
     fun `a midi number is spelled the app's way`() {
         assertEquals(Pitch(Letter.C, 0, 4), Pitch.of(60))

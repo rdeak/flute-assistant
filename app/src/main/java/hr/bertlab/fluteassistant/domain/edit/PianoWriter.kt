@@ -4,7 +4,6 @@
 package hr.bertlab.fluteassistant.domain.edit
 
 import hr.bertlab.fluteassistant.domain.edit.ScoreWriter.Companion.MAX_ITEMS
-import hr.bertlab.fluteassistant.domain.edit.ScoreWriter.Companion.WRITING_PULSE
 import hr.bertlab.fluteassistant.domain.score.PianoNote
 import hr.bertlab.fluteassistant.domain.score.PianoPart
 import hr.bertlab.fluteassistant.domain.score.PianoStep

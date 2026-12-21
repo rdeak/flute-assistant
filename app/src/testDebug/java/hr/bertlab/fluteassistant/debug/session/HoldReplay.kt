@@ -15,7 +15,7 @@ import kotlin.random.Random
  * A kept Hold round ([HoldSession]) run again on the laptop (since 2026-11-28): its audio framed the engine's way and
  * through the real detector (`ListenPath.frames`), each opening of the microphone apart and only as far as the round got
  * with it ([framesOf]), a tracker seeded with the room's floor the round began with, and a
- * [HoldGame] under [rules] (the round's own unless a sweep gives others) drawing its notes from the round's seed.
+ * [HoldGame] under `rules` (the round's own unless a sweep gives others) drawing its notes from the round's seed.
  */
 object HoldReplay {
 

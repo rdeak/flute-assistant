@@ -21,6 +21,7 @@ class ScaleItemTest {
 
     private fun pitch(letter: Letter, alter: Int, octave: Int) = Pitch(letter, alter, octave)
 
+    @Suppress("KotlinMisorderedAssertEqualsArguments")
     @Test
     fun `forty-two things in Pick's order`() {
         assertEquals(42, ScaleItems.ALL.size)
@@ -54,6 +55,7 @@ class ScaleItemTest {
         assertEquals(listOf("SCALE", "ARPEGGIO", "CHROMATIC", "SEVENTH"), ScaleKind.entries.map { it.name })
     }
 
+    @Suppress("KotlinMisorderedAssertEqualsArguments")
     @Test
     fun `a stored name is looked up in its kind's page`() {
         assertEquals(KeyScale(ScaleKey.G_MAJOR), ScaleItems.named(ScaleKind.SCALE, "G_MAJOR"))

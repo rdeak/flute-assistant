@@ -56,6 +56,7 @@ class NoteProgressTest {
         assertEquals(NoteProgress(mapOf(60 to 1)), NoteProgress.decode(encoded))
     }
 
+    @Suppress("KotlinMisorderedAssertEqualsArguments")
     @Test
     fun `decode drops what it cannot read and clamps what it can`() {
         val decoded = NoteProgress.decode(setOf("abc", "60:99", "61:3", "x:y", "64:5", "65:0", "62:1:2"))
@@ -64,6 +65,7 @@ class NoteProgressTest {
         assertEquals(NoteProgress.EMPTY, NoteProgress.decode(setOf("62:-1")))
     }
 
+    @Suppress("KotlinMisorderedAssertEqualsArguments")
     @Test
     fun `decode of nothing is empty`() {
         assertEquals(NoteProgress.EMPTY, NoteProgress.decode(null))

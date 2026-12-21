@@ -60,7 +60,7 @@ class PianoGeometryTest {
     private fun down(place: Int) = (8 - place) / 2f
 
     /**
-     * The ink of [notes] struck together in one hand, in spaces from its staff's top line: each head half a space over and
+     * The ink of [places] struck together in one hand, in spaces from its staff's top line: each head half a space over and
      * under its place, and a stem three and a half spaces on from the farthest head, down when the notes stand as far or
      * farther over the middle line as under it, up otherwise; none on a whole note.
      */

@@ -22,6 +22,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * The piano folded on the first screen (since 2026-12-17, spec `2026-12-17-flute-first-screen-focus-design.md`, "The piano
@@ -31,11 +32,8 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class FlutePianoFoldTest : FluteVmTestBase() {
 
-    private fun key(midi: Int, start: Int, end: Int, hand: Hand = Hand.UPPER) =
-        PianoNote(Pitch.of(midi), PianoTime(start), PianoTime(end - start), hand)
-
     /** A c2 quarter on the flute, and under it a c below middle c held for a whole bar. */
-    private val duet = score(n(72, 4)).copy(piano = PianoPart.of(listOf(key(48, 0, 192, Hand.LOWER))))
+    private val duet = score(n(72, 4)).copy(piano = PianoPart.of(listOf(PianoNote(Pitch.of(48), PianoTime.ZERO, PianoTime(192), Hand.LOWER))))
 
     private val fluteOnly = score(n(72, 4))
 
@@ -129,9 +127,9 @@ class FlutePianoFoldTest : FluteVmTestBase() {
         assertFalse("folded with it", vm.state.value.pianoOpen)
         vm.openWriting(Part.PIANO)
         vm.onKeyPressed(0)
-        advanceTimeBy(500)
+        advanceTimeBy(500.milliseconds)
         vm.onKeyReleased(0)
-        advanceTimeBy(ScoreWriter.HOLD_REJOIN_MS + 1)
+        advanceTimeBy((ScoreWriter.HOLD_REJOIN_MS + 1).milliseconds)
         runCurrent()
         vm.closeWriting(WriteDone.OK)
         assertTrue("a piano again", vm.state.value.hasPiano)

@@ -39,7 +39,7 @@ class FinerFramesTest {
         if (at >= fromMs && at < fromMs + ms) (0.3 * sin(2 * PI * 440.0 * i / rate)).toFloat() else 0f
     }
 
-    private fun PitchFrame.isA1() = frequency != null && probability >= 0.85 && abs(1200 * kotlin.math.log2(frequency!! / 440.0)) < 30
+    private fun PitchFrame.isA1() = frequency != null && probability >= 0.85 && abs(1200 * kotlin.math.log2(frequency / 440.0)) < 30
 
     @Test
     fun `a hop is four finer frames a quarter of it each`() {

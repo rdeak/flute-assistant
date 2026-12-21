@@ -36,6 +36,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * The keys write the piano (spec `2026-12-08-flute-piano-design.md`, "Writing it (stage 2)"; plan
@@ -281,7 +282,7 @@ class FlutePianoWritingTest : FluteVmTestBase() {
             },
             "listen" to { startListening() },
         )
-        for ((what, take) in takes) {
+        for ((what, action) in takes) {
             for (tapped in listOf(false, true)) {
                 settings.openBook = 0
                 tonePlayer.pianoSounding.clear()
@@ -291,7 +292,7 @@ class FlutePianoWritingTest : FluteVmTestBase() {
                 vm.enterTab()
                 if (tapped) vm.onPianoStepTapped(0) else vm.onKeyPressed(0)
                 assertTrue("$what $tapped", tonePlayer.pianoSounding.isNotEmpty())
-                vm.take()
+                vm.action()
                 runCurrent()
                 assertTrue("$what, tapped $tapped: ${tonePlayer.pianoSounding}", tonePlayer.pianoSounding.isEmpty())
                 assertNull("$what $tapped", vm.now.pianoHeld)
@@ -909,13 +910,13 @@ class FlutePianoWritingTest : FluteVmTestBase() {
         val said = mutableListOf<Boolean>()
         val hold = launch {
             said += vm.eraseLast(Part.PIANO)
-            delay(400)
+            delay(400.milliseconds)
             while (said.size < limit && said.last()) {
                 said += vm.eraseLast(Part.PIANO)
-                delay(120)
+                delay(120.milliseconds)
             }
         }
-        advanceTimeBy(400 + limit * 120L) // never advanceUntilIdle: a key held would never be idle
+        advanceTimeBy((400 + limit * 120L).milliseconds) // never advanceUntilIdle: a key held would never be idle
         hold.cancel()
         return said
     }

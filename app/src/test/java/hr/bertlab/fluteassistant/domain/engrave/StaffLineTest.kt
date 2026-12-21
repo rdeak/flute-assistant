@@ -10,11 +10,9 @@ import hr.bertlab.fluteassistant.domain.edit.HoldLength.HALF
 import hr.bertlab.fluteassistant.domain.edit.HoldLength.QUARTER
 import hr.bertlab.fluteassistant.domain.edit.HoldLength.SIXTEENTH
 import hr.bertlab.fluteassistant.domain.edit.HoldLength.WHOLE
-import hr.bertlab.fluteassistant.domain.engrave.LineMark
 import hr.bertlab.fluteassistant.domain.engrave.LineMark.BarLine
 import hr.bertlab.fluteassistant.domain.engrave.LineMark.Breath as BreathMark
 import hr.bertlab.fluteassistant.domain.engrave.LineMark.Step
-import hr.bertlab.fluteassistant.domain.engrave.StepPart
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.score.BeamValue
 import hr.bertlab.fluteassistant.domain.score.BeamValue.BACKWARD_HOOK
@@ -173,7 +171,7 @@ class StaffLineTest {
     @Test
     fun `a full pickup bar has its bar line`() =
         assertEquals(
-            listOf(LineMark.Step::class, LineMark.BarLine::class),
+            listOf(Step::class, BarLine::class),
             StaffLine.of(score(n(62, 4), pickup = Duration.QUARTER)).marks.map { it::class },
         )
 
@@ -313,7 +311,7 @@ class StaffLineTest {
         }
     }
 
-    /** The tunes the properties run over in [signature]'s bars: the 40 steps of the sum check, and a seeded random 200. */
+    /** The tunes the properties run over in `signature`'s bars: the 40 steps of the sum check, and a seeded random 200. */
     private fun propertyTunes(): List<List<LineItem>> {
         val all = HoldLength.entries
         val mixed = List(40) { i -> if (i % 3 == 0) rest(all[i % 5]) else note(60, all[(i * 2) % 5]) }
@@ -689,10 +687,10 @@ class StaffLineTest {
     @Test
     fun `beam marks that make no beam draw none`() {
         val notes = listOf(
-            Pitched(Pitch.of(67), NoteValue.EIGHTH, beams = listOf(BeamValue.BEGIN)),
-            Pitched(Pitch.of(69), NoteValue.EIGHTH, beams = listOf(BeamValue.END)),
-            Pitched(Pitch.of(71), NoteValue.EIGHTH, beams = listOf(BeamValue.CONTINUE)),
-            Pitched(Pitch.of(72), NoteValue.EIGHTH, beams = listOf(BeamValue.END)),
+            Pitched(Pitch.of(67), NoteValue.EIGHTH, beams = listOf(BEGIN)),
+            Pitched(Pitch.of(69), NoteValue.EIGHTH, beams = listOf(END)),
+            Pitched(Pitch.of(71), NoteValue.EIGHTH, beams = listOf(CONTINUE)),
+            Pitched(Pitch.of(72), NoteValue.EIGHTH, beams = listOf(END)),
             Pitched(Pitch.of(74), NoteValue.HALF),
         )
         val line = StaffLine.of(Score(TimeSignature.FOUR_FOUR, 100, listOf(Measure(notes))))

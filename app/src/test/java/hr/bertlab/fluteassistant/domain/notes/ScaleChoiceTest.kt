@@ -349,7 +349,7 @@ class ScaleChoiceTest {
         val noScale = ScaleChoice.decode(mapOf(ScaleKind.SCALE to emptySet(), ScaleKind.CHROMATIC to setOf("FROM_C_SHARP")), null, null)
         assertEquals("the scales stored empty stay empty", setOf(ChromaticScale.FROM_C_SHARP), noScale.items)
 
-        val allEmpty = ScaleChoice.decode(ScaleKind.entries.associateWith { emptySet<String>() }, null, null)
+        val allEmpty = ScaleChoice.decode(ScaleKind.entries.associateWith { emptySet() }, null, null)
         assertEquals("all four stored empty: the fresh install's", ScaleChoice.DEFAULT.items, allEmpty.items)
     }
 

@@ -3,11 +3,6 @@
 
 package hr.bertlab.fluteassistant.ui.common
 
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-
 /**
  * The corners of every note-name pill, a note's name on its letter's color: nearly square, the same share of the pill's
  * height everywhere, [CORNER] on the flute's names, which are [HEIGHT] tall (since 2026-12-12, the user's liking for the square
@@ -24,7 +19,4 @@ object NamePill {
 
     /** The corner radius of a name pill [height] tall, in the unit [height] is in. Multiplied first, so a [HEIGHT] pill's is [CORNER] exactly. */
     fun corner(height: Float): Float = CORNER * height / HEIGHT
-
-    /** A name pill [height] tall, as a shape. */
-    fun shape(height: Dp): Shape = RoundedCornerShape(corner(height.value).dp)
 }

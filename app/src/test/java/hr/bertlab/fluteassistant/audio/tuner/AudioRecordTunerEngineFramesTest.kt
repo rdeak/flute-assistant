@@ -104,7 +104,7 @@ class AudioRecordTunerEngineFramesTest {
         for (frame in asked) assertEquals(frame.hopMs, frame.finer!!.sumOf { it.hopMs }, 1e-9)
         // The hop's last finer frame reads that read alone (each read here starts its tone anew, so the others straddle a seam).
         val last = asked[1].finer!!.last()
-        assertTrue("the note is in the finer frames too: ${last.frequency}", last.frequency != null && kotlin.math.abs(last.frequency!! - 440.0) < 5.0)
+        assertTrue("the note is in the finer frames too: ${last.frequency}", last.frequency != null && kotlin.math.abs(last.frequency - 440.0) < 5.0)
     }
 
     // A phone with no UNPROCESSED source (Robolectric's is one, and so is the phone the app is tested on) is heard

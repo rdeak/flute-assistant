@@ -27,7 +27,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -123,7 +122,6 @@ import hr.bertlab.fluteassistant.ui.theme.NoteLetterColors
 import hr.bertlab.fluteassistant.ui.theme.Sun
 import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -291,11 +289,10 @@ class FluteScreenTest {
     /** The misses of a loop over languages, all at once. */
     private fun assertNoMisses(misses: List<String>) = assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
 
-    /** The metronome takes [timeSignature], as its tab or the flute's speed panel sets it. */
-    /** The metronome's beat changes: the score is written again in it, as the view model does (since 2026-11-26). */
-    private fun setTimeSignature(timeSignature: TimeSignature) {
-        metronome.value = metronome.value.copy(config = metronome.value.config.copy(timeSignature = timeSignature))
-        state.value = state.value.inTime(timeSignature)
+    /** The metronome's beat changes to 6/8: the score is written again in it, as the view model does (since 2026-11-26). */
+    private fun setSixEight() {
+        metronome.value = metronome.value.copy(config = metronome.value.config.copy(timeSignature = TimeSignature.SIX_EIGHT))
+        state.value = state.value.inTime(TimeSignature.SIX_EIGHT)
     }
 
     /** This state's score in [time]: the staff draws the score's beat, which the view model keeps the metronome's. */
@@ -636,7 +633,7 @@ class FluteScreenTest {
         compose.onNodeWithContentDescription("Time signature 3/4").assertIsDisplayed()
         compose.onNodeWithText("👆 Tap or hold a note").assertIsDisplayed()
         state.value = state.value.copy(score = score(listOf(note(60, HoldLength.QUARTER))))
-        setTimeSignature(TimeSignature.SIX_EIGHT)
+        setSixEight()
         compose.onNodeWithContentDescription("Time signature 6/8").assertIsDisplayed()
         compose.onNodeWithContentDescription("Time signature 3/4").assertDoesNotExist()
     }
@@ -793,7 +790,7 @@ class FluteScreenTest {
     fun a_new_time_signature_rewrites_the_staff_without_moving_the_keys() {
         show(FluteUiState(score = score(listOf(note(60, HoldLength.HALF))), held = Held(60, index = 0)))
         val before = compose.onNodeWithContentDescription("C4").getBoundsInRoot()
-        setTimeSignature(TimeSignature.SIX_EIGHT)
+        setSixEight()
         compose.onNodeWithContentDescription("Time signature 6/8").assertIsDisplayed()
         compose.onNodeWithContentDescription("C4, 2 beats").assertExists()
         assertEquals(before, compose.onNodeWithContentDescription("C4").getBoundsInRoot())
@@ -834,7 +831,7 @@ class FluteScreenTest {
     private fun knobPixels(animal: String): PixelMap =
         compose.onNodeWithContentDescription("Speed: $animal, tap to change").captureToImage().toPixelMap()
 
-    private fun setSpeed(bpm: Int) = compose.runOnIdle { metronome.value = MetronomeUiState(config = MetronomeConfig(bpm = bpm)) }
+    private fun setSpeedSixty() = compose.runOnIdle { metronome.value = MetronomeUiState(config = MetronomeConfig(bpm = 60)) }
 
     /** Where the badge starts in a [knob] of 54 dp: 28 dp from its top and from its left. */
     private fun badgeStart(knob: PixelMap) = knob.width * 28 / 54
@@ -844,7 +841,7 @@ class FluteScreenTest {
         needsDevice()
         show(FluteUiState(), view = FluteView.FIRST)
         val rabbit = knobPixels("Rabbit")
-        setSpeed(60)
+        setSpeedSixty()
         val turtle = knobPixels("Turtle")
         val start = badgeStart(rabbit)
         for (x in 0 until start) {
@@ -1856,7 +1853,7 @@ class FluteScreenTest {
         return nodes[at].getUnclippedBoundsInRoot()
     }
 
-    private fun nameOf(step: Int) = if (step == 0) leftmost(NAME_TAG) else compose.onAllNodesWithTag(NAME_TAG, useUnmergedTree = true)[step].getUnclippedBoundsInRoot()
+    private fun firstName() = leftmost(NAME_TAG)
 
     /**
      * The user, 2026-11-28: "if previous tone is very long, it should show end with notes number". A whole note just
@@ -1871,20 +1868,20 @@ class FluteScreenTest {
         val row = compose.onNodeWithContentDescription("Your tune, 25 notes").getUnclippedBoundsInRoot()
         fun middle(bounds: DpRect) = (bounds.left + bounds.right) / 2
         fun star() = leftmost(MARK_ROW_TAG)
-        assertNear("beat one: the name under the head, under the animal", animalMiddle(), middle(nameOf(0)))
+        assertNear("beat one: the name under the head, under the animal", animalMiddle(), middle(firstName()))
         // Its second, third and fourth beat: the name stays at the row's first place while the note slides out under it.
         for (click in 5..7) {
             state.value = onClick(tune, click).copy(marks = mapOf(0 to StepMark.FIRST_TRY))
-            assertNear("click $click: the whole note's name at the row's first place", row.left + firstPlace, middle(nameOf(0)))
-            assertNear("click $click: its star under the name", middle(nameOf(0)), middle(star()))
+            assertNear("click $click: the whole note's name at the row's first place", row.left + firstPlace, middle(firstName()))
+            assertNear("click $click: its star under the name", middle(firstName()), middle(star()))
         }
         // The next note's first beat, past the bar line: the whole note's last beat's room is what is left of it.
         state.value = onClick(tune, 8).copy(marks = mapOf(0 to StepMark.FIRST_TRY))
         val pill = leftmost(NAME_PILL_TAG)
-        assertTrue("the name is at its pill's end and inside it", nameOf(0).right <= pill.right + 0.5.dp && pill.right - nameOf(0).right < 3.dp)
-        assertNear("its last beat's room is whole at the row's left edge, the bar line after it", row.left + (StaffGeometry.HEAD_X * RunningStaffScale).dp, middle(nameOf(0)))
-        assertNear("its star still under the name", middle(nameOf(0)), middle(star()))
-        assertTrue("and the name's room is all inside the row", nameOf(0).left >= row.left - 0.5.dp)
+        assertTrue("the name is at its pill's end and inside it", firstName().right <= pill.right + 0.5.dp && pill.right - firstName().right < 3.dp)
+        assertNear("its last beat's room is whole at the row's left edge, the bar line after it", row.left + (StaffGeometry.HEAD_X * RunningStaffScale).dp, middle(firstName()))
+        assertNear("its star still under the name", middle(firstName()), middle(star()))
+        assertTrue("and the name's room is all inside the row", firstName().left >= row.left - 0.5.dp)
         assertTrue("the pill is the whole note's, four beats long", pill.width > (3 * StaffGeometry.BEAT_WIDTH * RunningStaffScale).dp)
     }
 
@@ -2416,16 +2413,16 @@ class FluteScreenTest {
      */
     private fun roomOf(captured: PixelMap): Float = captured.height / compose.density.density - StaffGeometry.TOTAL_HEIGHT
 
-    /** Pixels of [color] in [step]'s first [width] dp, within 10 dp of [y] on the staff, the staff's lines left out. */
-    private fun signInk(step: PixelMap, width: Float, y: Float, color: Color): Int {
+    /** Pixels of [color] in [step]'s first 13 dp, within 10 dp of [y] on the staff, the staff's lines left out. */
+    private fun signInk(step: PixelMap, y: Float, color: Color): Int {
         val d = compose.density
         val room = roomOf(step)
         val lines = (0..4).map { StaffGeometry.TOP_LINE_Y + room + it * StaffGeometry.LINE_GAP }
         var count = 0
-        for (x in with(d) { 2.dp.roundToPx() } until with(d) { width.dp.roundToPx() }) {
+        for (x in with(d) { 2.dp.roundToPx() } until with(d) { 13.dp.roundToPx() }) {
             for (py in with(d) { (y + room - 10f).dp.roundToPx() } until with(d) { (y + room + 10f).dp.roundToPx() }) {
                 val inDp = py / d.density
-                if (lines.any { kotlin.math.abs(it - inDp) < 1.6f }) continue
+                if (lines.any { abs(it - inDp) < 1.6f }) continue
                 if (step[x, py].near(color)) count++
             }
         }
@@ -2451,8 +2448,8 @@ class FluteScreenTest {
         val f = StaffGeometry.yOf(StaffNotes.positionOf(65))
         // Both stand on F: a note's own sign is the staff's ink, as the note is (since 2026-11-30).
         val shade = LightFluteColors.text
-        assertTrue("the sharp", signInk(compose.onNodeWithContentDescription("F♯4, 1 beat").captureToImage().toPixelMap(), 13f, f, shade) > 0)
-        assertTrue("the natural", signInk(compose.onNodeWithContentDescription("F4, 1 beat").captureToImage().toPixelMap(), 13f, f, shade) > 0)
+        assertTrue("the sharp", signInk(compose.onNodeWithContentDescription("F♯4, 1 beat").captureToImage().toPixelMap(), f, shade) > 0)
+        assertTrue("the natural", signInk(compose.onNodeWithContentDescription("F4, 1 beat").captureToImage().toPixelMap(), f, shade) > 0)
         // That a plain step draws no sign is held by its width (`a_signed_step_is_ten_dp_wider`): its head starts about
         // 5 dp in, so a pixel window before it would be too narrow to say anything.
     }
@@ -2491,7 +2488,7 @@ class FluteScreenTest {
         boxes.forEach { (name, box) ->
             val (x0, x1, y0, y1) = box
             val rows = (with(d) { y0.dp.roundToPx() } until with(d) { y1.dp.roundToPx() }).filter { py ->
-                lines.none { kotlin.math.abs(it - py / d.density) < 1.6f }
+                lines.none { abs(it - py / d.density) < 1.6f }
             }
             val pixels = (with(d) { x0.dp.roundToPx() } until with(d) { x1.dp.roundToPx() }).flatMap { x -> rows.map { py -> row[x, py] } }
             assertTrue("$name has the night ink", pixels.any { it.isNear(DarkFluteColors.text) })
@@ -2704,7 +2701,7 @@ class FluteScreenTest {
         assertTrue("the signature in the day's ink", pixels.any { it.isNear(LightFluteColors.text) })
         assertNoLettersColor("the signature", pixels)
         val natural = compose.onNodeWithContentDescription("F4, 1 beat").captureToImage().toPixelMap()
-        assertTrue("the note's own natural is the staff's ink", signInk(natural, 13f, StaffGeometry.yOf(StaffNotes.positionOf(65)), LightFluteColors.text) > 0)
+        assertTrue("the note's own natural is the staff's ink", signInk(natural, StaffGeometry.yOf(StaffNotes.positionOf(65)), LightFluteColors.text) > 0)
     }
 
     /** The plans' Review Focus (2026-11-28, 2026-11-30): the theme switched while a tune shows, every note and beam takes the other ink at once. */
@@ -2772,8 +2769,8 @@ class FluteScreenTest {
         show(FluteUiState(score = score(listOf(note(66, HoldLength.QUARTER))), selected = 0))
         val f = StaffGeometry.yOf(StaffNotes.positionOf(65))
         val step = compose.onNodeWithContentDescription("F♯4, 1 beat").captureToImage().toPixelMap()
-        assertTrue("the sharp is F's shade", signInk(step, 13f, f, LightFluteColors.litNote[3]) > 0)
-        assertEquals("and has no ink", 0, signInk(step, 13f, f, LightFluteColors.text))
+        assertTrue("the sharp is F's shade", signInk(step, f, LightFluteColors.litNote[3]) > 0)
+        assertEquals("and has no ink", 0, signInk(step, f, LightFluteColors.text))
         // A whole a¹ after a quarter runs over the bar line: a dotted half and a quarter, tied, and the whole note is current.
         state.value = FluteUiState(score = score(listOf(note(69, HoldLength.QUARTER), note(69, HoldLength.WHOLE))), selected = 1)
         val row = tuneRow()
@@ -2940,7 +2937,7 @@ class FluteScreenTest {
         // least and the screen scrolls to them.
         assertTheBoxStands(tab = 540.dp, box = TuneStaffHeight)
         val screen = compose.onNodeWithTag(WRITING_SCREEN_TAG)
-        assertTrue("the writing screen scrolls", screen.fetchSemanticsNode().config.contains(androidx.compose.ui.semantics.SemanticsActions.ScrollBy))
+        assertTrue("the writing screen scrolls", screen.fetchSemanticsNode().config.contains(SemanticsActions.ScrollBy))
         val sponge = compose.onNodeWithContentDescription("Erase the last note")
         assertTrue("the sponge starts under the tab", sponge.getUnclippedBoundsInRoot().bottom > screen.getBoundsInRoot().bottom)
         sponge.performScrollTo()

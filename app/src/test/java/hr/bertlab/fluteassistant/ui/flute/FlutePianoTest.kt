@@ -157,7 +157,7 @@ class FlutePianoTest {
     @Test
     fun `Stop, a key, the book and leaving the tab let every piano note go`() = runTest(dispatcher) {
         val vm = loaded()
-        val ends = listOf<Pair<String, () -> Unit>>(
+        val ends = listOf(
             "stop" to { vm.togglePlayback() },
             "key" to { vm.onKeyPressed(0) },
             "book" to { vm.openBook(1) },

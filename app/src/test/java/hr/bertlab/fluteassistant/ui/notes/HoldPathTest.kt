@@ -29,9 +29,9 @@ class HoldPathTest {
     private fun hear(game: HoldGame, samples: FloatArray): List<HoldState> =
         ListenPath.frames(samples, rate).frames.map { game.onFrame(it) }
 
-    /** The note's level as the clicks are mixed against: the 99th percentile of |sample| while it sounds. */
-    private fun level(samples: FloatArray, ms: Int): Float =
-        (500 * rate / 1000 until (500 + ms) * rate / 1000).map { abs(samples[it]) }.sorted().let { it[((it.size - 1) * 0.99).toInt()] }
+    /** The note's level as the clicks are mixed against: the 99th percentile of |sample| while it sounds, 4.4 s from 500 ms. */
+    private fun level(samples: FloatArray): Float =
+        (500 * rate / 1000 until (500 + 4400) * rate / 1000).map { abs(samples[it]) }.sorted().let { it[((it.size - 1) * 0.99).toInt()] }
 
     @Test
     fun `a four-beat G with breath noise flies`() {
@@ -44,7 +44,7 @@ class HoldPathTest {
     fun `the metronome's click on every beat neither ends the note nor pushes it`() {
         val sound = FluteSound.render(FluteSound.held(67, 4400, floorDb = -25.0))
         val click = ClickSynth.render(ClickVariant.BEAT, rate)
-        val level = level(sound, 4400)
+        val level = level(sound)
         for (beat in 0..4) FluteSound.mixClick(sound, click, (500 + beat * 1000) * rate / 1000, level)
         val states = hear(game(67, beats = 4), sound)
         val flown = states.first { it.phase == HoldPhase.FLOWN }

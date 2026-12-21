@@ -12,6 +12,7 @@ class WriteFullyTest {
     private class RecordingWrite(private val accepts: Int, private var empties: Int = 0) : (FloatArray, Int, Int) -> Int {
         val calls = mutableListOf<Pair<Int, Int>>()
         override fun invoke(block: FloatArray, offset: Int, count: Int): Int {
+            check(offset + count <= block.size) { "asked past the buffer: $offset + $count of ${block.size}" }
             calls += offset to count
             if (empties > 0) {
                 empties--

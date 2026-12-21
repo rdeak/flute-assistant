@@ -275,9 +275,9 @@ private fun rememberBalloonMotion(round: HoldState, reduce: Boolean): BalloonMot
                 0f,
                 keyframes {
                     durationMillis = DROP_MS
-                    -9f at 150
+                    (-9f) at 150
                     8f at 350
-                    -4f at 550
+                    (-4f) at 550
                 },
             )
         }

@@ -181,7 +181,7 @@ internal fun assertClearOfTheRoundEnds(
             val end = box.left + layout.getLineRight(0).toDp()
             listOf("top" to lettersTop, "foot" to baseline).forEach { (where, y) ->
                 val room = face.right - end - face.roundEndInset(box.top + y.toDp())
-                assertTrue("$case: \"${layout.layoutInput.text}\" ends ${room} clear of the button's rounded end at its letters' $where ($face)", room >= 1.dp)
+                assertTrue("$case: \"${layout.layoutInput.text}\" ends $room clear of the button's rounded end at its letters' $where ($face)", room >= 1.dp)
             }
         }
     }
@@ -351,7 +351,7 @@ internal fun scaleLineIn(resources: Resources, scales: ScaleUiState): String {
     }
     val words = resources.getString(format)
     return if (format == R.string.scale_start || format == R.string.scale_this_one) {
-        words.replace("%1\$s", noteLabel(resources, checkNotNull(scales.round.wanted)))
+        words.replace($$"%1$s", noteLabel(resources, checkNotNull(scales.round.wanted)))
     } else {
         words
     }
@@ -380,6 +380,6 @@ internal fun assertBoxClearOfTheCorners(case: String, face: DpRect, box: DpRect,
         val ax = x.coerceIn(face.left + round, face.right - round)
         val ay = y.coerceIn(face.top + round, face.bottom - round)
         val reach = Dp(hypot((x - ax).value, (y - ay).value))
-        assertTrue("$case: the corner $x x $y of $box reaches $reach from its corner's center, the outline's inside is $inner in ($face), and ${clearBy} more is asked", reach <= inner + 0.5.dp - clearBy)
+        assertTrue("$case: the corner $x x $y of $box reaches $reach from its corner's center, the outline's inside is $inner in ($face), and $clearBy more is asked", reach <= inner + 0.5.dp - clearBy)
     }
 }

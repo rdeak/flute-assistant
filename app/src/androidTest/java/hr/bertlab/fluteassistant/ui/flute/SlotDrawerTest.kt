@@ -478,7 +478,7 @@ class SlotDrawerTest {
                 continue
             }
             val (box, name) = marks.single()
-            if (kotlin.math.abs((box.bottom - box.top).value - (box.right - box.left).value) > 1f) misses += "$where: not round, $box"
+            if (abs((box.bottom - box.top).value - (box.right - box.left).value) > 1f) misses += "$where: not round, $box"
             if (name?.words() != case.third) misses += "$where: named ${name?.words()}, not ${case.third}"
             if (name != null) {
                 runCatching { assertWhole(where, name) }.onFailure { misses += it.message ?: it.toString() }
@@ -523,7 +523,7 @@ class SlotDrawerTest {
     @Test
     fun an_empty_tile_shows_its_number_whole() {
         needsDevice()
-        val books = mutableStateOf<List<Book>>(List(6) { Book() })
+        val books = mutableStateOf(List(6) { Book() })
         compose.setContent {
             LocaleProvider(Locale.ENGLISH) {
                 UprightHost(DpSize(412.dp, 653.dp)) {

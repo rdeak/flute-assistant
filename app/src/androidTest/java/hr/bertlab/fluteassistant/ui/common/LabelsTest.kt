@@ -136,7 +136,7 @@ class LabelsTest {
         // octave 0 (the user's pick, 2026-12-17).
         for (tag in listOf("es", "it", "fr")) {
             val r = resources(Locale.forLanguageTag(tag))
-            val ré = if (tag == "fr") "Ré" else "Re"
+            val re = if (tag == "fr") "Ré" else "Re"
             assertEquals(tag, "Do3", noteLabel(r, 60))
             assertEquals(tag, "La3", noteLabel(r, 69))
             assertEquals(tag, "Fa♯4", noteLabel(r, 78))
@@ -145,8 +145,8 @@ class LabelsTest {
             assertEquals(tag, "Do1", noteLabel(r, 36))
             assertEquals(tag, "Do−1", noteLabel(r, 24))
             assertEquals(tag, "La−2", noteLabel(r, 21))
-            assertEquals(tag, "${ré}4", noteLabel(r, 74))
-            assertEquals(tag, "$ré♯4", noteLabel(r, Pitch(Letter.D, 1, 5)))
+            assertEquals(tag, "${re}4", noteLabel(r, 74))
+            assertEquals(tag, "$re♯4", noteLabel(r, Pitch(Letter.D, 1, 5)))
         }
     }
 
@@ -231,11 +231,11 @@ class LabelsTest {
             R.string.scale_try_again, R.string.scale_this_one, R.string.scale_done,
         )
         assertEquals(
-            listOf("🪜 Scales", "Your scale", "Your arpeggio", "🪈 Start on %1\$s", "❓ Play the next note", "👀 Try again", "👀 This one: %1\$s", "🎉 That's it!"),
+            listOf("🪜 Scales", "Your scale", "Your arpeggio", $$"🪈 Start on %1$s", "❓ Play the next note", "👀 Try again", $$"👀 This one: %1$s", "🎉 That's it!"),
             en.words(*line),
         )
         assertEquals(
-            listOf("🪜 Ljestvice", "Tvoja ljestvica", "Tvoj akord", "🪈 Kreni od %1\$s", "❓ Odsviraj sljedeću notu", "👀 Pokušaj ponovno", "👀 Ova: %1\$s", "🎉 To je to!"),
+            listOf("🪜 Ljestvice", "Tvoja ljestvica", "Tvoj akord", $$"🪈 Kreni od %1$s", "❓ Odsviraj sljedeću notu", "👀 Pokušaj ponovno", $$"👀 Ova: %1$s", "🎉 To je to!"),
             hr.words(*line),
         )
 
@@ -415,8 +415,8 @@ class LabelsTest {
         val en = resources(Locale.ENGLISH)
         val scales = R.string::class.java.fields.filter { it.name.startsWith("scale") || it.name == "choose_scales" }
         assertEquals("a scales string was added or dropped: put it in the spec's words above", 38, scales.size)
-        assertEquals(listOf("%1\$s, %2\$s", "%1\$s, %2\$s"), listOf(en, resources(Locale.forLanguageTag("hr"))).map { it.getString(R.string.scale_name_parts) })
-        assertEquals(listOf("%1\$s: %2\$s", "%1\$s: %2\$s"), listOf(en, resources(Locale.forLanguageTag("hr"))).map { it.getString(R.string.scale_tile_spoken) })
+        assertEquals(listOf($$"%1$s, %2$s", $$"%1$s, %2$s"), listOf(en, resources(Locale.forLanguageTag("hr"))).map { it.getString(R.string.scale_name_parts) })
+        assertEquals(listOf($$"%1$s: %2$s", $$"%1$s: %2$s"), listOf(en, resources(Locale.forLanguageTag("hr"))).map { it.getString(R.string.scale_tile_spoken) })
         val joiners = setOf(R.string.scale_name_parts, R.string.scale_tile_spoken)
         for (locale in APP_LOCALES) {
             val res = resources(locale)
@@ -425,7 +425,7 @@ class LabelsTest {
                 val id = field.getInt(null)
                 assertTrue("${field.name} is empty in $tag", res.getString(id).isNotBlank())
                 if (id in joiners) {
-                    assertTrue("${field.name} in $tag keeps a place for each part: ${res.getString(id)}", "%1\$s" in res.getString(id) && "%2\$s" in res.getString(id))
+                    assertTrue("${field.name} in $tag keeps a place for each part: ${res.getString(id)}", $$"%1$s" in res.getString(id) && $$"%2$s" in res.getString(id))
                     continue
                 }
                 if (tag == "en" || (tag == "es" && id == R.string.scale_form_natural)) continue

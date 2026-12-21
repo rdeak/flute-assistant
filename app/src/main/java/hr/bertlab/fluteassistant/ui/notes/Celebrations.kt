@@ -26,7 +26,7 @@ import hr.bertlab.fluteassistant.ui.common.SPARKLES_EMOJI
  * over [BURST_MS]. It is a picture and nothing else: no words and no number, hidden from
  * accessibility (the tag is only for tests), and it handles no touch at all, so every finger
  * falls through to the staff beneath it, whose slide is the game. The caller lays it over the
- * staff ([Modifier.matchParentSize]) and never inside it. Nothing is composed for any other streak.
+ * staff ([androidx.compose.foundation.layout.BoxScope.matchParentSize]) and never inside it. Nothing is composed for any other streak.
  */
 @Composable
 internal fun StreakBurst(streak: Int, modifier: Modifier = Modifier) {

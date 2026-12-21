@@ -105,20 +105,20 @@ class AnnouncedLineTest {
         show(steadyMillis = 1000)
         compose.mainClock.advanceTimeByFrame()
         change("🎉 Perfect!")
-        neverSaid("Perfect!", forMillis = 400)
+        neverSaysPerfect(forMillis = 400)
         change("⬆️ A little higher")
-        neverSaid("Perfect!", forMillis = 2000)
+        neverSaysPerfect(forMillis = 2000)
         spoken("A little higher").assertExists()
     }
 
-    /** Frame by frame for [forMillis], the layer never says [words]: a flicker is not said even for a frame. */
-    private fun neverSaid(words: String, forMillis: Long) {
+    /** Frame by frame for [forMillis], the layer never says "Perfect!": a flicker is not said even for a frame. */
+    private fun neverSaysPerfect(forMillis: Long) {
         val start = compose.mainClock.currentTime
         while (compose.mainClock.currentTime - start < forMillis) {
-            spoken(words).assertDoesNotExist()
+            spoken("Perfect!").assertDoesNotExist()
             compose.mainClock.advanceTimeByFrame()
         }
-        spoken(words).assertDoesNotExist()
+        spoken("Perfect!").assertDoesNotExist()
     }
 
     @Test

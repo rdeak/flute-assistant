@@ -218,7 +218,7 @@ fun noteInWords(@StringRes format: Int, pitch: Pitch): AnnotatedString {
 }
 
 /** Where the note goes in a string for [noteInWords], read unformatted. */
-private const val NOTE_PLACE = "%1\$s"
+private const val NOTE_PLACE = $$"%1$s"
 
 /**
  * [noteLabelParts] as display text: the octave figure small and raised, as every canvas board

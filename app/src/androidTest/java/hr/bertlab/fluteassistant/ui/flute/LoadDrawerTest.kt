@@ -141,7 +141,7 @@ class LoadDrawerTest {
         compose.onNodeWithText("🎵 Nova pjesmica ide ovdje:", useUnmergedTree = true).assertExists()
         compose.onNodeWithContentDescription("Nova pjesmica ide u pjesmicu 4").assertExists()
         // The four other languages, from their own resources: the slot's number is 4 here too.
-        for (language in APP_LOCALES - listOf(Locale.ENGLISH, hr)) {
+        for (language in APP_LOCALES - setOf(Locale.ENGLISH, hr)) {
             val words = resourcesIn(language)
             show(slot = 3, locale = language)
             compose.onNodeWithText(words.getString(R.string.flute_load_line), useUnmergedTree = true).assertExists()
@@ -182,7 +182,7 @@ class LoadDrawerTest {
         compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Bring in a tune")).assertExists()
         show(locale = hr)
         compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Učitaj pjesmicu")).assertExists()
-        for (language in APP_LOCALES - listOf(Locale.ENGLISH, hr)) {
+        for (language in APP_LOCALES - setOf(Locale.ENGLISH, hr)) {
             show(locale = language)
             drawer(resourcesIn(language).getString(R.string.flute_load_button)).assertExists()
         }

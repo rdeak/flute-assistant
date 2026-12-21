@@ -158,6 +158,7 @@ class LibraryTunesTest {
         assertEquals(listOf("six-four.musicxml (NOT_WRITTEN_YET)"), LibraryGate.refused(fixtures, entries))
     }
 
+    @Suppress("KotlinMisorderedAssertEqualsArguments")
     @Test
     fun `the entries are read as the site writes them`() {
         val text = """

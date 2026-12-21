@@ -8,7 +8,6 @@ import hr.bertlab.fluteassistant.domain.score.PianoStep
 import hr.bertlab.fluteassistant.domain.score.PianoBars
 import hr.bertlab.fluteassistant.domain.score.PianoTime
 import hr.bertlab.fluteassistant.domain.score.Score
-import hr.bertlab.fluteassistant.domain.score.bar
 
 /**
  * A room along the piano's writing row, in dp at rest from its first item: its left, its width and the room its names stand
@@ -331,7 +330,7 @@ internal class PianoWritingGeometry private constructor(
             }
             slot(from)
             val start = x
-            val cuts = listOf(from) + ends.filter { it > from && it < to } + to
+            val cuts = listOf(from) + ends.filter { it in (from + 1)..<to } + to
             for ((a, b) in cuts.zipWithNext()) {
                 val room = (b - a) * PER_TICK + (tail[a] ?: 0f)
                 froms += a

@@ -61,12 +61,12 @@ internal object WritingKeysGeometry {
     private val WRITING_SPENT =
         TabPaddingHeight.value + PageGeometry.ROW + StagePadding.value * 2 + StaffGeometry.TOTAL_HEIGHT + TabGap.value
 
-    /** What the keys hold besides the letter keys: the pills' row, the letters' shadow, the gap and the tools' row. */
-    private fun spentBesideLetters(pill: Float, tool: Float): Float =
-        pill + PILL_DEPTH + UNDER_PILLS + KEY_DEPTH + SidewaysGeometry.KEY_ROW_GAPS + tool + KEY_DEPTH
+    /** What the keys hold besides the letter keys: the pills' row, the letters' shadow, the gap and the tools' row at a key's height. */
+    private const val SPENT_BESIDE_LETTERS: Float =
+        PILL + PILL_DEPTH + UNDER_PILLS + KEY_DEPTH + SidewaysGeometry.KEY_ROW_GAPS + KEY_HEIGHT + KEY_DEPTH
 
     /** The keys at their least upright: the pills, and the letters and the tools at a key's height. 197. */
-    val leastHeight: Float = spentBesideLetters(PILL, KEY_HEIGHT) + KEY_HEIGHT
+    val leastHeight: Float = SPENT_BESIDE_LETTERS + KEY_HEIGHT
 
     /** The keys' height the writing screen leaves in a tab [tabHeight] tall: 228 at 618, 261 on an A55 (651). */
     fun keysRoom(tabHeight: Float): Float = tabHeight - WRITING_SPENT
@@ -80,7 +80,7 @@ internal object WritingKeysGeometry {
      * over and under the keys alike.
      */
     fun of(keysHeight: Float, width: Float, zoom: Float, keyGap: Float = KEY_GAP): Sizes {
-        val rest = (keysHeight - spentBesideLetters(PILL, KEY_HEIGHT)).coerceAtLeast(KEY_HEIGHT)
+        val rest = (keysHeight - SPENT_BESIDE_LETTERS).coerceAtLeast(KEY_HEIGHT)
         if (zoom <= 1f) return Sizes(PILL, rest, KEY_HEIGHT, TOOL_MAX_WIDTH)
         val keyWidth = (width - keyGap * (LETTERS - 1)) / LETTERS
         val letter = minOf(rest, TALLEST_SHARE * keyWidth).coerceAtLeast(KEY_HEIGHT)

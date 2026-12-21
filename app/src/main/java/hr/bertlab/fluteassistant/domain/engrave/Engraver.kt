@@ -109,7 +109,7 @@ object Engraver {
      * beams are then written as [measures] writes them, the pickup's bar counted from its place; breath marks stay. A
      * pickup that is not the first bar's length, or not shorter than a bar, is none. What it gives is regular when the
      * bars are full but the first and the last. The marks (since 2026-12-09) are each item's, as [Line.of] reads them from
-     * the file's pieces, put where [measures] puts them ([Marks.onPiece]).
+     * the file's pieces, put where [measures] puts them ([hr.bertlab.fluteassistant.domain.score.Marks.onPiece]).
      */
     fun adopt(score: Score): Score {
         val bar = bar(score.time)
@@ -204,7 +204,7 @@ object Engraver {
      * [items], in order, written [startAt] into a bar (none: from its start): each item's pieces per bar, a note's tied in
      * order over bar lines too, its sign on its first piece ([signFor], under [key]), a slur's start and stop on the first
      * piece of its first and last note, a breath on the last piece of the item before it, the item's marks where a book
-     * prints them ([Marks.onPiece]: the fermata on its last piece, the rest on its first), and the beams of each bar.
+     * prints them ([hr.bertlab.fluteassistant.domain.score.Marks.onPiece]: the fermata on its last piece, the rest on its first), and the beams of each bar.
      */
     private fun measures(items: List<LineItem>, time: TimeSignature, key: KeySignature, startAt: Duration): List<Measure> {
         val bar = bar(time)

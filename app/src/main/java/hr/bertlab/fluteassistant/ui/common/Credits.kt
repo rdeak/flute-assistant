@@ -156,7 +156,7 @@ internal fun CreditsCard(
         modifier = modifier.verticalScroll(rememberScrollState()),
     ) {
         AppLogo(contentDescription = null, modifier = Modifier.size(72.dp))
-        Line(words.name, MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 10.dp))
+        Line(words.name, Modifier.padding(top = 10.dp), MaterialTheme.typography.titleLarge)
         Line(words.version, color = FluteTheme.colors.mutedText)
         SmallPrint(words, onWebsite, Modifier.padding(top = 20.dp))
         BigActionButton(
@@ -181,21 +181,21 @@ private fun SmallPrint(words: CreditsWords, onWebsite: (url: String) -> Unit, mo
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
         Line(
             words.website,
-            body.copy(
+            style = body.copy(
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp,
                 lineHeight = 20.sp,
                 textDecoration = TextDecoration.Underline,
             ),
-            colors.text,
-            Modifier
+            color = colors.text,
+            modifier = Modifier
                 .clip(CircleShape)
                 .clickable(role = Role.Button) { onWebsite(words.websiteUrl) }
                 .padding(horizontal = 12.dp, vertical = 14.dp),
         )
-        Line(words.copyright, body.copy(fontSize = 14.sp, lineHeight = 20.sp), colors.mutedText)
-        Line(words.robot, body.copy(fontSize = 13.sp, lineHeight = 18.sp), colors.mutedText, Modifier.padding(top = 8.dp))
-        Line(words.flute, body.copy(fontSize = 13.sp, lineHeight = 18.sp), colors.mutedText, Modifier.padding(top = 8.dp))
+        Line(words.copyright, style = body.copy(fontSize = 14.sp, lineHeight = 20.sp), color = colors.mutedText)
+        Line(words.robot, Modifier.padding(top = 8.dp), body.copy(fontSize = 13.sp, lineHeight = 18.sp), colors.mutedText)
+        Line(words.flute, Modifier.padding(top = 8.dp), body.copy(fontSize = 13.sp, lineHeight = 18.sp), colors.mutedText)
     }
 }
 
@@ -205,9 +205,9 @@ private val CreditsMaxWidth = 372.dp
 @Composable
 private fun Line(
     text: String,
+    modifier: Modifier = Modifier,
     style: TextStyle = MaterialTheme.typography.bodyMedium,
     color: Color = FluteTheme.colors.text,
-    modifier: Modifier = Modifier,
 ) {
     Text(text = text, style = style, color = color, textAlign = TextAlign.Center, modifier = modifier)
 }
