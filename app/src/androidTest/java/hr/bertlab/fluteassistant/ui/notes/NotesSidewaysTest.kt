@@ -214,6 +214,9 @@ class NotesSidewaysTest {
     private val staffDescription = "Staff, press where the note goes and let go"
     private val hearStaffDescription = "Staff, press where the next note goes and let go"
 
+    /** The staff answers no touch for a double tap's time after it comes up (`NoteStaff`): a test that touches it lets it pass first. */
+    private fun letTheStaffSettle() = compose.mainClock.advanceTimeBy(ViewConfiguration.getDoubleTapTimeout() + 100L)
+
     private fun staff() = compose.onNodeWithContentDescription(staffDescription)
     private fun hearStaff() = compose.onNodeWithContentDescription(hearStaffDescription)
     private fun places() = compose.onNodeWithContentDescription("Round progress, 0 of 10 notes")
@@ -440,6 +443,7 @@ class NotesSidewaysTest {
         compose.onNodeWithContentDescription("Hear it again").performClick()
         assertEquals(1, hearAgainRequests)
         // A finger on the staff is answering, not asking to hear.
+        letTheStaffSettle()
         hearStaff().performTouchInput { down(center) }
         compose.onNodeWithContentDescription("Hear it again").assertIsNotEnabled()
         hearStaff().performTouchInput { up() }
@@ -488,6 +492,7 @@ class NotesSidewaysTest {
     fun hear_draws_the_phrase_and_locks_sideways_too() {
         needsDevice()
         show(asking(67).copy(game = NotesGame.HEAR, phrase = listOf(64, 65, 67), placed = 2, phrasePlaying = true), at = Phone(915, 411))
+        letTheStaffSettle()
         val staff = hearStaff().assertIsDisplayed()
         staff().assertDoesNotExist()
         word("👂 Listen").assertIsDisplayed()
@@ -561,6 +566,7 @@ class NotesSidewaysTest {
     @Test
     fun a_slide_on_the_staff_answers() {
         show(asking(60))
+        letTheStaffSettle()
         staff().performTouchInput {
             down(Offset(width * 0.3f, height * 0.5f))
             moveBy(Offset(0f, 40f))
@@ -573,6 +579,7 @@ class NotesSidewaysTest {
     @Test
     fun five_flames_set_off_the_burst_over_the_staff_and_the_slide_goes_through() {
         show(asking(60).copy(streak = 5))
+        letTheStaffSettle()
         val burst = compose.onNodeWithTag("streak_burst", useUnmergedTree = true).assertExists()
         assertEquals("the burst covers the staff", bounds(staff()), bounds(burst))
         staff().performTouchInput {
@@ -1043,6 +1050,7 @@ class NotesSidewaysTest {
                 compose.change { state.value = asking(60).copy(solved = true, results = listOf(true), streak = 1) }
                 assertInThePanel(correct)
                 compose.change { state.value = asking(60) }
+                letTheStaffSettle()
                 staffNode.performTouchInput { down(Offset(width * 0.5f, height * 0.5f)) }
                 compose.waitForIdle()
                 assertInThePanel(placing)

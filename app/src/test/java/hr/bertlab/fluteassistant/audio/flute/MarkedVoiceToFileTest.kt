@@ -115,6 +115,24 @@ class MarkedVoiceToFileTest {
     }
 
     @Test
+    fun `a struck note's swell shorter than a glide's move is never a step`() {
+        // A struck note with a swell of 2 ms (no move of the level under way): the level must take a glide's 30 ms to
+        // get there, as a swell that waits for a move does, and not stand at mf from its third millisecond.
+        val a = toneAmplitude(TONE_VOLUME)
+        val p = a * Levels.OF.getValue(Loudness.P)
+        val mf = a * Levels.OF.getValue(Loudness.MF)
+        fun struck(amplitude: Float, swellTo: Float? = null): FloatArray {
+            val synth = SustainedToneSynth(rate, appFluteSamples)
+            synth.noteOn(NoteMath.midiToFrequency(72), amplitude, swellTo = swellTo, swellMs = 2)
+            return FloatArray(rate / 5).also(synth::render)
+        }
+        val swelled = struck(p, mf)
+        val share = shareIn(swelled, struck(p), struck(mf), 3..14)
+        assertTrue("a few ms in it is on its way, not there: $share", share in 0.02..0.6)
+        assertEquals("after the move it is there", 1.0, shareIn(swelled, struck(p), struck(mf), 40..150), 1e-4)
+    }
+
+    @Test
     fun `a swell too short for a glide's move is never a step`() {
         // A joined sixteenth near 200 a minute: f, then p with a crescendo to mf over 20 ms, less than the glide's 30 ms move
         // to p. Once the move ends, the swell must take time of its own (a glide's) and not jump to mf in one sample.

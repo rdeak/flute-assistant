@@ -76,7 +76,8 @@ fun FluteScreen(
 ) {
     val mic = rememberMicrophonePermission(viewModel::onMicResult)
     LifecycleStartEffect(Unit) {
-        viewModel.enterTab()
+        // What the phone says of the microphone now: allowed in its Settings meanwhile, the card that led there goes.
+        viewModel.enterTab(micGranted = mic.isGranted())
         onStopOrDispose { viewModel.leaveTab() }
     }
     val ways = rememberLoadWays(

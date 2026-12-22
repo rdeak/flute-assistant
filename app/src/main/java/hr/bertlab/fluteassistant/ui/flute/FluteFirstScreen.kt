@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -80,7 +81,7 @@ internal const val FIRST_SCREEN_TAG = "flute_first_screen"
  * On a phone on its side ([LocalSideways], since stage 5 of the redesign, 2026-12-11; plan, "Stage 5 addendum", ruling
  * R4) the same pieces stand side by side: the row and the page at the left, down to the margin, drawn at the sideways
  * scale ([PageGeometry.sidewaysInner], floor [PageGeometry.SIDEWAYS_LEAST], the piano's lines at what they need,
- * [PianoGeometry.sidewaysHeight], both parts [PageGeometry.GUTTER] in); at the right, from the card's top, Play over
+ * [PageGeometry.sidewaysPiano], both parts [PageGeometry.GUTTER] in); at the right, from the card's top, Play over
  * Listen to me ([SidePlayPair]) or, while the tune runs, one Stop ([SideStop]). Below the floor the left column scrolls and
  * the right one stays.
  *
@@ -97,11 +98,18 @@ internal fun FirstScreen(
 ) {
     // The page's score: Play's line, at rest too ([FluteUiState.pageScore], since 2026-12-16), its sizes and the page's own.
     val page = rememberPageScore(state)
-    val needed = remember(page) { StaffGeometry.roomOver(page.line.items) }
+    val needed = remember(page) { StaffGeometry.roomOver(page) }
     val under = remember(page) { MarkGeometry.under(page.line.items) }
     val sideways = LocalSideways.current
-    // The piano's lines: Play's card upright; on its side what they need, worked out once a tune (ruling R1).
-    val pianoHeight = if (sideways) remember(page) { PianoGeometry.sidewaysHeight(page) } else PianoGeometry.CARD
+    val inner = if (sideways) PageGeometry.sidewaysInner(tabHeight.value) else PageGeometry.pageInner(tabHeight.value)
+    // The piano's lines: Play's card upright; on its side what they need (ruling R1), worked out once a tune and a size of
+    // the page: what the row of the page those lines leave draws (since 2026-12-22, [PageGeometry.sidewaysPiano]).
+    val density = LocalDensity.current.density
+    val pianoHeight = if (sideways) {
+        remember(page, inner, needed, under, density) { PageGeometry.sidewaysPiano(page, inner, needed, under, density) }
+    } else {
+        PianoGeometry.CARD
+    }
     val piano = pianoHeight.takeIf { state.showsPiano }
     val running = state.isRunning
     // Back is Stop while the tune runs; at rest it is the phone's, and leaves the app.
@@ -118,7 +126,6 @@ internal fun FirstScreen(
     val scroll = rememberScrollState()
     val showsWords = words != null
     LaunchedEffect(showsWords) { if (showsWords) scroll.scrollTo(0) }
-    val inner = if (sideways) PageGeometry.sidewaysInner(tabHeight.value) else PageGeometry.pageInner(tabHeight.value)
     val scale = PageGeometry.scale(inner, needed, under, piano, sideways)
     val fits = PageGeometry.fits(inner, needed, under, piano, sideways)
     // On its side with a piano the flute has no names row (since 2026-12-11, the user's pick A).

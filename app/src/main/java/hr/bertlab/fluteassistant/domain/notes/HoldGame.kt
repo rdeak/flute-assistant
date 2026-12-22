@@ -49,6 +49,7 @@ import kotlin.random.Random
  *   last [HoldRules.fadeTail] frames, the window's and the room's) says so in place of "too short".
  * - **Sound with no note** while the balloon waits: the tuner's own two lines ([HearingTracker]) in place of "Play and
  *   hold" or "Breathe in".
+ * - **The microphone closed** under a growing balloon ([stopped]): it waits again, empty, and is no retry for it.
  *
  * [notes]: Pick's chosen notes, never empty. [flown]: what was kept. [tracker]: the view model's own, so the
  * room's floor it learned goes from one round to the next. [previous]: the note on screen before, which the first
@@ -148,6 +149,23 @@ class HoldGame(
         if (state.roundOver) return state
         val heard = heard()
         state = state.copy(heard = heard, line = line(heard))
+        return state
+    }
+
+    /**
+     * The microphone closed under the balloon (the picker opened, the app put away; since 2026-12-22): a growing balloon
+     * waits again, empty and as it was before its note began, a retry only if it had dropped before, and the tracker
+     * forgets the note, so the one held on as the microphone opens again is a note begun. Nothing she played ended it:
+     * left growing, it dropped as "too short" on the first frame heard after the microphone opened again. A balloon that
+     * waits, shrinks or has popped is as it was, and so is a round that is over.
+     */
+    fun stopped(): HoldState {
+        if (state.roundOver || state.phase != HoldPhase.GROWING) return state
+        stretch = null
+        tracker.reset()
+        lockHz = null
+        heldOver = null
+        state = state.copy(phase = HoldPhase.WAITING, heldMs = 0.0, pushed = false, pushedMs = 0.0, heard = null, line = HoldLine.PLAY)
         return state
     }
 

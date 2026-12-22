@@ -32,7 +32,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.notes.HoldState
 import hr.bertlab.fluteassistant.domain.notes.NoteProgress
@@ -93,7 +92,7 @@ internal fun RoundSummary(state: SummaryOf, onPlayAgain: () -> Unit, modifier: M
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceEvenly,
         ) {
-            SummaryTrophy(state.score, state.of, fontSize = fit.trophySize)
+            SummaryTrophy(state.score, state.of, size = fit.trophySize)
             if (rows.isNotEmpty()) SummaryKeyRows(state, rows, key)
             BigActionButton(
                 icon = AppIcons.Again,
@@ -106,7 +105,7 @@ internal fun RoundSummary(state: SummaryOf, onPlayAgain: () -> Unit, modifier: M
     }
 }
 
-/** How the summary is drawn in its room: the trophy's size in sp, and the least height the summary then takes. */
+/** How the summary is drawn in its room: the trophy's size in dp (a picture: in sp until 2026-12-22), and the least height the summary then takes. */
 internal data class SummaryFit(val trophySize: Int, val minHeight: Dp)
 
 /**
@@ -120,7 +119,7 @@ internal data class SummaryFit(val trophySize: Int, val minHeight: Dp)
  * scrolls down to the tab's minimum (602 dp since the notes grid, 623 before it: a stage of 352 dp inside), with two rows
  * of the largest keys.
  */
-internal fun fitSummary(room: Dp, rows: Int, keyHeight: Dp, emojiHeight: (emoji: String, fontSize: Int) -> Dp): SummaryFit {
+internal fun fitSummary(room: Dp, rows: Int, keyHeight: Dp, emojiHeight: (emoji: String, size: Int) -> Dp): SummaryFit {
     fun minHeight(trophy: Int) = summaryMinHeight(emojiHeight(TROPHY_EMOJI, trophy), rows, keyHeight)
     if (minHeight(TROPHY_FLOOR) > room) return SummaryFit(TROPHY_FLOOR, minHeight(TROPHY_FLOOR))
     // The largest trophy that fits and leaves the parts their air, by halving: an emoji's line grows with its size.
@@ -141,8 +140,9 @@ internal fun rememberSummaryFit(room: Dp, rows: Int, keyHeight: Dp): SummaryFit 
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.titleLarge
     return remember(room, rows, keyHeight, measurer, style, density) {
-        fitSummary(room, rows, keyHeight) { emoji, fontSize ->
-            val height = measurer.measure(emoji, style.copy(fontSize = fontSize.sp, lineHeight = (fontSize * 1.2f).sp)).size.height
+        fitSummary(room, rows, keyHeight) { emoji, size ->
+            val font = with(density) { size.dp.toSp() }
+            val height = measurer.measure(emoji, style.copy(fontSize = font, lineHeight = font * 1.2f)).size.height
             with(density) { height.toDp() }
         }
     }
@@ -166,9 +166,9 @@ private fun summaryKeysHeight(rows: Int, keyHeight: Dp): Dp =
  * round with every note right first time (the row tagged `trophy_sparkles`).
  */
 @Composable
-internal fun SummaryTrophy(score: Int, of: Int, fontSize: Int) {
+internal fun SummaryTrophy(score: Int, of: Int, size: Int) {
     if (score != of) {
-        Trophy(score, of, fontSize)
+        Trophy(score, of, size.dp)
         return
     }
     Row(
@@ -177,7 +177,7 @@ internal fun SummaryTrophy(score: Int, of: Int, fontSize: Int) {
         modifier = Modifier.testTag("trophy_sparkles"),
     ) {
         Emoji(SPARKLES_EMOJI, size = TrophySparkles)
-        Trophy(score, of, fontSize)
+        Trophy(score, of, size.dp)
         Emoji(SPARKLES_EMOJI, size = TrophySparkles)
     }
 }
@@ -188,10 +188,10 @@ internal fun SummaryTrophy(score: Int, of: Int, fontSize: Int) {
  * first time: 8 of 10", which no other part of the summary says since the card's stars went.
  */
 @Composable
-internal fun Trophy(score: Int, of: Int, fontSize: Int, modifier: Modifier = Modifier) {
+internal fun Trophy(score: Int, of: Int, size: Dp, modifier: Modifier = Modifier) {
     val description = stringResource(R.string.summary_stars, score, of)
     Box(modifier.testTag("trophy").clearAndSetSemantics { contentDescription = description }) {
-        Emoji(TROPHY_EMOJI, fontSize = fontSize, modifier = Modifier.trophyHop(big = score == of))
+        Emoji(TROPHY_EMOJI, size = size, modifier = Modifier.trophyHop(big = score == of))
     }
 }
 

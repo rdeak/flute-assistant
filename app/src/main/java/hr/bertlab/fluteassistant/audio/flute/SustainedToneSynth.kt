@@ -271,14 +271,15 @@ class SustainedToneSynth(private val sampleRate: Int, private val samples: Flute
 
         /**
          * The level moves evenly to [amplitude] over [samples] counted from now: at once, or after a move under way, in
-         * what is left of them, and never in less than a glide's move (a swell shorter than the move is not a step).
+         * what is left of them, and never in less than a glide's move (a swell shorter than the move is not a step: a
+         * struck note's too, since 2026-12-22, which took its swell's own length, one sample at the least).
          */
         fun swellTo(amplitude: Float, samples: Int) {
             if (gainLeft > 0) {
                 swellTarget = amplitude
                 swellLeft = (samples - gainLeft).coerceAtLeast(glideSamples)
             } else {
-                moveGain(amplitude, samples)
+                moveGain(amplitude, samples.coerceAtLeast(glideSamples))
             }
         }
 

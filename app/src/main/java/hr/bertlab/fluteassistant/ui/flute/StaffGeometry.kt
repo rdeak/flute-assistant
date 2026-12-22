@@ -12,6 +12,7 @@ import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.NoteValue
+import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.tuner.Accidental
 import hr.bertlab.fluteassistant.ui.common.KeySignaturePlaces
@@ -145,12 +146,19 @@ internal object StaffGeometry {
      * c³ (a black note counts by its letter's place), [HIGH_ROOM] at c⁴; none with no note above c³. With its room the
      * highest note stands where c³ stands with none. Since 2026-12-09 a fermata over a high stem needs room as a note
      * would ([MarkGeometry.fermataTop]: it may reach [OVERFLOW_TOP] over the box, as c³'s stem does), so a c⁴ with one
-     * needs [HIGH_ROOM] and the fermata's reach.
+     * needs [HIGH_ROOM] and the fermata's reach. Since 2026-12-22 a fermata over a beamed note stands over its beam: with
+     * [line], the tune's, it is counted over its group's highest stem ([MarkGeometry.highestFermata]).
      */
-    fun roomOver(tune: List<LineItem>): Float {
+    fun roomOver(tune: List<LineItem>, line: StaffLine? = null): Float {
         val notes = highestPlace(tune)?.let { ((it - C3_PLACE) * STEP).coerceIn(0f, HIGH_ROOM) } ?: 0f
-        val fermata = MarkGeometry.highestFermata(tune)?.let { -OVERFLOW_TOP - it } ?: 0f
+        val fermata = MarkGeometry.highestFermata(tune, line)?.let { -OVERFLOW_TOP - it } ?: 0f
         return maxOf(notes, fermata)
+    }
+
+    /** [roomOver] of [score]'s line, its beams read only where a note carries a fermata: nothing else over the staff goes by them. */
+    fun roomOver(score: Score): Float {
+        val tune = score.line.items
+        return roomOver(tune, if (tune.any { it is Sounding && it.marks.fermata }) StaffLine.of(score) else null)
     }
 
     /** The place of [tune]'s highest note (c¹ = 0; a black note by its letter's place), none with no note. */

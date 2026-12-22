@@ -69,6 +69,22 @@ class FluteClearTest : FluteVmTestBase() {
         assertEquals(duet.piano.notes.size, e["piano"])
     }
 
+    /**
+     * No part is chosen under a drawer (the review of 2026-12-22): one chosen under the clear drawer, as a screen reader's
+     * action on the page under it could, stood over an empty line once Erase had run.
+     */
+    @Test
+    fun `no part is chosen under the clear drawer, so Erase leaves none over an empty line`() = runTest(dispatcher) {
+        val vm = loaded(duet).apply { askClear(ClearWhat.ALL) }
+        vm.onPartMove(0, 1)
+        assertNull("a part was chosen under the drawer", vm.state.value.chosenPart)
+        vm.onPartFrom(0)
+        assertNull("a screen reader chose a part under the drawer", vm.state.value.chosenPart)
+        vm.clear()
+        assertNull(vm.state.value.chosenPart)
+        assertTrue(logger.events("flute.part_choose").isEmpty())
+    }
+
     @Test
     fun `erasing the piano keeps the flute and folds`() = runTest(dispatcher) {
         val vm = loaded(duet).apply { openPiano(); askClear(ClearWhat.PIANO); clear() }

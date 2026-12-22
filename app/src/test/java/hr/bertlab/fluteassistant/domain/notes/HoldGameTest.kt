@@ -192,6 +192,54 @@ class HoldGameTest {
         assertTrue(state.retry)
     }
 
+    // ---- The microphone closed under a balloon (the review of 2026-12-22) ----
+
+    /**
+     * The picker opened, or the app put away, closes the microphone under a growing balloon: nothing she played ended it,
+     * so it waits again, empty and no retry. It stayed growing, and dropped as "too short" on the first frame the
+     * microphone heard when it opened again: a retry, pale, and no first try in the round's score.
+     */
+    @Test
+    fun `a growing balloon the microphone closed under waits again, empty and no retry`() {
+        val game = game(67)
+        game.hear(tone(67, 1200.0))
+        val stopped = game.stopped()
+        assertEquals(HoldPhase.WAITING, stopped.phase)
+        assertEquals(0.0, stopped.heldMs, 0.0)
+        assertEquals(HoldLine.PLAY, stopped.line)
+        assertFalse(stopped.retry)
+        val back = game.hear(quiet(600.0)) // the microphone open again, on silence
+        assertEquals(HoldPhase.WAITING, back.phase)
+        assertEquals(HoldLine.PLAY, back.line)
+        assertFalse("the silence it came back to was a drop", back.retry)
+        assertTrue("and it flies at the first try", game.fly().flights.single().firstTry)
+    }
+
+    /** The tracker forgets the note with the balloon: the note held on as the microphone opens again is a note begun, and grows it from empty. */
+    @Test
+    fun `the note held on as the microphone opens again grows the balloon from empty`() {
+        val game = game(67)
+        game.hear(tone(67, 1200.0))
+        game.stopped()
+        val state = game.hear(tone(67, 600.0))
+        assertEquals(HoldPhase.GROWING, state.phase)
+        assertTrue("held ${state.heldMs}", state.heldMs < 600.0)
+    }
+
+    /** Only a growing balloon is anything to the microphone's closing: one that waits, shrinks or has popped is as it was. */
+    @Test
+    fun `a balloon that waits, shrinks or has popped is as it was when the microphone closes`() {
+        val waiting = game(67)
+        assertEquals(waiting.state, waiting.stopped())
+        val dropped = game(67)
+        val shrinking = dropped.drop()
+        assertEquals(shrinking, dropped.stopped())
+        assertTrue("its rings stay lit", dropped.stopped().heldMs > 1000.0)
+        val flown = game(67)
+        val popped = flown.fly()
+        assertEquals(popped, flown.stopped())
+    }
+
     @Test
     fun `a second try that flies is pale`() {
         val game = game(67, beats = 2)

@@ -45,6 +45,15 @@ class MetronomeViewModel @Inject constructor(
     private val _state = MutableStateFlow(initialState())
     val state: StateFlow<MetronomeUiState> = _state.asStateFlow()
 
+    private var notificationsAsked = false
+
+    /**
+     * Whether the screen is to ask the phone now to let the app show notifications: yes the first time it is asked, and
+     * never again while this view model lives, which a visit to another tab does not end. The screen kept this itself
+     * until 2026-12-22, in state that goes with the tab: a child who went to the tuner and came back was asked again.
+     */
+    fun asksForNotifications(): Boolean = !notificationsAsked.also { notificationsAsked = true }
+
     /** Last-used settings, unless the engine is already running: then its settings win. */
     private fun initialState(): MetronomeUiState {
         // A player already running (the service kept it going after the screen closed) knows what

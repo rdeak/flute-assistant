@@ -23,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import hr.bertlab.fluteassistant.domain.engrave.LineMark
 import hr.bertlab.fluteassistant.domain.engrave.StaffLine
 import hr.bertlab.fluteassistant.domain.score.Articulation.ACCENT
 import hr.bertlab.fluteassistant.domain.score.Articulation.STACCATO
@@ -36,6 +37,7 @@ import hr.bertlab.fluteassistant.domain.score.Marks
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.hairpins
 import hr.bertlab.fluteassistant.domain.score.n
+import hr.bertlab.fluteassistant.domain.score.s
 import hr.bertlab.fluteassistant.domain.score.score
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.isNear
@@ -238,6 +240,44 @@ class StaffMarksDrawTest {
         compose.waitForIdle()
         // The first step, its p and its staccato have gone with the row; the hairpin from it is drawn from the row's edge.
         assertTrue("the hairpin at the row's left edge", inkIn(band(picture(), middle - 8f, middle + 8f, edge, edge + 6f)) > 0)
+    }
+
+    /**
+     * The first screen's page goes on with a rest to the piano's end (`Performance.scoreToPlay`): a hairpin the child never
+     * ended ran on under all of that rest. It ends where her own line does (the user's pick of 2026-12-22).
+     */
+    @Test
+    fun a_hairpin_never_ended_ends_at_the_childs_last_note_not_under_the_pages_rest() {
+        val own: List<LineItem> = listOf(n(72, 4), n(74, 4).copy(marks = Marks(hairpin = Hairpin.CRESCENDO)), n(76, 4), n(77, 4))
+        val page = score(*(own + s(16) + s(16)).toTypedArray())
+        val line = StaffLine.of(page)
+        val starts = StaffGeometry.itemStarts(line.marks, 1f, 1f)
+        val ownEnd = starts[line.marks.indexOfLast { it is LineMark.Step && it.index == own.lastIndex } + 1]
+        assertTrue("the page goes on past her line", starts.last() > ownEnd + 100f)
+        val shape = hairpinShapes(hairpins(page.line.items), page.line.items, line.marks, starts, owned = own.size).single()
+        assertEquals(ownEnd - MarkGeometry.HAIRPIN_END_AIR, shape.x1, 0.01f)
+        // On her own line (writing, the flute alone) it ends at the same place, her last note's room's end, as before.
+        val alone = score(*own.toTypedArray())
+        val aloneLine = StaffLine.of(alone)
+        val aloneStarts = StaffGeometry.itemStarts(aloneLine.marks, 1f, 1f)
+        val aloneEnd = aloneStarts[aloneLine.marks.indexOfLast { it !is LineMark.BarLine } + 1]
+        assertEquals(aloneEnd - MarkGeometry.HAIRPIN_END_AIR, hairpinShapes(hairpins(alone.line.items), alone.line.items, aloneLine.marks, aloneStarts).single().x1, 0.01f)
+    }
+
+    /** A join waiting for its next note starts where a slur's end at that note does: under the marks under its head, not through them (the review of 2026-12-22). */
+    @Test
+    fun a_join_waiting_on_a_marked_note_starts_under_its_marks() {
+        val marked = n(72, 4).copy(marks = Marks(setOf(STACCATO, ACCENT)))
+        val tune = score(n(74, 4), marked)
+        val line = StaffLine.of(tune)
+        val place = stepPlaces(line.marks, StaffGeometry.itemStarts(line.marks, 1f, 1f)).getValue(1)
+        val foot = MarkGeometry.marksFoot(marked)!!
+        val (x, y) = waitingArcStart(place, marked)
+        assertEquals(place.heads.last() + StaffGeometry.SLUR_END_INSET, x, 0.001f)
+        assertTrue("it starts at $y, the marks' foot is $foot", y >= foot + MarkGeometry.SLUR_UNDER_MARKS - 0.001f)
+        // With no mark it starts under the head, as before.
+        val plain = n(72, 4)
+        assertEquals(StaffGeometry.yOf(plain.pitch.place) + StaffGeometry.SLUR_END_DROP, waitingArcStart(place, plain).second, 0.001f)
     }
 
     // The final review of 2026-12-09: a hairpin the child stuck on is always drawn. Between two loudness marks under short

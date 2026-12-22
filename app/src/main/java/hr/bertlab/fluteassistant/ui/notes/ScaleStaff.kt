@@ -300,7 +300,8 @@ private class ScaleMotion(
  * it ([SLIDE_MS]) from wherever it stands, so a second note inside the first one's slide goes on from there and never
  * jumps the row back. Two notes at once, a round that began again and [reduce] (the phone's "remove animations") put it
  * where the notes are ([ScaleStaffGeometry.drawnCount]). A miss shakes the slot ([SHAKE_MS]) each time the round's
- * [ScaleState.missCount] grows, never for the count a round comes up with; [reduce] leaves it out. Until the effect that
+ * [ScaleState.missCount] grows, never for the count a round comes up with; [reduce] leaves it out, and a shake cut short
+ * (the round begun again inside it) ends in the slot's place. Until the effect that
  * starts a slide has run, the row reads as where it was, so it never shows its end position for a frame first.
  */
 @Composable
@@ -323,8 +324,9 @@ private fun rememberScaleMotion(round: ScaleState, reduce: Boolean): ScaleMotion
         val misses = round.missCount
         val shakes = misses > shaken && !reduce
         shaken = misses
+        // A shake cut short (the round begun again inside it, "remove animations" switched on) would leave the slot where it stood.
+        shake.snapTo(0f)
         if (shakes) {
-            shake.snapTo(0f)
             shake.animateTo(
                 0f,
                 keyframes {

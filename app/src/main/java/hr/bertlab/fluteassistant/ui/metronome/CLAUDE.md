@@ -38,19 +38,24 @@ takes over while it plays.
   `TempoWheelState`.
 - **While it plays** (`MetronomeTakeover`): the ring and the − and + go, and the bubbles grow to fill the card:
   144 dp with four beats and 97 with six at 915 wide, the first a little bigger as upright (`bigBeatUnit`, up
-  to 150, gaps 16 and 10); the animal hops on the sounding bubble at 58 sp in a 72 dp room. The speed stays
+  to 150, gaps 16 and 10); the animal hops on the sounding bubble at 58 dp (sp until 2026-12-22) in a 72 dp room. The speed stays
   as the figure alone in a 104 dp round well (`FIGURE_WELL_TAG`; 100 on the short phones' narrower column) above Stop, and pressing it does nothing:
   to change the speed the child presses Stop first (the user accepted that). Stop puts the ring back. The
   two states are two whole cards swapped at once, with no fade: two translucent white cards fading over
   each other let the page show through at the midpoint. A `LaunchedEffect` closes an open wheel when
   play starts, since a start from elsewhere (the drum in the rail) is not a touch on Play and Stop would
   bring the ring back with the wheel still open.
-- **Why `BeatBubbles` has `stableRow`.** It is `internal` now, with `maxUnit`, `gapFew`, `gapMany`,
-  `animalFont`, `animalHeight` and `stableRow` (defaults are upright's), and the − and + (`FewerBeatsButton`,
-  `MoreBeatsButton`) take a `size`. Both sideways layouts pass `stableRow = true`, because the sounding column is as wide as the animal
-  when the animal is wider than its bubble: at 640 x 360 with six beats playing (56 dp bubbles, a 58 sp animal
-  of about 68 dp) the whole row reflowed on every beat. With the flag the animal's box is the bubble's width and
-  the emoji overflows into the gap; upright's animal fits its bubble, so it does not ask for it. The row divides
+- **The beat row stands still under the animal.** `BeatBubbles` is `internal`, with `maxUnit`, `gapFew`, `gapMany`,
+  `animalSize` and `animalHeight` (defaults are upright's), and the − and + (`FewerBeatsButton`,
+  `MoreBeatsButton`) take a `size`. The animal's box is the bubble's width in every layout and the emoji overflows
+  into the gap, because a sounding column as wide as its animal moves the whole row on every beat where the animal is
+  wider than its bubble: at 640 x 360 with six beats playing (56 dp bubbles, a 58 dp animal of about 68 dp), and
+  upright too in 6/8 and longer bars and in 4/4 on a narrow phone (a 32 dp animal of about 40 dp; at the user's phone's size
+  12/8's first bubble moved 12.6 dp in the test). Until 2026-12-22 only the sideways layouts asked for it (a flag, `stableRow`), on
+  the word that upright's animal fits its bubble, which holds for a bar of up to four beats at the user's phone's width
+  (by the row's sums its bubbles are 44 dp there, five beats' 38 dp, and four beats' 32 dp on a 360 dp phone;
+  `the_beats_stand_still_as_the_animal_goes_along_a_long_bar`). The animal is a picture, a size in dp (in sp until the
+  same day: twice the text drew it twice as large in its 40 dp box; so are the ring's animals and the knob's). The row divides
   by the sum of the bubbles' real sizes in every layout: counting only the first as bigger left 6/8's fourth
   beat, a medium accent (1.08), 0.08 of a bubble too wide, and the last bubble was drawn as an oval, upright too
   until the user asked for it to go on 2026-11-06. The column's height follows the drawn bubble

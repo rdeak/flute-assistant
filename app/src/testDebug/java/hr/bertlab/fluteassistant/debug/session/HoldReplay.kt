@@ -24,12 +24,16 @@ object HoldReplay {
         val tracker = NoteOnsetTracker(session.trackerRules, session.floor)
         val game = HoldGame(session.notes, emptySet(), Random(session.seed), rules, tracker, session.previous)
         val balloons = mutableListOf<HoldSession.Balloon>()
-        for (frame in framesOf(session)) {
-            val before = game.state
-            val after = game.onFrame(frame)
-            after.endedFrom(before)?.let {
-                val pushed = logged(after.pushedMs).takeIf { session.balloons.all { b -> b.pushedMs != null } }
-                balloons += HoldSession.Balloon(before.midi, before.beats, it.word, pushed)
+        for ((opening, frames) in Openings.each(session.audio, session.reopened, session.frames).withIndex()) {
+            // The microphone closed before it opened again: a balloon growing then waits again, as the view model tells the game.
+            if (opening > 0) game.stopped()
+            for (frame in frames) {
+                val before = game.state
+                val after = game.onFrame(frame)
+                after.endedFrom(before)?.let {
+                    val pushed = logged(after.pushedMs).takeIf { session.balloons.all { b -> b.pushedMs != null } }
+                    balloons += HoldSession.Balloon(before.midi, before.beats, it.word, pushed)
+                }
             }
         }
         return balloons

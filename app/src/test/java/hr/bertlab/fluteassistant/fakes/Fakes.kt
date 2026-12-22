@@ -80,15 +80,16 @@ class FakeMetronomePlayer : MetronomePlayer {
 
     override fun start(config: MetronomeConfig, owner: MetronomePlayer.Owner, audible: Boolean, sounding: Int, holds: List<ClickHold>): Long {
         attempts++
-        if (refuseStart) return MetronomePlayer.NO_SESSION
         val running = _playback.value
-        // As the engine: the tab's start while the tab ticks keeps its session; anything else ends a running one first.
+        // As the engine: the tab's start while the tab ticks keeps its session; anything else ends a running one first,
+        // and only then is the phone asked for the sound, so a refused start has still ended what ran ([refuseStart]).
         if (running != null && owner == MetronomePlayer.Owner.METRONOME && running.owner == MetronomePlayer.Owner.METRONOME) {
             started += Started(config, owner, audible, sounding, holds)
             update(config)
             return running.sessionId
         }
         if (running != null) stop()
+        if (refuseStart) return MetronomePlayer.NO_SESSION
         started += Started(config, owner, audible, sounding, holds)
         playing = true
         _playback.value = PlaybackState(++lastSession, config, owner)

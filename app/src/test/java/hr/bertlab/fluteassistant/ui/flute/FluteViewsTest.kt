@@ -454,6 +454,35 @@ class FluteViewsTest : FluteVmTestBase() {
         vm.stopRun()
     }
 
+    /** Another tab chosen takes the microphone card away with the drawer and the refusal's line (the review of 2026-12-22): it stood over the first screen on the way back. */
+    @Test
+    fun `another tab chosen takes the microphone card away`() = runTest(dispatcher) {
+        val vm = loaded(tune)
+        vm.askingMic()
+        vm.onMicResult(granted = false, canAskAgain = false)
+        assertTrue(vm.state.value.micDenied)
+        vm.leftTab()
+        assertFalse("the card stood over the first screen on the way back", vm.state.value.micDenied)
+        assertTrue("the phone still will not ask again", vm.state.value.micBlocked)
+    }
+
+    /** The card's Settings is the way to allow the microphone once the phone will not ask: allowed there, the card is gone as the screen comes back (the same review). */
+    @Test
+    fun `the microphone allowed in Settings takes the card away as the screen comes back`() = runTest(dispatcher) {
+        val vm = loaded(tune)
+        vm.askingMic()
+        vm.onMicResult(granted = false, canAskAgain = false)
+        vm.leaveTab() // off to the phone's Settings
+        vm.enterTab(micGranted = false)
+        assertTrue("not allowed there: the card stays", vm.state.value.micDenied)
+        vm.leaveTab()
+        vm.enterTab(micGranted = true)
+        assertFalse("allowed there, the card still stood over the tune", vm.state.value.micDenied)
+        assertFalse(vm.state.value.micBlocked)
+        runCurrent()
+        assertFalse("and the tune is not listened to by itself", vm.state.value.isListening)
+    }
+
     @Test
     fun `a no to the microphone forgets the ask`() = runTest(dispatcher) {
         val vm = loaded(tune)

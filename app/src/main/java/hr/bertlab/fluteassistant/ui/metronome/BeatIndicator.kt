@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -58,6 +59,10 @@ private fun BeatStrength.sizeFactor(): Float = when (this) {
     BeatStrength.MEDIUM -> MEDIUM_BEAT
     else -> 1f
 }
+
+/** What the tests find the hopping animal and each beat's bubble by. */
+internal const val BEAT_ANIMAL_TAG = "beat_animal"
+internal const val BEAT_BUBBLE_TAG = "beat_bubble"
 
 /** The gap between a bubble and the animal above it. */
 private val AnimalGap = 6.dp
@@ -128,15 +133,17 @@ private fun BeatStepButton(text: String, description: String, to: TimeSignature?
  * The bubbles alone, one per beat, as wide as [modifier] leaves them: a plain beat up to [maxUnit]
  * (52 dp upright; sideways 68 dp at rest and 150 dp while it plays), the first a little bigger.
  * [gapFew] is the room between them up to four beats and [gapMany] with more. The animal above the
- * sounding one is [animalFont] sp in a box [animalHeight] tall. The column is as tall as its first
+ * sounding one is [animalSize] large, a picture in dp (in sp until 2026-12-22: large text grew it out of
+ * its box), in a box [animalHeight] tall. The column is as tall as its first
  * bubble needs, but never less than upright's 112 dp, which narrow phones keep.
  *
  * The bubbles are counted by their real sizes: counting only the first as bigger leaves 6/8's fourth
  * (a medium accent, 1.08) too wide for the row, which squeezes the last one into an oval.
  *
- * With [stableRow] the animal's box is no wider than its bubble, so an animal wider than a small
- * bubble overflows into the gap instead of widening the sounding column and reflowing the row on
- * every beat. Only the sideways layouts ask for it, as upright's animal fits its bubble.
+ * The animal's box is no wider than its bubble, so an animal wider than a small bubble overflows into
+ * the gap instead of widening the sounding column and moving the whole row on every beat. In every
+ * layout since 2026-12-22: only the sideways ones asked for it until then (`stableRow`), and upright the
+ * 32 dp animal, about 40 dp wide, is wider than a bubble of 6/8 and longer bars (and of 4/4 on a narrow phone).
  */
 @Composable
 internal fun BeatBubbles(
@@ -148,9 +155,8 @@ internal fun BeatBubbles(
     maxUnit: Dp = UprightUnit,
     gapFew: Dp = 12.dp,
     gapMany: Dp = 6.dp,
-    animalFont: Int = 32,
+    animalSize: Dp = 32.dp,
     animalHeight: Dp = AnimalHeight,
-    stableRow: Boolean = false,
 ) {
     val colors = FluteTheme.colors
     val beats = timeSignature.accents
@@ -177,15 +183,16 @@ internal fun BeatBubbles(
                     Box(
                         modifier = Modifier
                             .height(animalHeight)
-                            .then(if (stableRow) Modifier.width(diameter) else Modifier),
+                            .width(diameter),
                         contentAlignment = Alignment.BottomCenter,
                     ) {
                         if (active) {
                             Emoji(
                                 emoji = animal,
-                                fontSize = animalFont,
+                                size = animalSize,
                                 modifier = Modifier
-                                    .then(if (stableRow) Modifier.wrapContentWidth(unbounded = true) else Modifier)
+                                    .testTag(BEAT_ANIMAL_TAG)
+                                    .wrapContentWidth(unbounded = true)
                                     .facingRight(animal)
                                     .hopOnBeat(flash, AnimalHop),
                             )
@@ -194,6 +201,7 @@ internal fun BeatBubbles(
                     Box(
                         modifier = Modifier
                             .size(diameter)
+                            .testTag(BEAT_BUBBLE_TAG)
                             .graphicsLayer {
                                 val pop = if (active) 1f + POP * flash() else 1f
                                 scaleX = pop

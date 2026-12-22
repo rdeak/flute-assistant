@@ -31,6 +31,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -94,10 +96,11 @@ import hr.bertlab.fluteassistant.ui.theme.InkOnFill
 
 /**
  * Stateful entry point: wires the ViewModel to the stateless [NotesContent] and tells it when the
- * screen goes away ([NotesViewModel.stopSound]): what sounds stops (the tuner's microphone would hear
- * it), a phrase cut while it played back as an answer's feedback moves on, and one cut while being
+ * screen goes away, the tab left or the app put away ([NotesViewModel.stopSound]): what sounds stops (the tuner's
+ * microphone would hear it), a phrase cut while it played back as an answer's feedback moves on, and one cut while being
  * heard plays again when the screen comes back. [NotesContent] asks for a Hear phrase as it comes on
- * screen (the ViewModel plays each once), so nothing sounds while the tab is away or the picker is open.
+ * screen, and again as the app comes back (the ViewModel plays each once), so nothing sounds while the tab or the app is
+ * away or the picker is open.
  *
  * Hold ([hold], since 2026-11-28) and the scales game ([scales], since 2026-12-03) listen: while one of them is the game
  * the view model learns what the phone says of the microphone as the screen shows and on every start of it (a grant made
@@ -114,8 +117,10 @@ fun NotesScreen(
     viewModel: NotesViewModel,
     modifier: Modifier = Modifier,
 ) {
-    DisposableEffect(Unit) {
-        onDispose { viewModel.stopSound() }
+    // The screen went away: the tab was left, or the app put away (Home, another app over it; since 2026-12-22, when only
+    // leaving the tab said so and Hear's phrase played on over the phone's home screen).
+    LifecycleStartEffect(Unit) {
+        onStopOrDispose { viewModel.stopSound() }
     }
     val mic = rememberMicrophonePermission(viewModel::onHoldPermissionAnswer)
     val listens = state.game.listens
@@ -217,13 +222,23 @@ fun NotesContent(
     scales: ScaleUiState? = null,
     microphone: MicAccess = MicAccess(granted = true),
 ) {
+    // The open game's picker: whether it is open and, in the scales game, the page open on it (`OpenGame`). Saved, so a
+    // screen built anew (the language switch) keeps the picker open; and kept here, above the grid's branch, where a saved
+    // value is read as soon as the screen is back. Inside the game (until 2026-12-22) one waited unread while the app came
+    // back on the grid, as it does in a new process, whose view model opens no game: the next tile opened its game on the picker.
+    val choosingNotes = rememberSaveable { mutableStateOf(false) }
+    val scalePage = rememberSaveable { mutableStateOf<ScaleKind?>(null) }
     // The grid replaces the game, which then leaves the composition: its Hold balloon's `onHoldOnScreen(false)` goes with it
     // (`OpenGame`'s DisposableEffect), so the grid never opens the microphone, shows Hold's card or asks for a phrase, and
-    // the picker's open state, kept inside the game, does not outlive it.
+    // the picker's open state does not outlive the game: the grid closes it.
     if (!state.gameOpen) {
+        SideEffect {
+            choosingNotes.value = false
+            scalePage.value = null
+        }
         GameGrid(games = NotesGame.entries, onOpen = actions.onOpenGame, modifier = modifier)
     } else {
-        OpenGame(state, actions, modifier, hold, scales, microphone)
+        OpenGame(state, actions, modifier, hold, scales, microphone, choosingNotes, scalePage)
     }
 }
 
@@ -260,6 +275,8 @@ private fun OpenGame(
     hold: HoldUiState?,
     scales: ScaleUiState?,
     microphone: MicAccess,
+    picking: MutableState<Boolean>,
+    pickPage: MutableState<ScaleKind?>,
 ) {
     // Hold's round, while Hold is the game: its own state, beside the tab's round, which keeps the notes and the book.
     val holding = hold?.takeIf { state.game == NotesGame.HOLD }
@@ -269,12 +286,13 @@ private fun OpenGame(
     // The notes that keep their balloon, on every game's keys: it is one picker and one book.
     val flown = hold?.round?.flown.orEmpty()
     val summary = holding?.round?.summary(state.progress) ?: state.summary(flown)
-    // Kept above the branch, so the picker stays open when the phone turns; it is the game's, so it closes with it.
-    var choosingNotes by rememberSaveable { mutableStateOf(false) }
+    // Kept above the branch, so the picker stays open when the phone turns; it is the game's, so it closes with it
+    // (`NotesContent` keeps it, and its grid closes it).
+    var choosingNotes by picking
     // The scales game's Pick: the page open on it, null for its four pictures (2026-12-04), kept as the picker is, upright and on its
     // side. Pick opens on the four pictures every time with nothing to set back: every way out of Pick (OK, the ⬅️, the phone's Back)
     // goes from a page to the four pictures first and only from there out, and leaving the game for the grid takes the state with it.
-    var scalePage by rememberSaveable { mutableStateOf<ScaleKind?>(null) }
+    var scalePage by pickPage
     val page = scalePage
     val openPick = { choosingNotes = true }
     // One level back on the picker, the one rule for OK, the ⬅️ and the phone's Back there, upright and on its side: on a page of the
@@ -291,9 +309,12 @@ private fun OpenGame(
 
     // A phrase plays as it comes on screen, never under the picker: a note switched there draws one the
     // child cannot see, and it plays when OK closes the picker. Above the branch too, so a turn neither asks again nor loses
-    // the ask; the ViewModel plays each phrase once, so asking again for one already heard plays nothing.
-    LaunchedEffect(state.phraseId, state.game, choosingNotes) {
+    // the ask; the ViewModel plays each phrase once, so asking again for one already heard plays nothing. On screen is a
+    // started screen (since 2026-12-22): the app coming back asks again, for the phrase that being put away cut, and a
+    // phrase that comes while the app is away (the answered one cut there moves the round on) is asked for only then.
+    LifecycleStartEffect(state.phraseId, state.game, choosingNotes) {
         if (!choosingNotes) actions.onPhraseShown()
+        onStopOrDispose { }
     }
 
     // Which of the three screens is up, said once for both layouts: the picker wins over the summary.

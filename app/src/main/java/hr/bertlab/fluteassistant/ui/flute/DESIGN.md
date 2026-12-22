@@ -1443,7 +1443,8 @@ splitting one hold within `HOLD_REJOIN_MS`, goes on with the step it changed, ch
 (`rejoinable` and `Held.replaces`). 💤 writes a rest there and 😮‍💨 a breath, which ends the choice at once, unless a breath stands beside it (two breaths never stand side by side: `Tune.sanitize` would
 drop the second on the next start, and an erase between two breaths takes the second with it); ♯♭, the octave pills
 and ⌒ apply to the replacement, ⌒ joining it to the step before it (`TuneWriter.canJoin`, which the ⌒ key's off state
-follows, and `joinFrom`, where the dashed waiting arc is drawn from), and a replacement made without ⌒ is not joined.
+follows, and `joinFrom`, where the dashed waiting arc is drawn from: a slur's end at that note, so under the marks under
+its head, `waitingArcStart`, since 2026-12-22; from the head's own foot before, through a staccato dot), and a replacement made without ⌒ is not joined.
 While a key is held on the chosen step ⌒ is off and does nothing (`canJoin`'s `held`): the next note is written at
 the end, not after the held one, and a join set then outlived the choice and joined that note to the last step, even
 a rest (the review of 2026-11-24). A key held at the end joins its note to the next, as before.
@@ -1823,7 +1824,10 @@ the staff's dp at scale 1; the drawing is `StaffStickers.kt`. Every number is a 
   into the space under a staff or ledger line it would sit on (`LINE_DODGE`); the accent under the staff
   (`ACCENT_UNDER_STAFF`), or under the head and its marks when that is lower; the fermata over the last head's stem or over
   the staff, whichever is higher (a rest's over the staff; a whole note's as high as a stem would reach, `fermataTop` not
-  knowing the written value). pp to ff are centered under the first head, by their ink's middle (`MusicSymbols.LoudInk`: the
+  knowing the written value), and over the beam where its note is under one (since the review of 2026-12-22: a beam runs
+  through the higher end's stem top, so a lower note's stem grows up to it and the fermata stood through that stem and the
+  beam; `fermataBeams` hands each such step the beam's top edge at its highest under the fermata's
+  width, and `StaffGeometry.roomOver(score)` counts the room by the group's highest stem, `MarkGeometry.highestFermata`). pp to ff are centered under the first head, by their ink's middle (`MusicSymbols.LoudInk`: the
   italic letters lean past their advance), on one line `LOUD_OVER_NAMES` (12) over the names. The marks are at the heads' em
   (`MARK_SHARE`), the loudness marks at three quarters of the staff's (`LOUD_SHARE`), drawing 2's sizes.
 - **Hairpins** have no end of their own (`hairpins`): each runs to the next item with a loudness mark or a hairpin, else to
@@ -1832,7 +1836,9 @@ the staff's dp at scale 1; the drawing is `StaffStickers.kt`. Every number is a 
   `HAIRPIN_LEAD` before its head) to `HAIRPIN_END_AIR` before the next mark (or the end of the last item's room). One with
   less than `HAIRPIN_LEAST` (8) of room (under short notes side by side the two marks leave none) is drawn that long, its
   middle midway between the marks, touching their air: a hairpin the child stuck on is always seen (the final review of
-  2026-12-09; until then it was not drawn). Known: the steps are not widened for loudness marks, so two of them on short
+  2026-12-09; until then it was not drawn). "The end" is the end of her own last item: the first screen's page adds a rest
+  up to the piano's end (`owned`, the items that are the tune's), and a hairpin never ended ran on under all of it (252 dp
+  past her last note in its test; since the review of 2026-12-22, the user's pick; `hairpinShapes`' `owned`). Known: the steps are not widened for loudness marks, so two of them on short
   notes side by side (mp and ff on two sixteenths) touch, and a hairpin between them is lost in them: left so at the
   user's word (2026-12-10, "go with recommendation").
 - **The ink.** Every mark is the staff's ink (`markInk`), the current note's too: its letter's color goes to its head, stem,
@@ -2730,7 +2736,23 @@ a head is (`PianoGeometry.reach` counts it). In rule 1 a moment of tied heads on
 or after a bar line is never pushed out by a held one; a head tied in from a head rule 1 or 2 left out is drawn as struck,
 with its sign. A head tied in is no note struck: it carries no sign
 and is never lit; the bars it is held through show no rest (it sounds, so it is no silence). A black note carries its own
-sign (♯ or ♭), whatever the key, with no memory through the bar; a white note has none. The sounding step (`pianoStep`, the last step
+sign (♯ or ♭), whatever the key, with no memory through the bar; a white note has none. In a chord the heads and signs
+stand in columns as a book sets them (`ChordShape`, since the review of 2026-12-22): a head takes the stem's own side
+unless the head before it there is under two places off, and then the nearest column further out (two notes on one place,
+C and C♯, were one head drawn twice); a sign takes the column nearest the heads whose last sign is clear of it by both
+signs' ink, the highest sign first (signs under a sixth apart were drawn through each other), and the chord's reach
+counts its farthest column. The flute's line alone sets the spacing, so a chord has the room it is given: its columns of
+signs stand as far apart as the room before it lets them (`PianoDrawing.signRoom`, to the heads of the chord before it in
+its hand or to the row's start, and no further than a fifth of a head short of the bar line before it, as a sign belongs
+to its bar: on the writing stage a bar's first chord had its second column's sharp left of the bar line; `columnStep`),
+down to the one column of before where there is none. The row's first chord has about 3 dp to spare, so its signs stand
+almost as they did; without the rule the notes' clip cut a second column's sign there to a sliver (the before and after
+pictures of that review). Not ruled yet, asked of the user at that review's hand-over: where the room is short the signs
+still meet as they did, or less (a row's first chord; a bar's first chord; chords close together). New with the fix: two
+notes on one place with the stem down (C and C♯) now show both heads, the second left of the stem where their sign stood,
+so the sign stands a head further left and, with chords under 26 dp apart, is drawn over the edge of the chord before's
+head (a second's with its stem down already could); the other look is to widen the flute's step for the piano's signs,
+which the spec's "the flute's line alone sets the spacing" rules out today. The sounding step (`pianoStep`, the last step
 begun, until Play ends) stands on the lit rectangle with its heads in their letters' colors, only while the piano is awake (a thin
 yellow ring round each head until 2026-12-15, below, "The lit step"). For the piano the music font gained two symbols on
 2026-12-09, the bass clef and an eighth's flag on a stem down (`MusicSymbols.F_CLEF`, `FLAG_EIGHTH_DOWN`):
@@ -3244,7 +3266,17 @@ panel's `TempoWheelState` live above the branch, so an open panel or drawer surv
   starts: a tune to c³ with the flute alone 0.77 at 360 tall and 0.97 at 411, with a piano 0.49 and 0.72 (0.41 and 0.61 until
   the names row went from a duet, the same evening: below). The piano's lines
   are what they need at their least gap (`PianoGeometry.sidewaysHeight`, 112.5 to 150 dp, ruling R1: at Play's 150 a duet
-  left the flute too small to read, the user's "why on first screen there is no room to show both notes lines?"), and with a
+  left the flute too small to read, the user's "why on first screen there is no room to show both notes lines?"). What they
+  need is what the row draws, and the row's spacing goes by the page's scale, which goes by this height: so the height is
+  asked with the scale and the row (since the review of 2026-12-22; `PageGeometry.sidewaysPiano`, the first screen's one
+  call, which `PageGeometryTest` asks too, over random tunes). It is the height of what the row draws on the page the
+  every-note height leaves, where the larger page that lower height leaves draws nothing more; else the every-note height,
+  which holds any row. Until then it was counted on a row of a dp a tick: a high note under a sixteenth after another (a
+  triplet, a file's thirty-second) was left out there by rule 1 and then drawn by a wider row, 16.5 dp out of its lines'
+  room in its test; counting every note alone made the page smaller for a note no row drew, which the review's
+  before and after pictures showed. On a small page the piano's clefs and time figures are drawn smaller too
+  (`PianoGeometry.signGap`: the figures stand at the flute's place for them, `signatureX`, which shrinks with the page,
+  while the lines' gap stops at 7.5, so clefs sized by the lines ran 5.6 dp under the figures at 0.38); and with a
   piano both parts start `PageGeometry.GUTTER` (40 dp) in, the corner pictures and the nap keys in that gutter (R2: at
   0.41 the clef's tip was about 27 dp down and the first step about 23 dp in, under a 32 dp picture). Below
   `SIDEWAYS_LEAST` (0.3) the left column scrolls, the page as tall as what it holds, and the right column stays (R3).

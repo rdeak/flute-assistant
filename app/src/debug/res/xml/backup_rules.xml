@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?><!--
    The debug build's backup rules (devices below API 31): the recorded "Your turn" sessions
    under the app's external files directory are a child's audio and stay on this phone only.
+   On a phone with no external files directory they are kept under the app's internal one
+   (SessionModule), so that folder is left out too (since 2026-12-22).
 -->
 <full-backup-content>
     <exclude domain="external" path="sessions"/>
+    <exclude domain="file" path="sessions"/>
 </full-backup-content>

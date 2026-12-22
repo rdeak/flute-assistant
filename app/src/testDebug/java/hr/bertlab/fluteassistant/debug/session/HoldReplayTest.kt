@@ -140,10 +140,13 @@ class HoldReplayTest {
             }
         }
         hear(first, frames = 40) // Pick opened 1.7 s in, the note still sounding, its last hops never heard
+        // The microphone closed under the growing balloon, which waits again (`HoldGame.stopped`, since 2026-12-22: it
+        // dropped as "short" on the second opening's first frames), as the view model tells the game.
+        game.stopped()
         hear(second, frames = Int.MAX_VALUE)
         recorder.hold.end(game.state)
         val session = HoldSession.load(File(folder.root, "sessions").listFiles()!!.single())
-        assertEquals(listOf("short", "flown"), session.balloons.map { it.end })
+        assertEquals(listOf("flown"), session.balloons.map { it.end })
         assertEquals(session.balloons, HoldReplay.replay(session))
     }
 

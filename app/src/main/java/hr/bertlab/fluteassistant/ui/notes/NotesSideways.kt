@@ -25,7 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -412,7 +411,7 @@ internal fun SidewaysSummary(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(if (card < 500.dp) 16.dp else 26.dp),
     ) {
-        Trophy(score, of, fontSize = with(LocalDensity.current) { trophy.toSp().value.toInt() })
+        Trophy(score, of, size = trophy.value.toInt().dp)
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically),

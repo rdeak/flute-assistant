@@ -422,7 +422,10 @@ pops when full. Mockups at true size: `.superpowers/brainstorm/12662-1795816528/
   `not_now`). Since 2026-12-03 Hold is not remembered as the tab's game (until then only once the microphone was allowed,
   and Not now, or leaving the tab with Hold not allowed, went back to the game remembered, to Find when Hold itself was
   remembered and the microphone had been taken away since); a permission taken away while Hold is open closes the
-  microphone as `left`, and the way back to the grid closes it as `grid`.
+  microphone as `left`, and the way back to the grid closes it as `grid`. The microphone closed under a growing balloon
+  (the picker opened, the app put away) sets it waiting again, empty and no retry (`HoldGame.stopped`, called by `closeHold`,
+  since 2026-12-22: it stayed growing with its tick stopped and dropped as "too short" on the first frame heard after the
+  microphone opened again, a retry she had not earned); a round thrown away is still recorded as it stood before the closing.
 - **Upright**: the back row (the ⬅️ and the line beside it, in the feedback line's place); the hero row is the fingering of the balloon's note
   (`FingeringDiagram`, lit in the note's color, gray with `quietKeys` while the right note sounds) left of Pick; the
   card (padded 0: the picture keeps 30 dp over a full balloon and its knot 46 dp over the card's foot) holds `HoldStage`;
@@ -905,8 +908,9 @@ screen, a path across rounds, auto-unlocking notes, daily streaks, mixing Find a
   note grow instead of finding it grown. The picker's keys do not move. The phone's "remove animations" setting makes
   it a jump. Pinned on the emulator by `the_keys_color_rises_from_where_the_round_began`.
 - **The trophy gives way** (`fitSummary`, `RoundSummary.kt`), to the room the stage has, and the keys keep their size.
-  At most 90 sp (90 rather than 100 leaves a phone with another emoji font a margin: the user's Galaxy A55 draws emoji
-  with Samsung's metrics), down to 36 sp, the largest that fits with 16 dp left for the parts to stand apart (the
+  At most 90 dp (90 rather than 100 leaves a phone with another emoji font a margin: the user's Galaxy A55 draws emoji
+  with Samsung's metrics), down to 36 dp (both in sp until 2026-12-22: a picture, so large text no longer grows it, and
+  `fitSummary` measures it at the dp size), the largest that fits with 16 dp left for the parts to stand apart (the
   first render of ten notes asked on a 653 dp tab had the keys right on Again).
 - **The summary fits or scrolls.** Its column is `fitOrScroll` at a minimum worked out from its parts at the sizes
   chosen (`summaryMinHeight`): the trophy measured with the phone's own emoji font (a line is 1.364 times the size
@@ -1197,7 +1201,8 @@ phrase played, the pill and the line (accepted), until the pills went on 2026-12
 Ruled on 2026-11-07, so the code is right where the two disagree:
 
 - The sideways summary with ten notes asked takes 10 dp gaps and a shrinking headline (above).
-- The summary's trophy is at most 90 sp, not 120 dp, and on a shorter stage it shrinks to fit, down to 36 sp; only
+- The summary's trophy is at most 90, not 120 dp, and on a shorter stage it shrinks to fit, down to 36 (sizes in sp until
+  2026-12-22, in dp since); only
   below that does its column scroll (`fitOrScroll`). The spec had the trophy give way and forbade scrolling on the
   915 dp phone only. The spec's tiles and stars left the summary on 2026-11-10 ("The summary is one message").
 - `stopSound()` advances an answered phrase or forgets a heard one, as above; the spec only said "cancel".

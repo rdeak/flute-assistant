@@ -1429,6 +1429,46 @@ class StaffGeometryTest {
         assertEquals(11f, StaffGeometry.NAME_FLOOR)
     }
 
+    /**
+     * c¹ with a fermata beamed to g²: c¹'s stem grows up to the beam, which stands where g²'s stem ends. The fermata stood
+     * over c¹'s own stem's top, on the staff: through the grown stem, under the beam (the review of 2026-12-22).
+     */
+    @Test
+    fun `a fermata over a beamed note clears the beam all along its width`() {
+        val tune = listOf(n(60, 2).copy(marks = Marks(fermata = true)), n(79, 2), n(60, 4))
+        val (beam, places) = beamOver(tune)
+        val over = fermataBeams(listOf(beam), tune, places)
+        assertEquals("only the step with the fermata", setOf(0), over.keys)
+        val foot = MarkGeometry.fermataTop(tune[0], over.getValue(0))!! + MarkGeometry.fermataHeight()
+        val head = places.getValue(0).heads.last()
+        val half = MarkGeometry.fermataWidth() / 2
+        var x = head - half
+        while (x <= head + half) {
+            if (x in beam.left..beam.right) {
+                assertTrue("at $x the fermata's foot $foot is over the beam ${beam.line.yAt(x)}", foot <= beam.line.yAt(x) - MarkGeometry.FERMATA_AIR + 0.001f)
+            }
+            x += 1f
+        }
+        // A fermata on the group's highest note, whose stem is today's, stands where it stood.
+        val high = listOf(n(60, 2), n(79, 2).copy(marks = Marks(fermata = true)), n(60, 4))
+        val (highBeam, highPlaces) = beamOver(high)
+        assertEquals(MarkGeometry.fermataTop(high[1])!!, MarkGeometry.fermataTop(high[1], fermataBeams(listOf(highBeam), high, highPlaces)[1])!!, 0.001f)
+    }
+
+    /** The room over the staff is asked before the row is laid out: it counts such a fermata over its group's highest stem, which no beam stands over. */
+    @Test
+    fun `roomOver counts a fermata over a beamed note's beam`() {
+        val tune = score(listOf(n(60, 2).copy(marks = Marks(fermata = true)), n(96, 2), n(60, 4)))
+        // To the stem's edge, as a fermata over c⁴ itself counts its stem: the beam's corner past its end stem is under it.
+        val c4Stem = StaffGeometry.yOf(Pitch.of(96).place) - StaffGeometry.STEM_REACH - StaffGeometry.STEM_WIDTH / 2
+        val top = MarkGeometry.fermataTop(tune.line.items[0], c4Stem)!!
+        assertTrue("the fermata reaches over the box: $top", -StaffGeometry.OVERFLOW_TOP - top > StaffGeometry.HIGH_ROOM)
+        assertEquals(-StaffGeometry.OVERFLOW_TOP - top, StaffGeometry.roomOver(tune), 0.001f)
+        // With no beam the score's room is its line's.
+        val plain = score(listOf(n(84, 4).copy(marks = Marks(fermata = true)), n(60, 4)))
+        assertEquals(StaffGeometry.roomOver(plain.line.items), StaffGeometry.roomOver(plain), 0f)
+    }
+
     @Test
     fun `roomOver counts a fermata over a high stem`() {
         val c3 = n(84, 4).copy(marks = Marks(fermata = true))

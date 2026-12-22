@@ -71,7 +71,9 @@ What must not be broken:
 - **What is read**: the flute's part (the first part; beside a piano, the first other part: "A piano in the file"
   below), its first staff and the first voice met there (a note with no `voice` is voice 1), a
   chord's highest note, a cue's time but not its note, a whole-bar rest (as long as its bar, or as its own duration in
-  a shorter one) and a `forward` as the app writes rests, split from where the measure stands in its bar: the parser
+  a shorter one; a rest that takes its bar is one with no `measure="yes"` too when it has no type or is typed a whole
+  rest, since 2026-12-22: read as four quarters in a bar of three it made the file one the app cannot write) and a
+  `forward` as the app writes rests, split from where the measure stands in its bar: the parser
   writes them as if the measure began its bar and notes them down (`MadeSilence`), and `MusicXmlFile`, which alone
   knows the laid-out tune, writes them again in a pickup (it stands at its bar's end) and in a measure joined to the one
   before it (`MusicXmlParser.placed`, the review of 2026-11-27: a pickup's three eighths of rest were one dotted
@@ -85,7 +87,12 @@ What must not be broken:
   (`domain/score/Repeats`); D.S., segno and coda are not written yet. A file numbers its slurs and the line holds one
   at a time: the parser counts the open ones, so one inside another or over another is the one slur from the first
   start to the last stop, and a rest or a breath ends them all, as the app writes slurs (the same review: the inner
-  slur's stop ended the outer one). The speed is the `metronome` mark in whatever note it counts, told in clicks (a
+  slur's stop ended the outer one). An opened file's slurs are counted in the order its bars are played (since
+  2026-12-22, `Slurs.asPlayed`; the parser's count is the file's order, a book's): where a repeat, an ending or a D.C.
+  sends the player to a bar that does not follow in the file, an open slur goes on only when the bars played from there
+  stop it, and else ends with the bar (the review of that day: a slur into a first ending was open again the second
+  time and ran on to the next rest, breath or slur's end, drawn, played and saved; `MusicXmlFileTest`, "Slurs over a
+  repeat"). The speed is the `metronome` mark in whatever note it counts, told in clicks (a
   dotted quarter at 60 in 6/8 is 180); a mark in a note the app does not write, or with no number, leaves it to
   `sound tempo` (the same review: such a mark was left out and the tune opened at 120). Nothing from a file is ever shown as words or
   logged: no title, no name, no lyric.

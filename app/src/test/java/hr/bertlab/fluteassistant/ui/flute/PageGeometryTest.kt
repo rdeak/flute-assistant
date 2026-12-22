@@ -3,8 +3,16 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
+import hr.bertlab.fluteassistant.domain.engrave.StaffLine
+import hr.bertlab.fluteassistant.domain.score.Hand
+import hr.bertlab.fluteassistant.domain.score.PianoNote
+import hr.bertlab.fluteassistant.domain.score.PianoPart
+import hr.bertlab.fluteassistant.domain.score.PianoTime
+import hr.bertlab.fluteassistant.domain.score.Pitch
+import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.n
 import hr.bertlab.fluteassistant.domain.score.score
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -37,6 +45,58 @@ class PageGeometryTest {
 
     /** A duet: the flute, the band between the halves and the piano's card. */
     private fun duetContent(scale: Float, needed: Float, under: Float) = duetFlute(scale, needed, under) + 28f + PianoGeometry.CARD
+
+    /** The page's piano's lines on its side as the first screen asks for them, the scale they leave the page, and what its row then needs. */
+    private fun assertTheLinesHoldTheRow(duet: Score, tab: Float, density: Float, drawsHigh: Int? = null) {
+        val needed = StaffGeometry.roomOver(duet)
+        val under = MarkGeometry.under(duet.line.items)
+        val inner = PageGeometry.sidewaysInner(tab)
+        val height = PageGeometry.sidewaysPiano(duet, inner, needed, under, density)
+        val scale = PageGeometry.scale(inner, needed, under, height, sideways = true)
+        val drawn = PianoGeometry.rowPage(duet, StaffLine.of(duet), scale, density)
+        if (drawsHigh != null) {
+            assertTrue("$tab at $density: the row draws the high note at $scale", drawn.chords.any { chord -> chord.notes.any { it.pitch.midi == drawsHigh } })
+        }
+        val needs = PianoGeometry.sidewaysHeight(drawn)
+        assertTrue("$tab at $density, the page at $scale: the lines are $height tall and what the row draws needs $needs", needs <= height + 0.001f)
+    }
+
+    /**
+     * On its side the piano's lines are as tall as they need (ruling R1) and the page's scale goes by them, so they must hold
+     * what the row then draws. Under the flute's sixteenths the row is at its widest, 19 dp for a triplet sixteenth at the
+     * page's full size, and on the A55 (411 dp tall) a high note that long after another is drawn
+     * (the review of 2026-12-22: asked on a row of a dp a tick, it was left out of the count, and drawn out of its lines'
+     * room). On a phone 360 dp tall the page is too small to draw it; the next test holds whatever is drawn there.
+     */
+    @Test
+    fun `on its side the piano's lines hold a fast high note the row draws`() {
+        val duet = score(List(16) { n(72, 1) }).copy(
+            piano = PianoPart.of(
+                listOf(
+                    PianoNote(Pitch.of(72), PianoTime(0), PianoTime(8), Hand.UPPER),
+                    PianoNote(Pitch.of(88), PianoTime(8), PianoTime(8), Hand.UPPER),
+                    PianoNote(Pitch.of(48), PianoTime(0), PianoTime(4 * PianoTime.PER_QUARTER), Hand.LOWER),
+                ),
+            ),
+        )
+        for (density in listOf(2f, 2.625f, 3f)) assertTheLinesHoldTheRow(duet, tab = 411f, density, drawsHigh = 88)
+    }
+
+    /** And whatever the tune: random flute lines over random pianos with notes as close as a twenty-fourth of a quarter. */
+    @Test
+    fun `on its side the piano's lines hold what the row draws, whatever the tune`() {
+        val random = Random(22)
+        repeat(300) {
+            val values = List(4 + random.nextInt(20)) { listOf(1, 1, 2, 2, 3, 4, 6, 8).random(random) }
+            val ticks = values.sum() * PianoTime.PER_QUARTER / 4
+            val notes = List(1 + random.nextInt(24)) {
+                val midi = random.nextInt(PianoPart.LOWEST, PianoPart.HIGHEST + 1)
+                PianoNote(Pitch.of(midi), PianoTime(2 * random.nextInt(ticks / 2)), PianoTime(listOf(4, 6, 8, 12, 24, 48).random(random)), if (midi >= 60) Hand.UPPER else Hand.LOWER)
+            }
+            val duet = score(values.map { n(60 + random.nextInt(37), it) }).copy(piano = PianoPart.of(notes))
+            for (tab in listOf(360f, 411f)) assertTheLinesHoldTheRow(duet, tab, density = 2.625f)
+        }
+    }
 
     @Test
     fun `the page's inside is the tab less its padding, the speed row, the gap over Play, Play and its shadow and the page's padding`() {

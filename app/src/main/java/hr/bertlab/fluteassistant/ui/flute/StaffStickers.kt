@@ -38,7 +38,9 @@ internal data class HairpinShape(val x0: Float, val x1: Float, val kind: Hairpin
  * after its item's loudness mark, or [MarkGeometry.HAIRPIN_LEAD] before its head, to [MarkGeometry.HAIRPIN_END_AIR] before
  * the next mark (a loudness mark's ink, or the next hairpin's start), or before the end of the last item's room. One with
  * less than [MarkGeometry.HAIRPIN_LEAST] between those (marks under short notes side by side) is drawn that long, its
- * middle midway between them: a hairpin the child stuck on is always seen (the final review of 2026-12-09).
+ * middle midway between them: a hairpin the child stuck on is always seen (the final review of 2026-12-09). The last item
+ * is the last of the child's own, the first [owned] of [tune] (since 2026-12-22, the user's pick): the first screen's page
+ * goes on with a rest to the piano's end, and a hairpin never ended ran on under all of it.
  */
 internal fun hairpinShapes(
     spans: List<HairpinSpan>,
@@ -46,10 +48,17 @@ internal fun hairpinShapes(
     lineMarks: List<LineMark>,
     starts: List<Float>,
     places: Map<Int, StepPlace> = stepPlaces(lineMarks, starts),
+    owned: Int = tune.size,
 ): List<HairpinShape> {
     if (spans.isEmpty()) return emptyList()
     val air = MarkGeometry.HAIRPIN_END_AIR
-    val last = lineMarks.indexOfLast { it !is LineMark.BarLine }
+    val last = lineMarks.indexOfLast { mark ->
+        when (mark) {
+            is LineMark.Step -> mark.index < owned
+            is LineMark.Breath -> mark.index < owned
+            LineMark.BarLine -> false
+        }
+    }
     val end = if (last < 0) 0f else starts[last + 1]
     return spans.mapNotNull { span ->
         val head = places[span.from]?.heads?.first() ?: return@mapNotNull null
@@ -82,7 +91,8 @@ internal fun markInk(ink: StaffInk): Color = ink.line
 /**
  * [item]'s marks, drawn by its step in the staff's dp at rest ([atStaff]), with [under] of room under the staff:
  * staccato, tenuto and the accent under the first head ([underMarks], [MarkGeometry.underMarks]'s places); the fermata over the last head, or a
- * rest's over the staff ([MarkGeometry.fermataTop]); pp to ff centered under the first head on the loudness line.
+ * rest's over the staff ([MarkGeometry.fermataTop]; over the beam its last piece is under, [fermataBeam], `fermataBeams`);
+ * pp to ff centered under the first head on the loudness line.
  */
 internal fun DrawScope.drawStickers(
     item: LineItem,
@@ -90,6 +100,7 @@ internal fun DrawScope.drawStickers(
     ink: StaffInk,
     under: Float,
     underMarks: List<Pair<Articulation, Float>> = MarkGeometry.underMarks(item),
+    fermataBeam: Float? = null,
 ) {
     val marks = item.marks
     if (marks.isEmpty || heads.isEmpty()) return
@@ -99,7 +110,7 @@ internal fun DrawScope.drawStickers(
         val baseline = middle - MarkGeometry.markHeight(articulation) / 2 // the marks under a head hang from their baseline
         drawMusicSymbol(ink.symbols, MarkGeometry.symbol(articulation), heads.first(), baseline, markEm, color, Paint.Align.CENTER)
     }
-    MarkGeometry.fermataTop(item)?.let { top ->
+    MarkGeometry.fermataTop(item, fermataBeam)?.let { top ->
         val baseline = top + MusicSymbols.FERMATA_RISE * MarkGeometry.MARK_SPACE
         drawMusicSymbol(ink.symbols, MusicSymbols.FERMATA_ABOVE, heads.last(), baseline, markEm, color, Paint.Align.CENTER)
     }
@@ -113,7 +124,8 @@ internal fun DrawScope.drawStickers(
 /**
  * The hairpins over the row ([hairpins]): two lines on the loudness line, [MarkGeometry.HAIRPIN_OPEN] open at the wide end,
  * in the staff's ink. A [RowLayer] as the slurs are, clipped at the row's sides only, so one whose start has slid out is
- * drawn from the row's edge; built once per tune, never one node as wide as the row.
+ * drawn from the row's edge; built once per tune, never one node as wide as the row. [owned]: how many of [tune]'s items
+ * are the child's own, where one never ended ends ([hairpinShapes]).
  */
 @Composable
 internal fun HairpinLayer(
@@ -123,8 +135,9 @@ internal fun HairpinLayer(
     places: Map<Int, StepPlace>,
     listState: LazyListState,
     ink: StaffInk,
+    owned: Int = tune.size,
 ) {
-    val shapes = remember(tune, lineMarks, starts, places) { hairpinShapes(hairpins(tune), tune, lineMarks, starts, places) }
+    val shapes = remember(tune, lineMarks, starts, places, owned) { hairpinShapes(hairpins(tune), tune, lineMarks, starts, places, owned) }
     if (shapes.isEmpty()) return
     val middle = MarkGeometry.loudBaseline(LocalStaffUnder.current) - MarkGeometry.HAIRPIN_OVER_BASE
     RowLayer(starts, listState) {

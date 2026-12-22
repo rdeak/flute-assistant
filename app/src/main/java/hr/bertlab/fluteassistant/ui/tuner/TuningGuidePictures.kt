@@ -108,7 +108,7 @@ internal fun GuidePicture(card: GuideCard, modifier: Modifier = Modifier) {
 @Composable
 private fun WarmUpPicture() {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Emoji(THERMOMETER_EMOJI, fontSize = 56)
+        Emoji(THERMOMETER_EMOJI, size = 56.dp)
         FluteSide(Modifier.width(FluteWidth), breath = true)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             listOf(60, 62, 64).forEach { midi -> LongNote(noteColor(midi)) }
@@ -162,10 +162,10 @@ private fun EachNotePicture() {
             ChevronDisc(left = false)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Emoji(TAP_EMOJI, fontSize = 24)
-            Emoji(SPEAKER_EMOJI, fontSize = 22)
+            Emoji(TAP_EMOJI, size = 24.dp)
+            Emoji(SPEAKER_EMOJI, size = 22.dp)
         }
-        Emoji(DOWN_EMOJI, fontSize = 28)
+        Emoji(DOWN_EMOJI, size = 28.dp)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             LongNote(noteColor(midi), width = 120)
             NoteRing(midi, filled = true)

@@ -39,7 +39,8 @@ private val TieStroke = Stroke(StaffGeometry.TIE_WIDTH, cap = StrokeCap.Round)
  * [growing] under a held key), under all of the step. The pieces in [stemTops] (their ordinals among the step's lengths,
  * since 2026-11-25) are joined to their neighbors by a beam (`BeamLayer`): each draws its stem up to the y given and no
  * flag. [slid]: on a running staff, how far the step's start has slid out at the row's left, for a lit head to go with it
- * ([StaffGeometry.litShare]).
+ * ([StaffGeometry.litShare]). [fermataBeam]: how high the beam over the step's fermata stands (`fermataBeams`), none
+ * with no fermata under a beam.
  */
 internal fun DrawScope.drawStep(
     item: LineItem,
@@ -52,6 +53,7 @@ internal fun DrawScope.drawStep(
     slid: Float = 0f,
     under: Float = 0f,
     namesRow: Boolean = true,
+    fermataBeam: Float? = null,
 ) {
     val underMarks = MarkGeometry.underMarks(item) // placed once: the lit rectangle's foot and the marks' drawing both read them
     if (lit || growing) {
@@ -84,7 +86,7 @@ internal fun DrawScope.drawStep(
         Breath -> Unit
     }
     // The marks and loud and soft (since 2026-12-09), in the staff's ink whether the note is lit or not.
-    drawStickers(item, layout.heads, ink, under, underMarks)
+    drawStickers(item, layout.heads, ink, under, underMarks, fermataBeam)
 }
 
 /**

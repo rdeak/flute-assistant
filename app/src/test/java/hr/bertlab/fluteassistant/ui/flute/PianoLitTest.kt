@@ -41,7 +41,7 @@ class PianoLitTest {
         val drawing = PianoDrawing(page, tune, times::x, emptyList())
         val steps = tune.piano.steps
 
-        fun lit(index: Int) = PianoLit.of(steps[index], drawing, times, lines, height)
+        fun lit(index: Int) = PianoLit.of(steps[index], drawing, times, lines, height, scale = 1f)
     }
 
     private fun card(vararg notes: PianoNote) =

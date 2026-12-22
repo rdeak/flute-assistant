@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
@@ -106,8 +107,8 @@ private fun Place(index: Int, results: List<Boolean>, roundOver: Boolean, size: 
         when {
             index < results.size -> Emoji(
                 STAR_EMOJI,
-                fontSize = (STAR_FONT * (size / PlaceSize)).roundToInt(),
-                modifier = Modifier.alpha(if (results[index]) 1f else RETRY_STAR_ALPHA),
+                size = (STAR_SIZE * (size / PlaceSize)).roundToInt().dp,
+                modifier = Modifier.testTag(ROUND_STAR_TAG).alpha(if (results[index]) 1f else RETRY_STAR_ALPHA),
             )
             else -> EmptyPlace(now = index == results.size && !roundOver, size)
         }
@@ -116,8 +117,11 @@ private fun Place(index: Int, results: List<Boolean>, roundOver: Boolean, size: 
 
 private val PlaceSize = 28.dp
 
+/** What the tests find a place's star by. */
+internal const val ROUND_STAR_TAG = "round_star"
+
 /** A place's star, at the full place: it shrinks with a smaller one. */
-private const val STAR_FONT = 22
+private const val STAR_SIZE = 22
 
 /**
  * Hold's round (2026-11-28): one place per balloon, a small balloon in its note's color for each flown, its letter in

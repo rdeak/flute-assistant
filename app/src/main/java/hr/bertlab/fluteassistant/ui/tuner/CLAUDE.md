@@ -95,8 +95,9 @@ the first that holds), and the screen only turns it into words. A fix on the flu
 joint, rolling) stays on it about 5 s after the sound stops, so the guide can still be opened from it: `FixHold`
 (`domain/listen`) counts `FixHold.HOLD_FRAMES` silent frames, the view model feeds it every frame and keeps the answer
 in `TunerUiState.heldFix`, so a turn keeps it (it was a timer inside the line's composable until the review of
-2026-11-18, and a turn dropped it). Other words, a new sound, the note playing, opening the guide and leaving the tab
-drop it at once. Unsteady frames count toward
+2026-11-18, and a turn dropped it). Other words, a new sound, the note playing, opening the guide, leaving the tab and,
+since 2026-12-22, another note chosen or the other mode (`setTargetNote`, `setMode`: the fix was about the note and the
+mode it was heard in) drop it at once. Unsteady frames count toward
 `HOLD_FRAMES` like silent ones. `noteLabel` follows the locale's octave convention
 (`bool/note_octaves_helmholtz`: scientific C4 in English, music-school c1 in Croatian).
 `TunerViewModel.playTargetNote` sounds the chosen note for two seconds through
@@ -181,9 +182,12 @@ tuner's, and
 the constants (`MIN_PROBABILITY`, `LOCK_FRAMES`, `LOCK_CENTS`, `SMOOTHING_WINDOW`,
 `SWITCH_FRAMES`, `NEAR_CENTS`, all in `domain/listen/ListenRules`) are referenced, never copied. The microphone card
 (`ui/common/MicrophonePermissionCard`) and the advice line (`ui/common/AdviceLine`) moved out of
-`TunerScreen` for the same reason; the tuner shows them unchanged. Each view model hears the frames through `TunerEngine.listenIn`
-(`audio/tuner/TunerEngine.kt`, since 2026-12-03: the frames in order, the flow's own end, and a failure, a canceled job being
-neither). Only the open tab holds the
+`TunerScreen` for the same reason; the tuner shows them unchanged. Each view model hears the frames of
+`TunerEngine.pitchFrames` through the flow's own operators (since 2026-12-21, when `TunerEngine.listenIn` of 2026-12-03
+went: `onEach` for the frames in order, `onCompletion` for the flow's end and `catch` for a failure, a canceled job being
+neither): the tuner in `activeMicFlow`, shared while the screen collects it, whose end, the screen gone, also stops the
+chosen note (since 2026-12-22: the microphone's own flow said so until then, and a failure had ended that one already);
+the notes tab's listening games in `NotesViewModel`'s `Ear.open`; the flute's Listen to me in `FluteViewModel`. Only the open tab holds the
 microphone, so the tuner, the flute and, since 2026-11-28, the notes tab's Hold (only while its balloon is on screen)
 never listen at once. Hold shows the same card and the same `FingeringDiagram`, and `quietKeys`, the pressed keys' gray,
 moved to `ui/common/FingeringDiagram.kt` for it.

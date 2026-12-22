@@ -654,6 +654,8 @@ private fun TuneMarks(
     val places = remember(lineMarks, itemStarts) { stepPlaces(lineMarks, itemStarts) }
     val beamPlaces = remember(tune, places, beams) { beamPlaces(beams, tune, places) }
     val stemTops = remember(beamPlaces) { stemTops(beamPlaces) }
+    // A fermata over a beamed note stands over its beam (since 2026-12-22): how high the beam is there, for the few such steps.
+    val fermataBeams = remember(beamPlaces, tune, places) { fermataBeams(beamPlaces, tune, places) }
     // The staff's place: the last note before the lit step (so the note just written or sounding stays in view and the lit
     // step comes second), else the lit step, else the staff's end (a bar line, once a bar is full). The first screen's, with
     // nothing lit, is the tune's start (since 2026-12-10), where Play begins, or the chosen part's first step (since
@@ -814,6 +816,7 @@ private fun TuneMarks(
                             chosen = mark.index == selectedIndex,
                             onTap = onStepTap?.let { tap -> { tap(mark.index) } },
                             stemTops = stemTops[mark.index] ?: emptyMap(),
+                            fermataBeam = fermataBeams[mark.index],
                             rowSlide = rowSlide,
                             at = at,
                             names = names,
@@ -844,7 +847,7 @@ private fun TuneMarks(
             }
         }
         SlurLayer(tune, staffLine.slurs, places, itemStarts, listState, joinWaiting, ink, selectedIndex, names, caret ?: tune.size)
-        HairpinLayer(tune, lineMarks, itemStarts, places, listState, ink)
+        HairpinLayer(tune, lineMarks, itemStarts, places, listState, ink, owned.size)
         BeamLayer(beamPlaces, itemStarts, listState, ink)
         if (caret != null && animal == null) {
             val caretX = StaffGeometry.caretX(lineMarks, itemStarts, StaffGeometry.caretCut(lineMarks, caret))
@@ -1477,6 +1480,7 @@ private fun StaffStep(
     chosen: Boolean = false,
     onTap: (() -> Unit)? = null,
     stemTops: Map<Int, Float> = emptyMap(),
+    fermataBeam: Float? = null,
     rowSlide: RowSlide? = null,
     at: Int = 0,
     names: Boolean = true,
@@ -1528,7 +1532,7 @@ private fun StaffStep(
                 // Read where the step is drawn, and only by the lit one: a scroll draws that one step again, no other.
                 val slid = if (lit && rowSlide != null) rowSlide.slid(at, s * density) else 0f
                 atStaff(s, room) {
-                    drawStep(item, step, layout, lit, growing, ink, stemTops, slid, under, namesRow)
+                    drawStep(item, step, layout, lit, growing, ink, stemTops, slid, under, namesRow, fermataBeam)
                 }
             },
     ) {

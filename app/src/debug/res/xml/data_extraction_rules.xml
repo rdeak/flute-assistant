@@ -1,13 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?><!--
    The debug build's data extraction rules (API 31+): the recorded "Your turn" sessions under
    the app's external files directory are a child's audio and stay on this phone only, out of
-   the cloud backup and of a transfer to a new phone.
+   the cloud backup and of a transfer to a new phone. On a phone with no external files
+   directory they are kept under the app's internal one (SessionModule), so that folder is
+   left out too (since 2026-12-22).
 -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="external" path="sessions"/>
+        <exclude domain="file" path="sessions"/>
     </cloud-backup>
     <device-transfer>
         <exclude domain="external" path="sessions"/>
+        <exclude domain="file" path="sessions"/>
     </device-transfer>
 </data-extraction-rules>

@@ -3,6 +3,8 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
+import hr.bertlab.fluteassistant.domain.engrave.StaffLine
+import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.ui.common.BIG_ACTION_DEPTH
 import hr.bertlab.fluteassistant.ui.common.BIG_ACTION_HEIGHT
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
@@ -190,6 +192,21 @@ internal object PageGeometry {
         val height = StaffGeometry.totalHeight(namesRow(piano, sideways), marksRow(piano)) + needed + under
         val most = (inner - room(piano, sideways)) / height
         return most.coerceIn(minOf(if (sideways) SIDEWAYS_LEAST else LEAST_SCALE, cap), cap)
+    }
+
+    /**
+     * How tall [page]'s piano's lines are on a phone on its side, in a page [inner] tall inside whose flute needs [needed]
+     * over its staff and [under] under it, on a screen of [density]: what the row draws at the scale those lines leave the
+     * page ([PianoGeometry.sidewaysHeight], which settles the two: the lines' height sets the [scale], and the scale what the
+     * row draws, [PianoGeometry.rowPage]). The first screen's own sum since 2026-12-22, so its tests ask what it asks.
+     */
+    fun sidewaysPiano(page: Score, inner: Float, needed: Float, under: Float, density: Float): Float {
+        val line = StaffLine.of(page)
+        return PianoGeometry.sidewaysHeight(
+            page,
+            scaleFor = { scale(inner, needed, under, it, sideways = true) },
+            pageAt = { PianoGeometry.rowPage(page, line, it, density) },
+        )
     }
 
     /** Whether the page's content at its [scale] fits its inside; false: the screen scrolls. */

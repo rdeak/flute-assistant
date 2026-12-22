@@ -4,7 +4,9 @@ Since 2026-11-28 the tab's third game, Hold, has its rules here too: `HoldGame` 
 frames' own, owning nothing but the tracker it is given and a `HearingTracker`), `HoldRules` (every number, a `RuleTable`
 like the tracker's), `HoldRecorder` (a `RoundRecorder`, the one interface a listening round's recorder has since 2026-12-19,
 as `ScaleRecorder` is; a new listening game names its four types) and `BalloonEnd`; `DESIGN.md`, "Hold". It shares `domain/listen`'s `NoteOnsetTracker`
-and `Fade` with Listen to me, and `TuneCheck.HIGH_CENTS`; it never imports a `ui` package.
+and `Fade` with Listen to me, and `TuneCheck.HIGH_CENTS`; it never imports a `ui` package. The view model tells it when the
+microphone closes (`HoldGame.stopped`, since 2026-12-22): a growing balloon waits again and is no retry, and a replay of a kept
+round tells it the same at each opening (`HoldReplay`).
 
 Since 2026-12-03 the scales game's rules live here too (spec `docs/superpowers/specs/2026-12-03-notes-scales-game-design.md`,
 "How a round plays"): `ScaleGame` (one frame in, `ScaleState` out, its time the frames' own, waiting for each note of

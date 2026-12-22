@@ -20,8 +20,9 @@ import kotlin.time.Duration.Companion.milliseconds
  * What this holds sees no touch until a double tap's time has passed since it came up (`doubleTapTimeoutMillis`; nothing shows it):
  * the second tap of a double tap, whose first tap brought this up, must not press what now stands under the finger. The notes tab's
  * grid of games has it (2026-12-03: the ⬅️ that closes a game, and Hold card's Not now, lie where a tile stands once the grid comes
- * up), and since 2026-12-04 each level of the scales game's Pick (a tile opens a page where a sticker stands under it, and a page's
- * OK stands where the four pictures' OK does).
+ * up), since 2026-12-04 each level of the scales game's Pick (a tile opens a page where a sticker stands under it, and a page's
+ * OK stands where the four pictures' OK does), and since 2026-12-22 the notes game's staff (`NoteStaff`: it comes up where the
+ * tile that opened the game stood, and a touch there is an answer).
  *
  * It is a pointer filter in the initial pass that consumes every touch while the wait lasts, so nothing under it sees the press (no
  * press look, no click), and a press that began in the wait does not become a click when it is let go after it, as a slow double

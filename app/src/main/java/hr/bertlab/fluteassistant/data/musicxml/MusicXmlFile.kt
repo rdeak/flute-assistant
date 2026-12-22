@@ -210,7 +210,11 @@ object MusicXmlFile {
             notes <= MAX_NOTES
         }
         if (keptAt.size < played.size) gaps += Gap.LONG
-        val kept = keptAt.map { measures[it] }
+        // A slur is read in the order the bars are played, which is the file's only with no repeat (`Slurs.asPlayed`); a
+        // measure whose slurs came out otherwise is another measure, and the parser's silences in it go with it.
+        val written = keptAt.map { measures[it] }
+        val kept = Slurs.asPlayed(keptAt, written, read.slurs)
+        kept.forEachIndexed { at, measure -> if (measure !== written[at]) silences[written[at]]?.let { silences[measure] = it } }
         // Where a measure stands in its bar is known only once the tune is laid out, a pickup at its bar's end and a
         // measure joined to the one before it where that one ends: the silences the parser itself wrote into one (a
         // whole-bar rest, a `forward`) are written again from there (`Parsed.silences`, by the measure itself).

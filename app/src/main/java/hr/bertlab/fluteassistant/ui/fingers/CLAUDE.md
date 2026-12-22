@@ -24,7 +24,7 @@ committed).
   (`NoteRow`'s `ChartWithHands`, which measures its lines and estimates none). The hand names are the row's own text
   in dp, never drawn into the picture, so a 360 dp phone or large text cannot push them into the keys. Each is centered
   on its bracket and kept inside it, a span along the chart in the picture's units (`FingeringGeometry.LEFT_HAND_SPAN`,
-  8 to 150 of 340, and `RIGHT_HAND_SPAN`, 154 to 334, since 2026-11-25), so it follows its keys when a tablet's row is wider.
+  8 to 148 of 340, and `RIGHT_HAND_SPAN`, 156 to 334, since 2026-11-25), so it follows its keys when a tablet's row is wider.
 - The staff is drawn from a cut of Bravura renamed "Flute Assistant Music" (`res/font/flute_music.otf`, made by
   `tools/cut-music-font.py`; OFL, `NOTICE`; the symbols and their measured sizes in `ui/common/MusicSymbols`, which the
   flute tab's staff reads too since the same day): the clef, the whole note (its hollow in the letter's color), the sharp

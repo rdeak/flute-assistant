@@ -4,7 +4,10 @@
 package hr.bertlab.fluteassistant.ui.metronome
 
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -16,19 +19,25 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.metronome.TempoBand
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.ui.common.BackKey
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
+import hr.bertlab.fluteassistant.ui.common.UprightHost
 import hr.bertlab.fluteassistant.ui.common.needsDevice
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -67,6 +76,53 @@ class MetronomeScreenTest {
                 )
             }
         }
+    }
+
+    /** The metronome on the user's phone upright, at [fontScale] times the text. */
+    private fun showOnThePhone(initial: MetronomeUiState, fontScale: () -> Float = { 1f }) {
+        state = mutableStateOf(initial)
+        compose.setContent {
+            UprightHost(fontScale = fontScale()) {
+                LocaleProvider(Locale.ENGLISH) {
+                    MetronomeContent(state = state.value, onTogglePlayback = {}, onBpmChange = {}, onTimeSignatureChange = {})
+                }
+            }
+        }
+    }
+
+    /**
+     * The beats stand still while the animal goes along them (the review of 2026-12-22). Upright the animal's box was as
+     * wide as the animal, wider than a bubble of a long bar (6/8 and longer, and 4/4 on a narrow phone): the sounding
+     * column widened and the whole row moved under it at every beat, as it once did on a phone on its side.
+     */
+    @Test
+    fun the_beats_stand_still_as_the_animal_goes_along_a_long_bar() {
+        showOnThePhone(MetronomeUiState(config = MetronomeConfig(timeSignature = TimeSignature.TWELVE_EIGHT), isPlaying = true))
+        fun bubbles() = List(12) { compose.onAllNodesWithTag(BEAT_BUBBLE_TAG, useUnmergedTree = true)[it].getUnclippedBoundsInRoot().left.value }
+        val still = bubbles()
+        for (beat in listOf(0, 5, 11)) {
+            compose.runOnIdle { state.value = state.value.copy(currentBeat = beat, beatPulse = beat + 1L) }
+            compose.waitForIdle()
+            compose.onNodeWithTag(BEAT_ANIMAL_TAG, useUnmergedTree = true).assertExists()
+            bubbles().zip(still).forEachIndexed { at, (now, before) -> assertEquals("beat $beat: bubble $at", before, now, 0.01f) }
+        }
+    }
+
+    /**
+     * The animal is a picture: the largest text leaves it its size (the review of 2026-12-22: sized in sp, it was twice as
+     * large at twice the text, in a 40 dp room).
+     */
+    @Test
+    fun the_animal_does_not_grow_with_the_text_size() {
+        var fontScale by mutableFloatStateOf(1f)
+        showOnThePhone(MetronomeUiState(isPlaying = true, currentBeat = 0, beatPulse = 1L)) { fontScale }
+        fun animal() = compose.onNodeWithTag(BEAT_ANIMAL_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val normal = animal()
+        compose.runOnIdle { fontScale = 2f }
+        compose.waitForIdle()
+        val large = animal()
+        assertEquals("its width", normal.width.value, large.width.value, 0.5f)
+        assertEquals("its height", normal.height.value, large.height.value, 0.5f)
     }
 
     @Test

@@ -187,8 +187,8 @@ fun PitchWindow(
                 ) {
                     Icon(AppIcons.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(sized(BADGE_TICK)))
                 }
-                Emoji(SPARKLES_EMOJI, fontSize = (BIG_SPARKLE * scale).toInt(), modifier = Modifier.offset(sized(-SPARKLE_OUT), sized(-SPARKLE_OUT)))
-                Emoji(SPARKLES_EMOJI, fontSize = (SMALL_SPARKLE * scale).toInt(), modifier = Modifier.offset(sized(SPARKLE_OUT), sized(SPARKLE_OUT)))
+                Emoji(SPARKLES_EMOJI, size = (BIG_SPARKLE * scale).toInt().dp, modifier = Modifier.offset(sized(-SPARKLE_OUT), sized(-SPARKLE_OUT)))
+                Emoji(SPARKLES_EMOJI, size = (SMALL_SPARKLE * scale).toInt().dp, modifier = Modifier.offset(sized(SPARKLE_OUT), sized(SPARKLE_OUT)))
             } else {
                 val high = cents > 0
                 Icon(

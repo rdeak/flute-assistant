@@ -42,9 +42,11 @@ change that part).
 ## Rules
 
 - No numbers on screen: the summary is a trophy, the keys of the notes asked and Again, a sticker
-  shows no count. A screen reader hears three numbers and no other: the round's score, on the trophy; how far the round is,
-  the `round_progress` plural ("9 of 29 notes"), on `RoundProgress` (the stars' row) and the scales game's `ScaleDots`; and a
-  staff place's position, `staff_position` ("Staff position %1$d", the next rule: a place, never a note).
+  shows no count. A screen reader hears four numbers and no other: the round's score, on the trophy; how far the round is,
+  the `round_progress` plural ("9 of 29 notes"), on `RoundProgress` (the stars' row) and the scales game's `ScaleDots`; a
+  staff place's position, `staff_position` ("Staff position %1$d", the next rule: a place, never a note); and the streak,
+  `streak_description` ("Streak of %1$d"), on the flames' pill, which shows it as up to five flames (the words are from
+  2026-10-22; this list, written 2026-12-03, left them out until 2026-12-22).
 - The summary is one message (the user's pick of 2026-11-10): no tiles and no second row of stars in
   the card. The keys are the reward: large, in rows of up to five, their color rising from where
   the round began. Do not add a tile, a streak, an aim or a speed back without the user.
@@ -81,13 +83,17 @@ change that part).
   after the wait; nothing shows it): the ⬅️ and Hold card's Not now lie where a tile stands, and the second tap of a double
   tap must open no game the child did not tap. Since 2026-12-04 each level of the scales game's Pick wears the same guard (a tile
   opens a page where a sticker then stands under the finger, and a page's OK stands where the four pictures' OK does); the ⬅️ and the
-  phone's Back are never held back.
+  phone's Back are never held back. Since 2026-12-22 the notes game's staff wears it too (`NoteStaff`: the second tap of a double
+  tap on a tile answered the place under it, a miss): it waits as the staff comes up, at the game's start, after the picker and
+  after Again, and never between two questions (`a_quick_answer_to_the_next_question_counts`).
 - Another note switched in the picker, or Again, starts a fresh round in the game that is open, and so does a tap on the scales
   game's name button; opening Pick starts nothing.
 - A canceled touch answers nothing (`change.isConsumed`, the gesture's `finally`).
 - A Hear phrase is asked for only while the staff is on screen: `OpenGame` (the open game, in `NotesContent`) calls
   `onPhraseShown` above the sideways branch, and the view model plays each `phraseId` once.
-  `stopSound()` means "the screen went away".
+  `stopSound()` means "the screen went away": the tab left, and since 2026-12-22 the app put away too (Home; the phrase
+  played on over the phone's home screen). The ask is a started screen's (`LifecycleStartEffect`), so the app coming back
+  asks again and the phrase that was cut plays from its start (`NotesScreenListeningTest`).
 - The sticker book: a first-try find adds one, only the first miss for an answered note takes one,
   and a known note (8) loses nothing. Nothing resets the book.
 - Never rename a `NotesGame` entry: nothing stores the game since 2026-12-03, but its name is what the log writes

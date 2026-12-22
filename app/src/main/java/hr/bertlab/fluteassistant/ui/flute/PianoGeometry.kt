@@ -6,12 +6,14 @@ package hr.bertlab.fluteassistant.ui.flute
 import hr.bertlab.fluteassistant.domain.engrave.LineMark
 import hr.bertlab.fluteassistant.domain.engrave.PianoChord
 import hr.bertlab.fluteassistant.domain.engrave.PianoPage
+import hr.bertlab.fluteassistant.domain.engrave.StaffLine
 import hr.bertlab.fluteassistant.domain.engrave.StepPart
 import hr.bertlab.fluteassistant.domain.score.Hand
 import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.PianoNote
 import hr.bertlab.fluteassistant.domain.score.PianoTime
 import hr.bertlab.fluteassistant.domain.score.Score
+import hr.bertlab.fluteassistant.ui.common.MusicSymbols
 
 /**
  * The geometry of Play's piano card (since 2026-12-08, spec `2026-12-08-flute-piano-design.md`, "Seeing it in Play";
@@ -31,6 +33,38 @@ internal object PianoGeometry {
     const val MIN_TOP = 2.1f
     const val MIN_MIDDLE = 2.8f
     const val MIN_BOTTOM = 2.1f
+
+    /** The clefs: where each begins, in dp from the lines' left end, and their size as a share of a staff's four spaces. */
+    const val G_CLEF_X = 2f
+    const val F_CLEF_X = 3f
+    const val CLEF_SHARE = 0.875f
+
+    /** The least air, in dp, between a clef and the time's figures, and between the figures and the notes. */
+    const val FIGURE_AIR = 1f
+    const val NOTES_AIR = 0.5f
+
+    /** Where the wider reaching clef ends, in dp from the lines' left end, drawn as for lines [signs] apart on lines [gap] apart. */
+    fun clefRight(signs: Float, gap: Float): Float = maxOf(
+        G_CLEF_X * signs / gap + MusicSymbols.CLEF_WIDTH * CLEF_SHARE * signs,
+        F_CLEF_X * signs / gap + MusicSymbols.F_CLEF_WIDTH * CLEF_SHARE * signs,
+    )
+
+    /** Half the widest single figure's ink drawn as for lines [signs] apart: the flute's figures' share of its own gap. */
+    fun figureHalf(signs: Float): Float = StaffGeometry.SIGNATURE_FIGURE_HALF / StaffGeometry.LINE_GAP * signs
+
+    /**
+     * The gap the clefs and the time's figures are drawn for on lines [gap] apart, the figures centered at [figureX] and the
+     * notes from [clip], both in dp from the lines' left end: [gap] itself wherever the clefs end [FIGURE_AIR] before the
+     * figures and the figures [NOTES_AIR] before the notes, and else the largest that does (since 2026-12-22). The figures
+     * stand at the flute's place for them, which shrinks with the page, while the piano's lines never stand closer than
+     * [LEAST_GAP]: on a phone on its side, the page drawn small, clefs sized by the lines alone stood under the figures.
+     * Upright, and on the writing stage, it is [gap] (the page there is never under 0.8 of its size, and 0.67 would do).
+     */
+    fun signGap(gap: Float, figureX: Float, clip: Float): Float {
+        val half = figureHalf(1f)
+        val clefs = maxOf(G_CLEF_X / gap + MusicSymbols.CLEF_WIDTH * CLEF_SHARE, F_CLEF_X / gap + MusicSymbols.F_CLEF_WIDTH * CLEF_SHARE)
+        return minOf(gap, (figureX - FIGURE_AIR) / (clefs + half), (clip - figureX - NOTES_AIR) / half)
+    }
 
     /** How many steps [fit] takes to the gap: enough for it to stand within a hundredth of a dp. */
     private const val FIT_STEPS = 8
@@ -116,10 +150,36 @@ internal object PianoGeometry {
     const val LEAST_CARD = (MIN_TOP + 8f + MIN_MIDDLE + MIN_BOTTOM) * LEAST_GAP
 
     /**
-     * [sidewaysHeight] of [score]'s piano, asked before its row is laid out (the first screen sets the page's scale by it):
-     * what is drawn over, between and under the staves goes by the notes' places alone, so any spacing along the row gives it.
+     * [sidewaysHeight] of [score]'s piano with every note counted, one a row leaves out too (rule 1 of [PianoPage.of], which
+     * goes by the row's spacing): enough for any row, and more than a row that leaves its highest or lowest note out needs.
+     * Until 2026-12-22 it was counted at a dp a tick: a high note under a sixteenth after another was left out there, and a
+     * row that drew it drew it out of its lines' room.
      */
-    fun sidewaysHeight(score: Score): Float = sidewaysHeight(PianoPage.of(score, { it.ticks.toFloat() }))
+    fun sidewaysHeight(score: Score): Float = sidewaysHeight(PianoPage.of(score, { it.ticks.toFloat() }, minApart = 0f))
+
+    /**
+     * [sidewaysHeight] of [score]'s piano on the first screen, which sets the page's scale by these lines' height
+     * ([scaleFor] a height) before its row is laid out, while what the row draws goes by that scale ([pageAt] a scale, the
+     * page as the row then draws it: [rowPage]). What the row draws on the page the every-note height leaves, where the
+     * larger page that lower height leaves still draws no more than fits in it; else the every-note height, which holds any
+     * row. So the lines hold every note drawn, and the page is not drawn smaller for a note that is not (since 2026-12-22).
+     */
+    fun sidewaysHeight(score: Score, scaleFor: (Float) -> Float, pageAt: (Float) -> PianoPage): Float {
+        val every = sidewaysHeight(score)
+        val drawn = sidewaysHeight(pageAt(scaleFor(every)))
+        if (drawn >= every) return every
+        return if (sidewaysHeight(pageAt(scaleFor(drawn))) <= drawn) drawn else every
+    }
+
+    /**
+     * [score]'s piano as the row of a page at [scale] draws it, each moment under the flute's place for it: the row [line]
+     * lays out on a screen of [density] ([StaffGeometry.itemStarts]), as `PianoStaff` is handed it.
+     */
+    fun rowPage(score: Score, line: StaffLine, scale: Float, density: Float): PianoPage =
+        rowPage(score, RowTimes(score.line.items, line.marks, StaffGeometry.itemStarts(line.marks, scale, density)), scale)
+
+    /** [score]'s piano as a row at [scale] draws it, each moment at [times]' place for it. */
+    fun rowPage(score: Score, times: RowTimes, scale: Float): PianoPage = PianoPage.of(score, { times.x(it) * scale })
 
     /**
      * How tall [page]'s lines are on a phone on its side (stage 5, ruling R1): what they need at [LEAST_GAP], what is drawn

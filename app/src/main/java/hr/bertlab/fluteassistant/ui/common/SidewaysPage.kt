@@ -156,7 +156,7 @@ fun SidewaysPlainButton(
             .height(height),
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            if (emoji != null) Emoji(emoji, fontSize = if (big) 30 else 26)
+            if (emoji != null) Emoji(emoji, size = if (big) 30.dp else 26.dp)
             Text(
                 text,
                 // Relative, as before Android 14 large text would leave a short button no room for a full line.

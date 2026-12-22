@@ -109,6 +109,29 @@ class NotesScreenListeningTest {
         assertEquals("and the turn back none either", 1, engine.subscriptions)
     }
 
+    /**
+     * Hear's phrase is the screen's: the app put away (Home, another app over it) cuts it as leaving the tab does, and the
+     * app back plays it again from the start (the review of 2026-12-22: only leaving the tab cut it, so it played on over
+     * the phone's home screen).
+     */
+    @Test
+    fun hears_phrase_is_cut_as_the_app_is_put_away_and_plays_again_as_it_comes_back() {
+        val vm = viewModel()
+        show(vm)
+        compose.waitForIdle()
+        vm.openGame(NotesGame.HEAR)
+        compose.waitForIdle()
+        assertTrue("the phrase plays as the staff shows it", vm.state.value.phrasePlaying)
+
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED) // Home
+        compose.waitForIdle()
+        assertFalse("the phrase played on with the app put away", vm.state.value.phrasePlaying)
+
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.waitForIdle()
+        assertTrue("the phrase cut by Home plays again as the app comes back", vm.state.value.phrasePlaying)
+    }
+
     @Test
     fun the_scales_staff_coming_on_screen_opens_the_microphone_once() {
         val vm = viewModel()

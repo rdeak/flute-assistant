@@ -74,6 +74,29 @@ private fun secondSpans(values: List<BeamValue?>, xs: List<Float>): List<Pair<Fl
     return spans
 }
 
+/**
+ * For each step of [tune] with a fermata whose last piece is under one of [beams], how high that beam stands over the
+ * fermata ([MarkGeometry.fermataTop]'s `beam`, since 2026-12-22): the beam's top edge at its highest under the fermata's
+ * width, which is centered on the step's last head ([places]) and takes in its stem. Never higher than the group's highest
+ * own stem, which is what the room over the staff counted before the row was laid out ([MarkGeometry.highestFermata]).
+ */
+internal fun fermataBeams(beams: List<BeamPlace>, tune: List<LineItem>, places: Map<Int, StepPlace>): Map<Int, Float> {
+    val over = HashMap<Int, Float>()
+    val half = MarkGeometry.fermataWidth() / 2
+    for (beam in beams) {
+        for (piece in beam.tops.keys) {
+            val heads = places.getValue(piece.step).heads
+            if (piece.piece != heads.lastIndex || !tune[piece.step].marks.fermata) continue
+            val head = heads.last()
+            val stem = head + StaffGeometry.STEM_X
+            val from = minOf(head - half, stem).coerceAtLeast(beam.left)
+            val to = maxOf(head + half, stem).coerceAtMost(beam.right)
+            over[piece.step] = maxOf(minOf(beam.line.yAt(from), beam.line.yAt(to)), MarkGeometry.highestStemTop(beam.tops.keys, tune))
+        }
+    }
+    return over
+}
+
 /** For each step with beamed pieces, each such piece's stem top ([BeamPlace.tops]): what the step draws its stems up to. */
 internal fun stemTops(beams: List<BeamPlace>): Map<Int, Map<Int, Float>> =
     beams.flatMap { it.tops.entries }.groupBy({ it.key.step }, { it.key.piece to it.value }).mapValues { (_, tops) -> tops.toMap() }

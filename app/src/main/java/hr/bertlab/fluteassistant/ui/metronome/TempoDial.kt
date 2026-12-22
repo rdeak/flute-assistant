@@ -165,7 +165,7 @@ fun TempoDial(
                     }
                     .semantics { contentDescription = label },
             ) {
-                if (each != band) Emoji(each.emoji, fontSize = 22, modifier = Modifier.alpha(0.75f).facingRight(each.emoji))
+                if (each != band) Emoji(each.emoji, size = 22.dp, modifier = Modifier.alpha(0.75f).facingRight(each.emoji))
             }
         }
 
@@ -191,7 +191,7 @@ fun TempoDial(
         ) {
             Emoji(
                 emoji = band.emoji,
-                fontSize = (knob.value * 0.55f).roundToInt(),
+                size = (knob.value * 0.55f).roundToInt().dp,
                 modifier = Modifier
                     .facingRight(band.emoji)
                     .hopOnBeat(flash),

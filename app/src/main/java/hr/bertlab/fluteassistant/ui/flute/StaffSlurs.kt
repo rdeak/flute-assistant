@@ -197,11 +197,18 @@ private fun endY(note: Sounding): Float {
     return maxOf(headY(note), foot + MarkGeometry.SLUR_UNDER_MARKS - StaffGeometry.SLUR_END_DROP)
 }
 
-/** What the join waiting for its next note draws: a dashed half arc running on from the last note's head, and from under its pill. */
+/**
+ * Where the dashed arc of a join waiting on [note], drawn at [place], starts: along the row and down the staff, in dp at
+ * rest. Where a slur's end at that note does ([endY]): under its head, or under the marks under its head (since 2026-12-22:
+ * it started at the head and ran through a staccato dot or an accent).
+ */
+internal fun waitingArcStart(place: StepPlace, note: Sounding): Pair<Float, Float> =
+    place.heads.last() + StaffGeometry.SLUR_END_INSET to endY(note) + StaffGeometry.SLUR_END_DROP
+
+/** What the join waiting for its next note draws: a dashed half arc running on from the last note's head ([waitingArcStart]), and from under its pill. */
 private fun waitingArc(place: StepPlace, note: Sounding, ink: Color, muted: Color, pillTop: Float?): List<ArcDrawing> {
     val dashes = PathEffect.dashPathEffect(floatArrayOf(3f, 4f))
-    val x = place.heads.last() + StaffGeometry.SLUR_END_INSET
-    val y = headY(note) + StaffGeometry.SLUR_END_DROP
+    val (x, y) = waitingArcStart(place, note)
     val staff = ArcDrawing(
         Path().apply {
             val l = StaffGeometry.WAITING_ARC_LENGTH

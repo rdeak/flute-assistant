@@ -45,7 +45,12 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   gray key, `track` with its whole outline and shadow, its name in the theme's muted text, whole, and an emoji or a
   picture at 0.45 (since 2026-12-01, the user's "keys B"; do not fade a whole key again); any other faded one goes through `fadedUnless` (`Modifier.alpha`
   cuts the shadow off flat). Emoji that are pictures are sized in dp, so large text does not grow
-  them out of their room. The smallest a shrinking word gets is a size in dp too (`Dp.asTextSize()` and `WordFloor`,
+  them out of their room: `Emoji` (`ui/common/Emoji.kt`) takes a size in dp and nothing else since 2026-12-22, when its
+  overload in sp went with the places that still used it (the tuner's sparkles, the microphone card's disc and pill,
+  `SidewaysPage`'s column, the notes tab's stars, trophy and picker, the metronome's knob, ring and beat animal): at
+  twice the text those drew twice as large in rooms that had not grown. The tuning guide's pictures used it too, inside
+  their own fixed text scale (`TuningGuidePictures`), so there only the unit changed and nothing on screen. At the usual
+  text size every one is drawn as before, to the pixel. The smallest a shrinking word gets is a size in dp too (`Dp.asTextSize()` and `WordFloor`,
   `ui/common/TextFloor.kt`): a floor in sp doubles at the largest text and pushes the word out. A word that shrinks says so with
   `shrinkTo(floor, max)` (the same file, since 2026-12-04; the tabs' one line, `LineText`, too since 2026-12-19: its own steps drew a
   line that fits a quarter sp under its size), whose floor is a `Dp`: do not hand `TextAutoSize.StepBased` a floor in sp in

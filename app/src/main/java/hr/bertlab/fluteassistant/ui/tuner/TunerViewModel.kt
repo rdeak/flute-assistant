@@ -94,8 +94,7 @@ class TunerViewModel @Inject constructor(
                         readings.reset()
                         _state.update { it.copy(isListening = false, reading = null, micFailed = true) }
                     }
-                    .onCompletion { cause ->
-                        if (cause != null) stopTone()
+                    .onCompletion {
                         clearHearing()
                         readings.reset()
                         _state.update { it.copy(isListening = false, reading = null) }
@@ -106,6 +105,10 @@ class TunerViewModel @Inject constructor(
                 emptyFlow()
             }
         }
+        // The screen went away (its collection ended): the chosen note stops with it. Said here and not by the
+        // microphone's own flow, which a failure ends at once (since 2026-12-22: a note played after a failure
+        // sounded on with the tab left or the app put away).
+        .onCompletion { stopTone() }
         .shareIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed()
@@ -137,6 +140,7 @@ class TunerViewModel @Inject constructor(
         val clamped = FluteRange.clamp(midi)
         settings.saveTargetNote(clamped)
         logger.d(LogTags.TUNER, "tuner.target", "midi" to clamped)
+        dropHeldFix() // it was about the note chosen before
         _state.update { it.copy(targetMidi = clamped) }
     }
 
@@ -216,6 +220,7 @@ class TunerViewModel @Inject constructor(
     fun setMode(mode: TunerMode) {
         settings.saveTunerMode(mode)
         logger.d(LogTags.TUNER, "tuner.mode", "mode" to mode)
+        dropHeldFix() // Which? gives no advice on the flute, and Tune starts afresh
         _state.update { it.copy(mode = mode) }
     }
 

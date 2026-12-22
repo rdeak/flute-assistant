@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?><!--
    Backup rules for devices below API 31 (data_extraction_rules.xml is read from 31 on).
    Nothing is left out: all the app stores is its settings, the flute's books and the sticker
-   book, none of it secret or tied to one phone, and a child's tunes should survive a new phone.
+   book, none of it secret, and a child's tunes should survive a new phone. One setting is the
+   phone's own, how late its speaker sounds the tick (tick_lag_ms): a new phone takes it only
+   where its own count-in hears the tick there (BeatRun), and writes its own over it.
    The debug build has its own copy, which keeps the recorded sessions out.
 -->
 <full-backup-content />

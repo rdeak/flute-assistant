@@ -18,6 +18,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -260,6 +261,26 @@ class NotesScreenTest {
         }
     }
 
+    /**
+     * A round's stars are pictures too, each in its 28 dp place: the largest text leaves them their size (the review of
+     * 2026-12-22: sized in sp, a star was drawn twice as large as its place).
+     */
+    @Test
+    fun a_rounds_stars_do_not_grow_with_the_text_size() {
+        var fontScale by mutableFloatStateOf(1f)
+        compose.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(fontScale)) {
+                LocaleProvider(Locale.ENGLISH) { NotesContent(state = asking().copy(results = listOf(true, false)), actions = NotesActions()) }
+            }
+        }
+        fun star() = compose.onAllNodesWithTag(ROUND_STAR_TAG, useUnmergedTree = true)[0].getUnclippedBoundsInRoot()
+        val normal = star()
+        compose.change { fontScale = 2f }
+        val large = star()
+        assertEquals("its width", normal.width.value, large.width.value, 0.5f)
+        assertEquals("its height", normal.height.value, large.height.value, 0.5f)
+    }
+
     /** The screen in English at this [fontScale], as `show` has it but for the text size; the question unless [initial] says otherwise. */
     private fun showAtTextSize(fontScale: Float, initial: NotesRound = asking()) {
         state = mutableStateOf(initial)
@@ -307,6 +328,7 @@ class NotesScreenTest {
     @Test
     fun a_touch_answers_the_place_under_it_after_the_staff_changes_height() {
         showInWindow(DpSize(411.dp, 800.dp), asking(62), actions = NotesActions(onNoteTapped = { tapped += it }))
+        letTheStaffSettle()
         val staff = compose.onNodeWithContentDescription(staffDescription)
         fun touch(place: Int) {
             val top = staff.fetchSemanticsNode().boundsInRoot.top
@@ -488,6 +510,9 @@ class NotesScreenTest {
     /** The grid answers no tile for a double tap's time after it comes up (`GameGrid`): a test that taps one lets it pass first. */
     private fun letTheGridSettle() = compose.mainClock.advanceTimeBy(doubleTapMillis + 100)
 
+    /** The staff answers no touch for a double tap's time after it comes up (`NoteStaff`): a test that touches it lets it pass first. */
+    private fun letTheStaffSettle() = compose.mainClock.advanceTimeBy(doubleTapMillis + 100)
+
     /**
      * A tap at [point] of the window, the second of a double tap or the first: a finger on that place whatever stands there.
      * The clock is paused in these tests, so what the tap changed is let through (`waitForIdle` applies the state it wrote) and
@@ -525,6 +550,56 @@ class NotesScreenTest {
         compose.mainClock.advanceTimeBy(doubleTapMillis + 100)
         tapAt(key)
         assertEquals("a tap after the double tap's time opens the tile that stands there", listOf(NotesGame.FIND), games)
+    }
+
+    /**
+     * A double tap on a tile opens its game with the first tap and the staff comes up under the second (the review of
+     * 2026-12-22): that tap must answer nothing, as the grid's tiles answer none after a double tap on the ⬅️. It answered the
+     * place under it, a miss that took a sticker. Once the staff has stood a double tap's time, a tap at the same place answers.
+     */
+    @Test
+    fun a_double_tap_on_a_tile_answers_no_note() {
+        showInWindow(
+            DpSize(411.dp, 800.dp), asking(),
+            actions = NotesActions(onOpenGame = { games += it; state.value = asking() }, onNoteTapped = { tapped += it }),
+        )
+        val staff = compose.onNodeWithContentDescription(staffDescription).fetchSemanticsNode().boundsInRoot
+        compose.change { state.value = grid() }
+        val tile = compose.onNodeWithText("🔎 Find").fetchSemanticsNode().boundsInRoot
+        val both = tile.intersect(staff)
+        assertTrue("Find's tile $tile and the staff $staff share no place to tap", both.width > 0f && both.height > 0f)
+        compose.mainClock.autoAdvance = false
+        letTheGridSettle()
+        tapAt(both.center)
+        assertEquals(listOf(NotesGame.FIND), games)
+        compose.onNodeWithContentDescription(staffDescription).assertIsDisplayed() // the staff is up
+        tapAt(both.center) // the second tap of the double
+        assertTrue("the second tap answered $tapped, a place the child did not choose", tapped.isEmpty())
+        compose.mainClock.advanceTimeBy(doubleTapMillis + 100)
+        tapAt(both.center)
+        assertEquals("a tap after the double tap's time answers the place under it", 1, tapped.size)
+    }
+
+    /** The staff's wait is the game coming up, not each question: an answer the moment the next note is asked counts. */
+    @Test
+    fun a_quick_answer_to_the_next_question_counts() {
+        showInWindow(DpSize(411.dp, 800.dp), asking(60), actions = NotesActions(onNoteTapped = { tapped += it }))
+        compose.mainClock.autoAdvance = false
+        compose.mainClock.advanceTimeBy(doubleTapMillis + 100)
+        val staff = compose.onNodeWithContentDescription(staffDescription).fetchSemanticsNode().boundsInRoot.center
+        /** The round moves on, and the one frame that draws it goes by: the clock is paused. */
+        fun becomes(round: NotesRound) {
+            compose.change { state.value = round }
+            compose.mainClock.advanceTimeByFrame()
+        }
+        tapAt(staff)
+        assertEquals(1, tapped.size)
+        becomes(asking(60).copy(solved = true)) // the answer shows: the staff takes no touch
+        tapAt(staff)
+        assertEquals(1, tapped.size)
+        becomes(asking(64)) // and the next note is asked
+        tapAt(staff)
+        assertEquals("the tap on the next question, as soon as it is drawn", 2, tapped.size)
     }
 
     /**
@@ -626,6 +701,33 @@ class NotesScreenTest {
         assertTrue("and then the game is Back's", back.taken(compose))
         back.press(compose)
         assertEquals(listOf("back_button"), closed)
+    }
+
+    /**
+     * The picker's being open is saved with the screen, and the game's being open is the view model's, which a process the
+     * phone ended does not bring back: the app comes up on the grid (the review of 2026-12-22). The saved "open" waited there
+     * unread, and the next tile opened its game on the picker.
+     */
+    @Test
+    fun a_game_opened_on_the_grid_the_app_came_back_to_shows_its_question_and_not_the_picker() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            LocaleProvider(Locale.ENGLISH) {
+                // The view model's round, which only this process holds: a restored screen builds it anew, on the grid.
+                var round by remember { mutableStateOf(asking().copy(gameOpen = false)) }
+                NotesContent(state = round, actions = NotesActions(onOpenGame = { round = asking() }))
+            }
+        }
+        letTheGridSettle()
+        compose.onNodeWithText("🔎 Find").performClick()
+        compose.onNodeWithContentDescription("Choose notes").performClick()
+        compose.onNodeWithText("Which notes?").assertIsDisplayed()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("🔎 Find").assertIsDisplayed()
+        letTheGridSettle()
+        compose.onNodeWithText("🔎 Find").performClick()
+        compose.onNodeWithContentDescription(staffDescription).assertIsDisplayed()
+        compose.onNodeWithText("Which notes?").assertDoesNotExist()
     }
 
     /** On the picker the ⬅️ is its way out as OK is: the notes as chosen, the game still open. */
@@ -823,6 +925,7 @@ class NotesScreenTest {
     @Test
     fun a_finger_on_the_staff_is_answering_and_not_asking_to_hear() {
         show(hearing())
+        letTheStaffSettle()
         val staff = compose.onNodeWithContentDescription(hearStaffDescription)
         compose.onNodeWithContentDescription("Hear it again").assertIsEnabled()
         staff.performTouchInput { down(center) }
@@ -840,6 +943,7 @@ class NotesScreenTest {
     @Test
     fun a_finger_left_down_is_forgotten_when_the_question_goes() {
         show(hearing())
+        letTheStaffSettle()
         compose.onNodeWithContentDescription(hearStaffDescription).performTouchInput { down(center) }
         compose.onNodeWithText("👆 Slide, let go").assertIsDisplayed()
         compose.change { state.value = over(8) }
@@ -856,6 +960,7 @@ class NotesScreenTest {
     @Test
     fun a_canceled_touch_answers_nothing() {
         show(hearing())
+        letTheStaffSettle()
         val staff = compose.onNodeWithContentDescription(hearStaffDescription)
         staff.performTouchInput { down(center) }
         compose.onNodeWithContentDescription("Hear it again").assertIsNotEnabled()
@@ -870,6 +975,7 @@ class NotesScreenTest {
     @Test
     fun a_plain_down_and_up_answers_the_place() {
         show(asking(62))
+        letTheStaffSettle()
         val staff = compose.onNodeWithContentDescription(staffDescription)
         val d4 = compose.onNodeWithContentDescription("Staff position 2").getBoundsInRoot()
         val top = staff.getBoundsInRoot().top
@@ -890,6 +996,7 @@ class NotesScreenTest {
     @Test
     fun a_lock_in_the_middle_of_a_slide_lets_go_of_the_place() {
         show(hearing())
+        letTheStaffSettle()
         compose.onNodeWithContentDescription(hearStaffDescription).performTouchInput { down(center) }
         compose.onNodeWithContentDescription("Hear it again").assertIsNotEnabled()
         compose.change { state.value = state.value.copy(phrasePlaying = true) }
@@ -953,6 +1060,7 @@ class NotesScreenTest {
     @Test
     fun the_staff_takes_no_answer_while_the_phrase_plays() {
         show(hearing().copy(phrasePlaying = true))
+        letTheStaffSettle()
         val staff = compose.onNodeWithContentDescription(hearStaffDescription)
         val c4 = compose.onNodeWithContentDescription("Staff position 1").getBoundsInRoot()
         val d4 = compose.onNodeWithContentDescription("Staff position 2").getBoundsInRoot()
@@ -1506,6 +1614,7 @@ class NotesScreenTest {
     fun the_question_mark_gives_way_to_the_finger() {
         needsDevice()
         show(hearing())
+        letTheStaffSettle()
         val prompt = "❓ Find the next note"
         compose.onNodeWithText(prompt).assertIsDisplayed()
         assertTrue("the slot of the note to find has a ❓ at rest", staffPixels().any(0.58f, 6f, 8f, ::isRed))
@@ -1584,6 +1693,7 @@ class NotesScreenTest {
     @Test
     fun tapping_a_staff_position_reports_its_note() {
         show(asking(60).copy(practiceNotes = StaffNotes.DEFAULT_PRACTICE + 84))
+        letTheStaffSettle()
         compose.onNodeWithContentDescription("Staff position 1").performClick()
         compose.onNodeWithContentDescription("Staff position 15").performClick()
         assertEquals(listOf(60, 84), tapped)
@@ -1592,6 +1702,7 @@ class NotesScreenTest {
     @Test
     fun a_finger_on_the_staff_places_the_note_and_letting_go_answers() {
         show(asking(60))
+        letTheStaffSettle()
         val c4 = compose.onNodeWithContentDescription("Staff position 1").getBoundsInRoot()
         val d4 = compose.onNodeWithContentDescription("Staff position 2").getBoundsInRoot()
         val staff = compose.onNodeWithContentDescription(staffDescription)
@@ -1628,6 +1739,7 @@ class NotesScreenTest {
     fun find_has_a_slot_for_the_note_to_find() {
         needsDevice()
         show(asking())
+        letTheStaffSettle()
         assertTrue("Find's column has a ❓ at rest", staffPixels(staffDescription).any(0.5f, 6f, 8f, ::isRed))
         compose.onNodeWithContentDescription(staffDescription).performTouchInput { down(center) }
         assertFalse("no ❓ while a finger is down", staffPixels(staffDescription).any(0.5f, 6f, 8f, ::isRed))
@@ -1650,6 +1762,7 @@ class NotesScreenTest {
     @Test
     fun sliding_off_the_staff_answers_nothing() {
         show(asking(60))
+        letTheStaffSettle()
         val staff = compose.onNodeWithContentDescription(staffDescription)
         staff.performTouchInput { down(center) }
         staff.performTouchInput { moveTo(Offset(centerX, -200f)) }
@@ -1674,6 +1787,7 @@ class NotesScreenTest {
     @Test
     fun the_burst_does_not_take_the_slide() {
         show(asking(60).copy(streak = 5))
+        letTheStaffSettle()
         compose.onNodeWithTag("streak_burst", useUnmergedTree = true).assertExists()
         val c4 = compose.onNodeWithContentDescription("Staff position 1").getBoundsInRoot()
         val d4 = compose.onNodeWithContentDescription("Staff position 2").getBoundsInRoot()
@@ -3116,6 +3230,23 @@ class NotesScreenTest {
         compose.change { scale.value = scaleRound(scaleG4, Mode.MAJOR, Span.OCTAVE, played = 2, misses = 2, missCount = 2) }
         compose.mainClock.advanceTimeBy(90)
         assertTrue("a second miss shakes again", abs(scaleMotion().shake) > 0f)
+    }
+
+    /**
+     * A tap on the scale's name inside a miss's shake begins the round again with no miss: the shake is cut where it stood,
+     * and the slot stood there, up to 6 dp off its place, until the next miss (the review of 2026-12-22).
+     */
+    @Test
+    fun scales_a_round_begun_again_inside_a_shake_leaves_the_slot_in_its_place() {
+        showScaleStaff(scaleRound(scaleG4, Mode.MAJOR, Span.OCTAVE, played = 2), KeySignature(1))
+        compose.mainClock.autoAdvance = false
+        compose.change { scale.value = scaleRound(scaleG4, Mode.MAJOR, Span.OCTAVE, played = 2, misses = 1) }
+        var steps = 0
+        while (abs(scaleMotion().shake) < 3f && steps++ < 8) compose.mainClock.advanceTimeBy(16)
+        assertTrue("it is shaking, by ${scaleMotion().shake} dp", abs(scaleMotion().shake) >= 3f)
+        compose.change { scale.value = scaleRound(scaleG4, Mode.MAJOR, Span.OCTAVE, played = 0) }
+        compose.mainClock.advanceTimeBy(500)
+        assertEquals("the slot stayed where the shake was cut", 0f, scaleMotion().shake, 0f)
     }
 
     @Test

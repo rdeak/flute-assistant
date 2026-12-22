@@ -37,7 +37,8 @@ import kotlin.math.roundToInt
  * measures that hold the same may differ in it; a measure with none has no entry), the first [time] signature (null
  * when there is none or the metronome has not that one), the first key signature's [fifths], whether the first measure
  * is marked `implicit`, the file's [tempo] in clicks a minute (null with none) and what the line could not hold
- * ([gaps]). The books' reader ([MusicXmlReader]) and an opened file's
+ * ([gaps]). The measures' slurs are read in the file's order; [slurs] holds what they were read from, for a reader that
+ * plays the measures in another ([Slurs.asPlayed]). The books' reader ([MusicXmlReader]) and an opened file's
  * ([MusicXmlFile]) both read through it and make of it what each needs.
  */
 internal class Parsed(
@@ -47,6 +48,8 @@ internal class Parsed(
     val silences: Map<Measure, List<MadeSilence>>,
     /** Each measure's signs that send the player elsewhere, one a measure (since Task 7: repeats are walked by the caller). */
     val signs: List<BarSigns>,
+    /** Each measure's written slurs, one list a measure (since 2026-12-22). */
+    val slurs: List<List<SlurStep>>,
     val time: TimeSignature?,
     val fifths: Int?,
     val firstImplicit: Boolean,
@@ -370,7 +373,9 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int,
     private var lastStart = 0L // where the last note that was not a chord's began: a chord's notes begin there too
     private var lineVoice: String? = null // the first voice met on the line's staff; none before its first note
     private var anchor: Int? = null // the line note a following chord's notes stand on, its index in [notes]
-    private val openSlurs = mutableSetOf<Int>() // the numbers of the line's slurs open now ([slurs])
+    private val openSlurs = OpenSlurs() // the line's slurs open now ([slurs])
+    private val slurSteps = mutableListOf<List<SlurStep>>() // each measure's written slurs
+    private var steps = mutableListOf<SlurStep>() // those of the measure being read
     private val starts = mutableListOf<Double>() // where each note kept in the measure begins, in the file's divisions
     private var direction: Direction? = null // the `direction` being read
     private val waiting = mutableListOf<Pair<Double, Marks>>() // directions read, for a note that begins at or after their time
@@ -381,7 +386,7 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int,
         MusicXmlParser.walk(parser, onStart = ::start, onEnd = ::end, keepOn = { !stopped })
         if (stopped) notes?.let { ended(it) }
         if (time == null) gaps += Gap.BEAT
-        return Parsed(root, parts, measures, silences, signs, time, fifths, firstImplicit, tempo(), gaps)
+        return Parsed(root, parts, measures, silences, signs, slurSteps, time, fifths, firstImplicit, tempo(), gaps)
     }
 
     private fun start() {
@@ -400,6 +405,7 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int,
                 if (measures.isEmpty() && notes == null) firstImplicit = parser.getAttributeValue(null, "implicit") == "yes"
                 notes = mutableListOf()
                 made = mutableListOf()
+                steps = mutableListOf()
                 starts.clear()
                 waiting.clear()
                 bar = BarSigns(endings = openEnding.orEmpty())
@@ -631,7 +637,7 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int,
         val at = anchor ?: return
         val base = notes[at] as? Pitched ?: return
         val pitch = MusicXmlParser.pitchOf(raw.letter, raw.alter, raw.octave) ?: return
-        val (slurStop, slurStart) = slurs(raw)
+        val (slurStop, slurStart) = slurs(raw, note = at)
         val joined = base.marks.unitedWith(raw.marks)
         val marks = base.copy(slurStart = base.slurStart || slurStart, slurStop = base.slurStop || slurStop, breath = base.breath || raw.breath, marks = joined)
         notes[at] = if (pitch.midi > base.pitch.midi) {
@@ -647,25 +653,27 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int,
      * with none open. A file numbers its slurs, and one may lie inside another or run over another's end (the review of
      * 2026-11-30: with one flag for all of them the inner slur's stop ended the outer one, whose last note was then
      * tongued): the open ones are counted by number, a note's stops before its starts, so they come out as the one slur
-     * from the first start to the last stop. A rest and a breath end them all ([keep]), as the line reads slurs.
+     * from the first start to the last stop ([OpenSlurs]). A rest and a breath end them all ([keep]), as the line reads
+     * slurs. [raw] stands on the line note [note] of its measure, and what it stops and starts is noted down for a reader
+     * that plays the measures in another order than the file's ([Parsed.slurs]).
      */
-    private fun slurs(raw: RawNote): Pair<Boolean, Boolean> {
-        val wasOpen = openSlurs.isNotEmpty()
-        openSlurs -= raw.slurStops
-        val stop = wasOpen && openSlurs.isEmpty()
-        val start = openSlurs.isEmpty() && raw.slurStarts.isNotEmpty()
-        openSlurs += raw.slurStarts
-        return stop to start
+    private fun slurs(raw: RawNote, note: Int): Pair<Boolean, Boolean> {
+        if (raw.slurStops.isNotEmpty() || raw.slurStarts.isNotEmpty()) steps += SlurStep(note, raw.slurStops.toSet(), raw.slurStarts.toSet())
+        return openSlurs.on(raw.slurStops, raw.slurStarts)
     }
 
     /**
      * How long the silence is when [raw] is a whole-bar rest, else null: as long as its bar, or as its own duration in a
-     * shorter bar (the flute resting through another part's pickup): the time it takes is the time it says.
+     * shorter bar (the flute resting through another part's pickup): the time it takes is the time it says. A rest that
+     * takes its bar is one with no `measure="yes"` too when it has no type, or is typed a whole rest with no dot (since
+     * 2026-12-22: the whole rest is the sign for a bar of rest in any time, and read as four quarters in a bar of three
+     * it made the file one the app cannot write).
      */
     private fun wholeBar(raw: RawNote): Duration? {
         val bar = Engraver.bar(time ?: return null)
         val length = raw.duration?.let(::lengthOf)
-        if (raw.timeModification || !raw.rest || !(raw.measureRest || (raw.type == null && length == bar))) return null
+        val signOfABar = raw.type == null || (raw.type == MusicXmlNames.typeOf(NoteValue.WHOLE) && raw.dots == 0)
+        if (raw.timeModification || !raw.rest || !(raw.measureRest || (signOfABar && length == bar))) return null
         return if (raw.measureRest && length != null && length > Duration.ZERO && length < bar) length else bar
     }
 
@@ -681,7 +689,7 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int,
         } ?: return null
         if (raw.rest) return Rest(value, raw.breath, raw.marks.onRest)
         val pitch = MusicXmlParser.pitchOf(raw.letter, raw.alter, raw.octave) ?: return null
-        val (slurStop, slurStart) = slurs(raw)
+        val (slurStop, slurStart) = slurs(raw, note = notes?.size ?: 0)
         return Pitched(pitch, value, raw.tieStop, raw.tieStart, slurStop, slurStart, raw.beams, raw.accidental, raw.breath, raw.marks)
     }
 
@@ -757,6 +765,7 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int,
         val measure = Measure(notes)
         measures += measure
         signs += bar
+        slurSteps += steps
         if (made.isNotEmpty()) silences[measure] = made
     }
 

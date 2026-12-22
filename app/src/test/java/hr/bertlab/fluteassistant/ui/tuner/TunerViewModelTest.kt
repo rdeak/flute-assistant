@@ -411,6 +411,46 @@ class TunerViewModelTest : TunerVmTestBase() {
         assertEquals(TunerLine.PlayNote(69), vm.state.value.line)
     }
 
+    /** A held fix is about the note it was heard against (the review of 2026-12-22): another note chosen drops it. */
+    @Test
+    fun `choosing another note drops a held fix`() = runTest(dispatcher) {
+        val vm = listeningViewModel()
+        advanceUntilIdle()
+        fixThenSilence(vm)
+        vm.setTargetNote(71)
+        assertEquals(TunerLine.PlayNote(71), vm.state.value.line)
+    }
+
+    /** Which? gives no advice on the flute: a fix held from Tune does not stay on its line (the same review). */
+    @Test
+    fun `the other mode drops a held fix`() = runTest(dispatcher) {
+        val vm = listeningViewModel()
+        advanceUntilIdle()
+        fixThenSilence(vm)
+        vm.setMode(TunerMode.IDENTIFY)
+        assertEquals(TunerLine.PlayAnyNote, vm.state.value.line)
+        vm.setMode(TunerMode.TARGET)
+        assertEquals("it does not come back", TunerLine.PlayNote(69), vm.state.value.line)
+    }
+
+    /**
+     * A microphone that failed has ended its own listening, and the screen's leaving then stopped nothing (the review of
+     * 2026-12-22): a note played after the failure sounded on with the tab left or the app put away.
+     */
+    @Test
+    fun `leaving stops the tone after the microphone failed`() = runTest(dispatcher) {
+        engine.flowOverride = flow { throw IllegalStateException("Microphone busy") }
+        val vm = listeningViewModel()
+        advanceUntilIdle()
+        assertTrue("the microphone failed", vm.state.value.micFailed)
+        vm.setMode(TunerMode.TARGET)
+        vm.playTargetNote()
+        assertTrue("the note plays", vm.state.value.isPlayingReference)
+        simulateUiHidden()
+        assertFalse("the note played on with the screen gone", vm.state.value.isPlayingReference)
+        assertEquals(1, tonePlayer.stopCount)
+    }
+
     @Test
     fun `stopping listening stops the tone`() = runTest(dispatcher) {
         val vm = listeningViewModel()

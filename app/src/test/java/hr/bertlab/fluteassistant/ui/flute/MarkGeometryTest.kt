@@ -161,6 +161,18 @@ class MarkGeometryTest {
         assertNull(MarkGeometry.highestFermata(listOf(n(60, 4))))
     }
 
+    /** Under a beam the stem is drawn up to the beam: the fermata stands over that, never under a beam higher than the note's own stem (the review of 2026-12-22). */
+    @Test
+    fun `a fermata over a beamed note stands over its beam`() {
+        val item = note(67, fermata = true)
+        val own = MarkGeometry.fermataTop(item)!!
+        val stem = StaffGeometry.yOf(item.pitch.place) - StaffGeometry.STEM_REACH
+        val beam = stem - 40f // the beam of a group with a note far higher
+        assertEquals(beam - MarkGeometry.FERMATA_AIR - MarkGeometry.fermataHeight(), MarkGeometry.fermataTop(item, beam)!!, 0.001f)
+        assertEquals("a beam no higher than its own stem changes nothing", own, MarkGeometry.fermataTop(item, stem + 5f)!!, 0.001f)
+        assertNull(MarkGeometry.fermataTop(note(67), beam))
+    }
+
     @Test
     fun `a slur under marked notes takes its room under the staff, and none without marks`() {
         val marks = Marks(setOf(STACCATO, ACCENT))

@@ -115,6 +115,20 @@ class MusicXmlFileTest {
     fun `a whole-bar rest is a silence as long as the bar`() =
         assertEquals(listOf(n(67, 12), s(12), n(69, 12)), read("whole-bar-rest").score.line.items)
 
+    /**
+     * A bar of rest written as a whole rest with no `measure="yes"` (the review of 2026-12-22): the whole rest is the
+     * sign for a bar of rest in any time. Read as four quarters in a bar of three, it made the file one the app cannot write.
+     */
+    @Test
+    fun `a whole rest that takes a shorter bar is a whole-bar rest`() {
+        val rest = "<note><rest/><duration>12</duration><voice>1</voice><type>whole</type></note>"
+        val more = """<measure number="2">$rest</measure><measure number="3">${quarter("A").repeat(3)}</measure>"""
+        val read = MusicXmlFile.read(stream(plain(quarter("G").repeat(3), beats = 3, more = more))) as FileReading.Read
+        assertEquals(List(3) { n(67, 4) } + s(12) + List(3) { n(69, 4) }, read.score.line.items)
+        assertEquals(listOf(12, 12, 12), read.score.measures.map { it.duration.sixteenths })
+        assertTrue(OpenedFile.check(read) is Opened.Tune)
+    }
+
     @Test
     fun `of a chord the highest note is kept`() = assertEquals(listOf(n(67, 16)), read("chord").score.line.items)
 
@@ -547,6 +561,104 @@ class MusicXmlFileTest {
                 marked(quarter("C", 5), "stop" to 1) + quarter("D", 5),
         )
         assertEquals(listOf(n(69, 4), n(71, 4, slurred = true), n(72, 4, slurred = true), n(74, 4)), lineOf(xml))
+    }
+
+    // Slurs over a repeat (the review of 2026-12-22): a slur is read in the order the bars are played, not the file's.
+
+    private val repeatFrom = """<barline location="left"><repeat direction="forward"/></barline>"""
+    private val firstEnding = """<barline location="left"><ending number="1" type="start"/></barline>"""
+    private val firstEndingBack = """<barline location="right"><ending number="1" type="stop"/><repeat direction="backward"/></barline>"""
+    private val secondEnding = """<barline location="left"><ending number="2" type="start"/></barline>"""
+    private val secondEndingEnd = """<barline location="right"><ending number="2" type="discontinue"/></barline>"""
+
+    /** A measure after the first: [left], a bar line that opens it, its [notes] and [right], the one that closes it. */
+    private fun bar(number: Int, notes: String, left: String = "", right: String = "") = """<measure number="$number">$left$notes$right</measure>"""
+
+    /** The line as the reader gives it and as the check takes it: the same notes joined. */
+    private fun assertJoined(expected: List<Int>, slurred: Set<Int>, xml: String) {
+        val line = expected.mapIndexed { i, midi -> n(midi, 4, slurred = i in slurred) }
+        assertEquals(line, lineOf(xml))
+        assertEquals(line, (OpenedFile.check(MusicXmlFile.read(stream(xml))) as Opened.Tune).score.line.items)
+    }
+
+    /**
+     * C D(, | 1. E) F :| 2. G A | B C: the second time the bar before the endings is followed by the second ending, which
+     * writes no stop, so the slur ends with the bar. Read in the file's order it stayed open from the second D to the
+     * tune's end.
+     */
+    @Test
+    fun `a slur into a first ending is none the second time`() {
+        val xml = plain(
+            repeatFrom + quarter("C") + marked(quarter("D"), "start" to 1),
+            beats = 2,
+            more = bar(2, marked(quarter("E"), "stop" to 1) + quarter("F"), left = firstEnding, right = firstEndingBack) +
+                bar(3, quarter("G") + quarter("A"), left = secondEnding, right = secondEndingEnd) +
+                bar(4, quarter("B") + quarter("C", 5)),
+        )
+        assertJoined(listOf(60, 62, 64, 65, 60, 62, 67, 69, 71, 72), slurred = setOf(2), xml)
+    }
+
+    /** The second ending writes the slur's stop too: the slur goes into each ending and ends there. */
+    @Test
+    fun `a slur into both endings ends in each`() {
+        val xml = plain(
+            repeatFrom + quarter("C") + marked(quarter("D"), "start" to 1),
+            beats = 2,
+            more = bar(2, marked(quarter("E"), "stop" to 1) + quarter("F"), left = firstEnding, right = firstEndingBack) +
+                bar(3, marked(quarter("G"), "stop" to 1) + quarter("A"), left = secondEnding, right = secondEndingEnd) +
+                bar(4, quarter("B") + quarter("C", 5)),
+        )
+        assertJoined(listOf(60, 62, 64, 65, 60, 62, 67, 69, 71, 72), slurred = setOf(2, 6), xml)
+    }
+
+    /** The second ending stops the slur on its second note: it runs that far. */
+    @Test
+    fun `a slur into a second ending ends where that ending stops it`() {
+        val xml = plain(
+            repeatFrom + quarter("C") + marked(quarter("D"), "start" to 1),
+            beats = 2,
+            more = bar(2, marked(quarter("E"), "stop" to 1) + quarter("F"), left = firstEnding, right = firstEndingBack) +
+                bar(3, quarter("G") + marked(quarter("A"), "stop" to 1), left = secondEnding, right = secondEndingEnd) +
+                bar(4, quarter("B") + quarter("C", 5)),
+        )
+        assertJoined(listOf(60, 62, 64, 65, 60, 62, 67, 69, 71, 72), slurred = setOf(2, 6, 7), xml)
+    }
+
+    /** |: C D | E F( :| G) A: the slur goes on into the bar after the repeat, so only the last time through. */
+    @Test
+    fun `a slur over a repeat's end is none on the way back`() {
+        val xml = plain(
+            repeatFrom + quarter("C") + quarter("D"),
+            beats = 2,
+            more = bar(2, quarter("E") + marked(quarter("F"), "start" to 1), right = repeatBack) +
+                bar(3, marked(quarter("G"), "stop" to 1) + quarter("A")),
+        )
+        assertJoined(listOf(60, 62, 64, 65, 60, 62, 64, 65, 67, 69), slurred = setOf(8), xml)
+    }
+
+    /** |: C D | E( F :| G) A: on the way back the slur ends on the repeat's last note, and the last time it runs on. */
+    @Test
+    fun `a slur open at a repeat's end ends on its last note on the way back`() {
+        val xml = plain(
+            repeatFrom + quarter("C") + quarter("D"),
+            beats = 2,
+            more = bar(2, marked(quarter("E"), "start" to 1) + quarter("F"), right = repeatBack) +
+                bar(3, marked(quarter("G"), "stop" to 1) + quarter("A")),
+        )
+        assertJoined(listOf(60, 62, 64, 65, 60, 62, 64, 65, 67, 69), slurred = setOf(3, 7, 8), xml)
+    }
+
+    /** The slur's start stands on a chord's lower note (the line keeps the chord's highest, with the slurs of all its notes). */
+    @Test
+    fun `a slur from a chord over a repeat's end is none on the way back`() {
+        val chord = marked(quarter("A").replace("<pitch>", "<chord/><pitch>"), "start" to 1)
+        val xml = plain(
+            repeatFrom + quarter("C") + quarter("D"),
+            beats = 2,
+            more = bar(2, quarter("E") + quarter("F") + chord, right = repeatBack) +
+                bar(3, marked(quarter("G"), "stop" to 1) + quarter("B")),
+        )
+        assertJoined(listOf(60, 62, 64, 69, 60, 62, 64, 69, 67, 71), slurred = setOf(8), xml)
     }
 
     @Test

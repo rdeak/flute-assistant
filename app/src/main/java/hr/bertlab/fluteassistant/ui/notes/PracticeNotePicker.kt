@@ -475,7 +475,7 @@ private fun SoundSettingRow(soundOn: Boolean, onToggleSound: () -> Unit) {
             .toggleable(value = soundOn, role = Role.Switch, onValueChange = { onToggleSound() })
             .padding(start = 20.dp, end = 10.dp),
     ) {
-        Emoji(if (soundOn) SPEAKER_EMOJI else MUTED_EMOJI, fontSize = 22)
+        Emoji(if (soundOn) SPEAKER_EMOJI else MUTED_EMOJI, size = 22.dp)
         Text(
             text = stringResource(R.string.note_sound),
             style = MaterialTheme.typography.titleLarge,
@@ -511,7 +511,7 @@ internal fun SoundTile(soundOn: Boolean, onToggleSound: () -> Unit, modifier: Mo
             .padding(horizontal = 6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Emoji(if (soundOn) SPEAKER_EMOJI else MUTED_EMOJI, fontSize = 20)
+            Emoji(if (soundOn) SPEAKER_EMOJI else MUTED_EMOJI, size = 20.dp)
             Text(
                 text = stringResource(R.string.note_sound),
                 style = MaterialTheme.typography.titleMedium.copy(lineHeight = 1.25.em),

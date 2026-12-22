@@ -165,7 +165,7 @@ internal fun FlutePage(
     namesRow: Boolean = true,
     marksRow: Boolean = true,
     page: Score = rememberPageScore(state),
-    needed: Float = remember(page) { StaffGeometry.roomOver(page.line.items) },
+    needed: Float = remember(page) { StaffGeometry.roomOver(page) },
     under: Float = remember(page) { MarkGeometry.under(page.line.items) },
 ) {
     // The parts' start: the gutter is the corner pictures' with a piano alone. Whenever the tune has one (since 2026-12-17, the

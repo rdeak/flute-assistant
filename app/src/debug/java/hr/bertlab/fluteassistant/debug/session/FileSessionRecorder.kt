@@ -68,7 +68,9 @@ import java.util.Locale
  * It is the engine's [AudioTap] (samples on the IO thread), the view model's [ListenRecorder], and through [hold] and
  * [scales] its [HoldRecorder] and [ScaleRecorder] (rows on the main thread), and the [hr.bertlab.fluteassistant.core.log.RecordingLogger]'s
  * [LogSink], under one lock. The audio is a child's playing: it stays in this folder on this
- * phone (app-private, gone with the app, excluded from backup) and leaves it only over the cable.
+ * phone (the app's own folder on the phone's shared storage: gone with the app, excluded from
+ * backup, and closed to other apps from Android 11 on; on Android 7 to 10 an app the user gave
+ * the storage permission can read it) and leaves it only over the cable.
  * A write that fails logs `session.error` once through [logger] (the plain logger, not the
  * recording one) and drops the session; the listening itself is never touched.
  */

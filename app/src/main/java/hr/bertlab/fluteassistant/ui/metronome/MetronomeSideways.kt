@@ -57,18 +57,18 @@ private val GroupGap = 24.dp
 
 /** The bubbles at rest are about 68 dp on the 915 dp phone (spec), against upright's 52. */
 private val RestMaxUnit = 68.dp
-private const val REST_ANIMAL_FONT = 36
+private val RestAnimal = 36.dp
 
 /** The − and + under the bubbles: bigger than upright's 52 and 28 apart, as the mockup draws them. */
 private val StepSize = 56.dp
 private val StepGap = 28.dp
 private val StepsGap = 16.dp
 
-/** While it plays: bubbles up to 150 dp (the geometry's cap, which its tests hold the bubbles to), the animal 58 sp in a 72 dp room, and more air between the bubbles. */
+/** While it plays: bubbles up to 150 dp (the geometry's cap, which its tests hold the bubbles to), the animal 58 dp in a 72 dp room, and more air between the bubbles. */
 private val PlayingMaxUnit = SidewaysGeometry.BIG_BEAT_MAX.dp
 private val PlayingGapFew = SidewaysGeometry.BIG_BEAT_GAP_FEW.dp
 private val PlayingGapMany = SidewaysGeometry.BIG_BEAT_GAP_MANY.dp
-private const val PLAYING_ANIMAL_FONT = 58
+private val PlayingAnimal = 58.dp
 private val PlayingAnimalHeight = 72.dp
 
 /** The round well the speed stays in while it plays. */
@@ -157,8 +157,7 @@ fun MetronomeStageSideways(
                         flash = flash,
                         modifier = Modifier.fillMaxWidth(),
                         maxUnit = RestMaxUnit,
-                        animalFont = REST_ANIMAL_FONT,
-                        stableRow = true,
+                        animalSize = RestAnimal,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(StepGap)) {
                         FewerBeatsButton(timeSignature, onTimeSignatureChange, StepSize)
@@ -195,9 +194,8 @@ internal fun MetronomeTakeover(state: MetronomeUiState, modifier: Modifier = Mod
             maxUnit = PlayingMaxUnit,
             gapFew = PlayingGapFew,
             gapMany = PlayingGapMany,
-            animalFont = PLAYING_ANIMAL_FONT,
+            animalSize = PlayingAnimal,
             animalHeight = PlayingAnimalHeight,
-            stableRow = true,
         )
     }
 }

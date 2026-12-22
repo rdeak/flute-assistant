@@ -1838,6 +1838,23 @@ class NotesViewModelTest {
         assertFalse(vm.hold.value.listening)
     }
 
+    /** The microphone closed under a growing balloon (the picker, the app put away): it waits again and is no retry (`HoldGame.stopped`). */
+    @Test
+    fun `a growing balloon waits again when the microphone closes under it`() = runTest(dispatcher) {
+        val vm = holding()
+        hear(tone(vm.balloon.midi, 1200.0))
+        assertEquals(HoldPhase.GROWING, vm.balloon.phase)
+        vm.stopListening() // the app put away
+        assertEquals(HoldPhase.WAITING, vm.balloon.phase)
+        assertEquals(0.0, vm.balloon.heldMs, 0.0)
+        vm.startListening() // and back
+        runCurrent()
+        hear(quiet(600.0))
+        assertEquals(HoldPhase.WAITING, vm.balloon.phase)
+        assertFalse("the silence it came back to made it a retry", vm.balloon.retry)
+        assertTrue("no balloon ended", logger.events("notes.balloon").isEmpty())
+    }
+
     @Test
     fun `it closes when the balloon leaves the screen`() = runTest(dispatcher) {
         val vm = holding()
@@ -1919,6 +1936,21 @@ class NotesViewModelTest {
         val vm = holding()
         fly(vm)
         assertEquals(1, player.attempts)
+    }
+
+    /**
+     * The engine ends a running session before it asks the phone for the sound (`AudioTrackMetronomePlayer.start`), so a
+     * tick the phone refuses still ends the tab's drum. The fake refused first and left the drum on (the review of 2026-12-22).
+     */
+    @Test
+    fun `a drum left clicking ends at her first note though her tick cannot start`() = runTest(dispatcher) {
+        player.start(MetronomeConfig(100), MetronomePlayer.Owner.METRONOME)
+        player.refuseStart = true
+        val vm = holding()
+        hear(tone(vm.balloon.midi, 600.0))
+        assertEquals(HoldPhase.GROWING, vm.balloon.phase)
+        assertNull("the drum clicks on under her note", player.playback.value)
+        assertFalse(player.playing)
     }
 
     @Test

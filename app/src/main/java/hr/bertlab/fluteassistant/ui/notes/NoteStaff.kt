@@ -163,7 +163,10 @@ private const val LEDGER_HALF = 1f
  * through [onNoteTapped]. Sliding off the staff cancels. Each of [NotesRound.wrongTaps] gets a cross,
  * the latest ([NotesRound.lastWrongTap]) with an arrow pointing up or down toward [NotesRound.currentMidi]; once
  * [NotesRound.solved], the note sits on its place in its letter's color with sparkles. The staff takes
- * no touch while the answer shows, nor while the phrase sounds ([NotesRound.phrasePlaying]).
+ * no touch while the answer shows, nor while the phrase sounds ([NotesRound.phrasePlaying]), nor for a double tap's
+ * time after it comes up ([seesNoTouchForADoubleTap], since 2026-12-22: the second tap of a double tap on the grid's
+ * tile, on the picker's OK or on Again answered the place under it, a miss). It stays up from one question to the
+ * next, so the wait is not started again by a new note.
  *
  * In Hear the staff holds the whole [NotesRound.phrase] across the width, one column a note
  * ([phraseColumns]): the first [NotesRound.placed] notes sit in their columns in their letters' colors
@@ -199,6 +202,7 @@ fun NoteStaff(
         modifier = modifier
             .fillMaxWidth()
             .semantics { contentDescription = staffDescription }
+            .seesNoTouchForADoubleTap()
             .staffTouch(visible, enabled, onPlacingChange, onNoteTapped),
     ) {
         StaffDrawing(state, placing, visible)

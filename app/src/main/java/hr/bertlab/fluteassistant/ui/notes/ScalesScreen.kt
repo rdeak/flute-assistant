@@ -502,7 +502,7 @@ internal fun ScalesSummary(scales: ScaleUiState, onPlayAgain: () -> Unit, modifi
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceEvenly,
         ) {
-            SummaryTrophy(round.score, round.notes.size, fontSize = fit.trophySize)
+            SummaryTrophy(round.score, round.notes.size, size = fit.trophySize)
             SummarySticker(scales)
             BigActionButton(
                 icon = AppIcons.Again,

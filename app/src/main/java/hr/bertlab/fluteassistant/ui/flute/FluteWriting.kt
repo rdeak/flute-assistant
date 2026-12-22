@@ -130,7 +130,7 @@ internal fun WritingScreen(
     val sideways = LocalSideways.current
     // The child's own score: this screen never stands while the tune runs (`FluteContent`), so Play's score, a run's marks, its
     // stones and its lit step are none of its business.
-    val needed = remember(state.score) { StaffGeometry.roomOver(state.score.line.items) }
+    val needed = remember(state.score) { StaffGeometry.roomOver(state.score) }
     val under = remember(state.score) { MarkGeometry.under(state.score.line.items) }
     // A tap on the stage beside the notes lets the chosen step go (since 2026-11-24); a note takes its own tap first, and a
     // drag scrolls the staff.

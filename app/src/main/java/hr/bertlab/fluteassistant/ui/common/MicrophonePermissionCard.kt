@@ -74,7 +74,7 @@ fun MicrophonePermissionCard(
                 .weight(1f)
                 .verticalScroll(rememberScrollState()),
         ) {
-            MicrophoneDisc(UprightDiscSize, UprightDiscDepth, emojiFont = 80)
+            MicrophoneDisc(UprightDiscSize, UprightDiscDepth, emoji = 80.dp)
             Text(
                 text = stringResource(R.string.mic_permission_title),
                 style = MaterialTheme.typography.headlineMedium.copy(fontSize = 34.sp, lineHeight = 42.sp),
@@ -138,16 +138,16 @@ fun MicrophonePage(
     )
 }
 
-/** The yellow disc with the microphone on it, the card's picture. */
+/** The yellow disc with the microphone on it, the card's picture, the microphone [emoji] large. */
 @Composable
-private fun MicrophoneDisc(size: Dp, depth: Dp, emojiFont: Int) {
+private fun MicrophoneDisc(size: Dp, depth: Dp, emoji: Dp) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(size)
             .chunky(CircleShape, Sun, FluteTheme.colors.outline, depth = depth),
     ) {
-        Emoji(MICROPHONE_EMOJI, fontSize = emojiFont)
+        Emoji(MICROPHONE_EMOJI, size = emoji)
     }
 }
 
@@ -191,7 +191,7 @@ private fun MicrophonePermissionSideways(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(DiscGap, Alignment.CenterHorizontally),
                 ) {
-                    MicrophoneDisc(disc, DiscDepth, emojiFont = (disc.value * DISC_EMOJI_SHARE).toInt())
+                    MicrophoneDisc(disc, DiscDepth, emoji = (disc.value * DISC_EMOJI_SHARE).toInt().dp)
                     Column(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier
@@ -244,7 +244,7 @@ private fun QuietPill(text: String, emoji: String?, onClick: () -> Unit, modifie
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 20.dp),
     ) {
-        if (emoji != null) Emoji(emoji, fontSize = 22)
+        if (emoji != null) Emoji(emoji, size = 22.dp)
         Text(
             text,
             style = MaterialTheme.typography.titleLarge,

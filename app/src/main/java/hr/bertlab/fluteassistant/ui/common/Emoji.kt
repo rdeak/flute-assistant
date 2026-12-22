@@ -15,26 +15,20 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.sp
 
 /**
  * An emoji used as an icon. Decorative: the words next to it, or the content description of
  * the control it sits in, carry the meaning.
+ *
+ * At a [size] in dp, exactly: a picture that large text must not grow out of its room (the callers' own conversions to a
+ * whole number of sp went on 2026-11-23: 19.67 dp was drawn at 19). It is the one way to draw an emoji since 2026-12-22,
+ * when the same call with a size in sp went: fourteen places still used it (the round's stars, the metronome's animal and
+ * knob, the tuner's sparkles and guide, the microphone card, the picker's speaker, the trophy), each a picture in a room
+ * of dp that large text grew it out of.
  */
 @Composable
-fun Emoji(emoji: String, fontSize: Int, modifier: Modifier = Modifier) = EmojiText(emoji, fontSize.sp, modifier)
-
-/**
- * [Emoji] at a [size] in dp, exactly: a picture that large text must not grow out of its room. Every emoji that is a
- * picture goes through here (the callers' own conversions to a whole number of sp went on 2026-11-23: 19.67 dp was
- * drawn at 19).
- */
-@Composable
-fun Emoji(emoji: String, size: Dp, modifier: Modifier = Modifier) = EmojiText(emoji, size.asTextSize(), modifier)
-
-@Composable
-private fun EmojiText(emoji: String, font: TextUnit, modifier: Modifier) {
+fun Emoji(emoji: String, size: Dp, modifier: Modifier = Modifier) {
+    val font = size.asTextSize()
     Text(
         text = emoji,
         style = MaterialTheme.typography.titleLarge.copy(fontSize = font, lineHeight = font * 1.2f),

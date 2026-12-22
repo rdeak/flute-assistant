@@ -48,7 +48,10 @@ change that part). The songbook is in `SONGBOOK.md`.
   in motion"). On its side (since stage 5, 2026-12-11; `DESIGN.md`, "Sideways", "The first screen on its side") the first
   screen is the same `FirstScreen`: the row and the page at the left, Play over Listen to me in a column at the right, their
   words one size (`rememberSharedWordSize`), one Stop filling it in a run; the piano's lines what they need
-  (`PianoGeometry.sidewaysHeight`) and the parts 40 dp in (`PageGeometry.GUTTER`), the corner pictures in that gutter
+  (`PianoGeometry.sidewaysHeight`, asked through `PageGeometry.sidewaysPiano`: since 2026-12-22 what the row of the page those lines leave draws, so they hold every
+  note drawn and the page is not smaller for a note the row leaves out; the every-note height where the two do not agree.
+  Counted at a dp a tick before, a high note under a sixteenth after another was drawn out of its lines' room) and the
+  parts 40 dp in (`PageGeometry.GUTTER`), the corner pictures in that gutter
   (since 2026-12-17 whenever the tune has a piano: folded, open and in Listen to me, so nothing moves when it opens or a run
   starts).
   With a piano the flute has no names row on its side, at rest or in Play, on every page, a tablet's too (since 2026-12-11,
@@ -586,7 +589,14 @@ change that part). The songbook is in `SONGBOOK.md`.
   key, 40 dp), the divider on the band between, the run's words over the page in the knob's and the tab's place, Stop where
   Play was. On its side the same page since stage 5 (the piano's lines what they need, `PianoGeometry.sidewaysHeight`, and
   the corner pictures and nap keys in a 40 dp gutter left of both parts, `PageGeometry.GUTTER`), and Stop fills the column;
-  until then no piano was drawn, the knob and the book stayed, and two picture keys (`InstrumentKey`) stood over Stop. The
+  the piano's clefs and time figures are drawn smaller there where the page is small (`PianoGeometry.signGap`, since
+  2026-12-22: the figures stand at the flute's place for them, which shrinks with the page, while the piano's lines never
+  stand under 7.5 dp apart, so clefs sized by the lines stood under the figures, by 5.6 dp at 0.38; upright and on the
+  writing stage they keep their size, `the piano's clefs and figures keep their size wherever the page is upright`).
+  Wherever the piano's lines are drawn, a chord's heads and signs stand in columns (`ChordShape`, since 2026-12-22: two
+  heads on one place side by side, signs whose ink would meet in columns as far apart as the room before the chord lets
+  them, back to the chord before it in its hand, the row's start or the bar line before it, `PianoDrawing.signRoom`; one column, and one head drawn on another, before; `DESIGN.md`, "The piano in Play").
+  On its side, until stage 5, no piano was drawn, the knob and the book stayed, and two picture keys (`InstrumentKey`) stood over Stop. The
   pictures stand still, no ring and no hop (the user, 2026-12-09: "maybe animation of instruments is distracting"); a tap on
   one puts its part to sleep (gray with 💤, silent from that moment), the one change it shows; a sleeping piano's lines fade
   in Play, the flute's never do (the child reads them; the one exception, since 2026-12-16, is a chosen part's count-in, whose
@@ -694,7 +704,14 @@ change that part). The songbook is in `SONGBOOK.md`.
   stand inside it and the slur goes round them (`slurFor`). The room under the staff (`MarkGeometry.under`, at most 24 dp)
   moves the names, the marks row, the lit rectangle's foot, the pill arcs and the book down with it; the writing box never grows for it
   (the staff stands higher and may be drawn smaller), the running card does. A step draws its own marks, so they scroll with
-  it; hairpins are a `RowLayer` (never one node as wide as the row) and end at the next loudness mark or hairpin, else the end.
+  it; hairpins are a `RowLayer` (never one node as wide as the row) and end at the next loudness mark or hairpin, else the end:
+  the end of the child's own last note or rest, never of the rest the first screen's page adds up to the piano's end (since
+  2026-12-22, the user's pick; `hairpinShapes`' `owned`: a hairpin never ended ran on under all of that rest).
+  A fermata over a beamed note stands over its beam (since 2026-12-22: `MarkGeometry.fermataTop`'s `beam`, `fermataBeams`;
+  it stood over the note's own stem's top, through the stem grown up to the beam), and the room over the staff counts it
+  over its group's highest stem (`StaffGeometry.roomOver(score)`: ask with the score, not its items, so the beams are read).
+  A join waiting for its note starts where a slur's end at that note does, under the marks under its head (`waitingArcStart`,
+  the same day: it ran through a staccato dot).
   A step says its marks after its name and length (`markWords`), in both languages. Text on the staff stays in dp.
 - **The sticker key** (since 2026-12-09, the plan of 2026-11-27 the user okayed; spec
   `2026-12-09-flute-marks-and-dynamics-design.md`, "The keys"; `DESIGN.md`, "Marks and loud and soft on the staff"). It
@@ -768,7 +785,9 @@ change that part). The songbook is in `SONGBOOK.md`.
   a hold there chose the line's last step, which on a long outro stood out of view, so the child felt the buzz and saw no
   band and no ✕. A child chooses the ending by holding the last note, and a part on it plays on to the piano's end. On a tune of only rests
   and on the empty slot the page has no part gesture, and a hold's lift on the lines opens writing as a tap does (ruled 2026-12-16). An open
-  drawer's scrim takes the finger before the page, and the microphone card stands in the page's place. Every choosing first
+  drawer's scrim takes the finger before the page, and the microphone card stands in the page's place; since 2026-12-22 the
+  view model takes no part under a drawer either (`canChoosePart`: a screen reader's action reaches the page under one, and a
+  part chosen under the clear drawer stood over an empty line after Erase; `FluteClearTest`). Every choosing first
   marks the row the child's place (`LetGoPlace.placed`), and so does the ✕: choosing never scrolls the row. To a screen
   reader, on a tune with a note, every step and breath of the child's line at rest (not the page's rest past it, since
   2026-12-17: `TuneStaff`'s `placeLine`) offers "Choose a part from here" (`flute_part_from`, also its

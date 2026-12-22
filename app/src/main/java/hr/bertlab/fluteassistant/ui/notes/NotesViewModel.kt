@@ -401,8 +401,9 @@ class NotesViewModel internal constructor(
      */
     private fun endRound() {
         cutSound()
+        val round = holdGame?.state // as it stands: the microphone closing sets a growing balloon waiting again
         closeHold("left")
-        endRecording()
+        endRecording(round)
         closeScales()
         scaleSummaryJob?.cancel()
         endScaleRecording()
@@ -487,8 +488,8 @@ class NotesViewModel internal constructor(
 
     override fun onCleared() = endRound()
 
-    /** The round being recorded ends as it stands. */
-    private fun endRecording() = holdEar.endRecording { holdGame?.let { recorder.end(it.state) } }
+    /** The round being recorded ends as it stands ([round]: as it stood before its microphone closed, where that came first). */
+    private fun endRecording(round: HoldState? = holdGame?.state) = holdEar.endRecording { round?.let(recorder::end) }
 
     // ---- Hold ----
 
@@ -617,11 +618,15 @@ class NotesViewModel internal constructor(
         closeScales()
     }
 
-    /** Closes the microphone for [reason] (`left`, `picker`, `summary`, `grid`, `error`), logged once; nothing if it is closed. */
+    /**
+     * Closes the microphone for [reason] (`left`, `picker`, `summary`, `grid`, `error`), logged once; nothing if it is closed.
+     * A balloon growing under it waits again ([HoldGame.stopped], since 2026-12-22).
+     */
     private fun closeHold(reason: String) {
         if (!holdEar.close()) return
         stopTick()
-        _hold.update { it.copy(listening = false) }
+        val round = holdGame?.stopped()
+        _hold.update { it.copy(listening = false, round = round ?: it.round) }
         logger.i(LogTags.NOTES, "notes.hold", "action" to "close", "reason" to reason)
     }
 

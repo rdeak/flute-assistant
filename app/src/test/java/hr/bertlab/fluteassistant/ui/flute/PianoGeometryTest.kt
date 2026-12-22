@@ -12,6 +12,7 @@ import hr.bertlab.fluteassistant.domain.engrave.StepPart
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.Hand
+import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.PianoNote
 import hr.bertlab.fluteassistant.domain.score.PianoPart
 import hr.bertlab.fluteassistant.domain.score.PianoTime
@@ -238,9 +239,116 @@ class PianoGeometryTest {
         assertTrue("some pages short of the card ($under) and some at it ($over)", under > 20 && over > 20)
     }
 
-    /** The first screen asks before the row is laid out (stage 5): the height is the score's, whatever the row's spacing. */
+    /**
+     * The height asked before the row is laid out counts every note, one the row may leave out too (rule 1, two moments of a
+     * hand under 12 dp apart): the row's own spacing may draw it. Counted at a dp a tick, a note under a sixteenth after another
+     * was left out, and three ledger lines over the staff it was drawn out of the room its lines were given (the review of 2026-12-22).
+     */
     @Test
-    fun `a scores lines on its side are as tall whatever the rows spacing`() {
+    fun `a scores lines on its side hold a note closer than a sixteenth to the one before it`() {
+        val tune = score(List(4) { rest(HoldLength.WHOLE) })
+        val notes = listOf(
+            PianoNote(Pitch.of(72), PianoTime(0), PianoTime(8), Hand.UPPER),
+            PianoNote(Pitch.of(88), PianoTime(8), PianoTime(8), Hand.UPPER), // a triplet sixteenth on, e3
+        )
+        val duet = tune.copy(piano = PianoPart.of(notes))
+        val drawn = PianoPage.of(duet, { it.ticks * 2.5f })
+        assertEquals("a row this wide draws both", 2, drawn.chords.size)
+        val needed = PianoGeometry.sidewaysHeight(drawn)
+        assertTrue("the high note needs more than the least: $needed", needed > PianoGeometry.LEAST_CARD + 10f)
+        assertTrue("asked ${PianoGeometry.sidewaysHeight(duet)}, drawn in $needed", PianoGeometry.sidewaysHeight(duet) >= needed - 0.001f)
+    }
+
+    /** A fast high note in a duet of four bars of rests, and its page on a row [perTick] dp a tick at a scale. */
+    private val fastHigh = score(List(4) { rest(HoldLength.WHOLE) }).copy(
+        piano = PianoPart.of(
+            listOf(
+                PianoNote(Pitch.of(72), PianoTime(0), PianoTime(8), Hand.UPPER),
+                PianoNote(Pitch.of(88), PianoTime(8), PianoTime(8), Hand.UPPER), // a triplet sixteenth on, e3
+            ),
+        ),
+    )
+    private fun fastHighAt(perTick: Float): (Float) -> PianoPage = { scale -> PianoPage.of(fastHigh, { it.ticks * perTick * scale }) }
+
+    /** The page's scale for lines a height tall, as the first screen's goes: the taller the lines, the smaller the page. */
+    private fun scaleFor(height: Float): Float = (200f - height) / 100f
+
+    /**
+     * Counting every note is enough at any scale, and too much where the row leaves the note out: the page was drawn smaller
+     * for a note it did not draw. The first screen asks with its own scale and row: what that row draws is what the lines need.
+     */
+    @Test
+    fun `a scores lines on its side take no room for a note its row leaves out`() {
+        val every = PianoGeometry.sidewaysHeight(fastHigh)
+        assertTrue("the high note alone makes them taller: $every", every > PianoGeometry.LEAST_CARD + 10f)
+        // A dp a tick at the page's full size: 8 ticks on is under 12 dp at every scale here, and the note is left out.
+        assertEquals(PianoGeometry.LEAST_CARD, PianoGeometry.sidewaysHeight(fastHigh, ::scaleFor, fastHighAt(1f)), 0.001f)
+    }
+
+    /** Where the row draws the note, the lines hold it: at the scale that leaves, and at the larger one fewer lines would leave. */
+    @Test
+    fun `a scores lines on its side hold a note its row draws`() {
+        val every = PianoGeometry.sidewaysHeight(fastHigh)
+        // 4 dp a tick: 8 ticks on is 32 dp at the page's size, drawn at every scale here.
+        assertEquals(every, PianoGeometry.sidewaysHeight(fastHigh, ::scaleFor, fastHighAt(4f)), 0.001f)
+        // 1.9 dp a tick: left out on the page the taller lines leave (15.2 dp x 0.71 is under 12), drawn on the larger page
+        // lower lines would leave (x 0.875 is over 12): the lower lines would not hold it, so the taller are kept.
+        val small = scaleFor(every)
+        val large = scaleFor(PianoGeometry.LEAST_CARD)
+        assertTrue("left out at $small", fastHighAt(1.9f)(small).chords.size == 1)
+        assertTrue("drawn at $large", fastHighAt(1.9f)(large).chords.size == 2)
+        assertEquals(every, PianoGeometry.sidewaysHeight(fastHigh, ::scaleFor, fastHighAt(1.9f)), 0.001f)
+    }
+
+    // The fixed part: the clefs and the time's figures (the review of 2026-12-22).
+
+    /**
+     * The figures stand at the flute's place for them, which shrinks with the page, and the notes begin at the flute's clip,
+     * while the piano's lines never stand closer than [PianoGeometry.LEAST_GAP]. On a phone on its side, the page drawn down to
+     * [PageGeometry.SIDEWAYS_LEAST], the clefs sized by the lines alone stood under the figures (at 0.38 by 5.6 dp). They are
+     * drawn smaller there, the figures with them: clear of each other and of the notes at every size of the page.
+     */
+    @Test
+    fun `the piano's time figures stand clear of its clefs and of the notes at every size of the page`() {
+        for (fifths in -7..7) for (gap in listOf(PianoGeometry.LEAST_GAP, 8.6f, PianoGeometry.LINE_GAP)) {
+            val key = KeySignature(fifths)
+            var scale = PageGeometry.SIDEWAYS_LEAST
+            while (scale <= StaffGeometry.DUET_SCALE + 0.001f) {
+                val x = StaffGeometry.signatureX(key) * scale
+                val clip = StaffGeometry.notesClip(key) * scale
+                val signs = PianoGeometry.signGap(gap, x, clip)
+                val says = "$fifths signs, lines $gap apart, the page at $scale, drawn as for $signs"
+                assertTrue(says, signs > 3f && signs <= gap)
+                val clefAir = x - PianoGeometry.figureHalf(signs) - PianoGeometry.clefRight(signs, gap)
+                assertTrue("$says: $clefAir dp between the clef and the figures", clefAir >= PianoGeometry.FIGURE_AIR - 0.001f)
+                val notesAir = clip - x - PianoGeometry.figureHalf(signs)
+                assertTrue("$says: $notesAir dp between the figures and the notes", notesAir >= PianoGeometry.NOTES_AIR - 0.001f)
+                scale += 0.01f
+            }
+        }
+    }
+
+    /** Upright the page is never under [PageGeometry.LEAST_SCALE], and the writing stage is at 1: there nothing is smaller than it was. */
+    @Test
+    fun `the piano's clefs and figures keep their size wherever the page is upright`() {
+        for (fifths in -7..7) for (gap in listOf(PianoGeometry.LEAST_GAP, 8.6f, PianoGeometry.LINE_GAP)) {
+            val key = KeySignature(fifths)
+            var scale = PageGeometry.LEAST_SCALE
+            while (scale <= StaffGeometry.DUET_SCALE + 0.001f) {
+                assertEquals(gap, PianoGeometry.signGap(gap, StaffGeometry.signatureX(key) * scale, StaffGeometry.notesClip(key) * scale), 0f)
+                scale += 0.01f
+            }
+        }
+    }
+
+    /**
+     * Where the row draws every note (here a quarter apart, 18 dp at the closest spacing), the lines are as tall whatever the
+     * row's spacing: the every-note height, and what the first screen asks with its scale and row is the same. Since
+     * 2026-12-22 the height goes by the row where it leaves a note out (the tests of a fast high note above); until then
+     * this was the whole rule, asked before the row was laid out (stage 5).
+     */
+    @Test
+    fun `a scores lines on its side are as tall whatever the rows spacing, where the row draws every note`() {
         val random = Random(5)
         val tune = score(List(20) { rest(HoldLength.WHOLE) })
         repeat(100) {
@@ -253,6 +361,12 @@ class PianoGeometryTest {
                 assertEquals(
                     PianoGeometry.sidewaysHeight(PianoPage.of(duet, { it.ticks * spacing })),
                     PianoGeometry.sidewaysHeight(duet),
+                    0.001f,
+                )
+                assertEquals(
+                    "asked with the scale and the row",
+                    PianoGeometry.sidewaysHeight(duet),
+                    PianoGeometry.sidewaysHeight(duet, ::scaleFor) { PianoPage.of(duet, { it.ticks * spacing }) },
                     0.001f,
                 )
             }

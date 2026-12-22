@@ -41,8 +41,10 @@ so a line logged while frame 25 is processed says `frame=24`, and `session.end` 
 logged before the run ends so it is in, `mic.close` comes after and is not). The audio may run a
 few hops past the last row (frames the phone never processed: a Stop with frames still buffered,
 or the run ending by `FINISH_FRAMES`); the replay says how many. Privacy: the audio is a child's
-playing; it is written only by the debug build, only into that app-private folder (gone with the
-app, excluded from Auto Backup and device transfer by `src/debug/res/xml`), leaves the phone only
+playing; it is written only by the debug build, only into that folder, the app's own on the phone's
+shared storage (gone with the app, excluded from Auto Backup and device transfer by `src/debug/res/xml`,
+closed to other apps from Android 11 on; on Android 7 to 10 an app given the storage permission can
+read it), leaves the phone only
 over the cable, and never goes into git (the repository is public): `/sessions/` and the pinned
 folder are ignored.
 
@@ -203,7 +205,9 @@ its end (the round over, a fresh round, the view model cleared), in `sessions/<y
 (`FileSessionRecorder.HOLD_SUFFIX`). The newest `KEEP` (20) are kept of each kind, so rounds never push out runs waiting
 to be pulled. The microphone closed for the picker and opened again goes on in the same session (`session.reopened`, with
 the `frame` and the audio's `samples` where the new opening begins: the replay frames each opening apart from an empty
-window, as the engine does, and only the frames the round heard of it).
+window, as the engine does, and only the frames the round heard of it; since 2026-12-22 it also tells the game of each
+closing, `HoldGame.stopped`, as the view model does, so a balloon growing then waits again. A round recorded before that
+day dropped that balloon as `short` on the next opening's first frames: its replay differs there, and is today's game).
 
 - `session.log`: `session.start` with `kind=hold`, the round's `notes` (space-separated) (and `stair`, the length it
   started at, in rounds recorded before the climb went on 2026-11-28), the `seed` of the round's own random and the note on screen before it (`previous`), which draw its notes

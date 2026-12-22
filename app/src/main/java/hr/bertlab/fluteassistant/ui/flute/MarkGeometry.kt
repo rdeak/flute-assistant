@@ -3,6 +3,10 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
+import hr.bertlab.fluteassistant.domain.engrave.BeamedPiece
+import hr.bertlab.fluteassistant.domain.engrave.LineMark
+import hr.bertlab.fluteassistant.domain.engrave.StaffLine
+import hr.bertlab.fluteassistant.domain.engrave.StepPart
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
 import hr.bertlab.fluteassistant.domain.score.Articulation
 import hr.bertlab.fluteassistant.domain.score.Breath
@@ -125,6 +129,9 @@ internal object MarkGeometry {
         return MusicSymbols.LoudInk(ink.left * LOUD_SPACE, ink.right * LOUD_SPACE)
     }
 
+    /** The fermata's width, centered over its head. */
+    fun fermataWidth(): Float = MARK_SPACE * MusicSymbols.FERMATA_WIDTH
+
     /** The fermata's height, foot to top. */
     fun fermataHeight(): Float = MARK_SPACE * (MusicSymbols.FERMATA_RISE + MusicSymbols.FERMATA_DROP)
 
@@ -158,20 +165,46 @@ internal object MarkGeometry {
 
     /**
      * The top of [item]'s fermata: its foot [FERMATA_AIR] over its stem's top (stems are up) or the staff's top line,
-     * whichever is higher; a rest's over the staff. None without one, and none on a breath.
+     * whichever is higher; a rest's over the staff. None without one, and none on a breath. Under a beam the stem is drawn up
+     * to the beam: [beam] is how high the beam stands over the fermata (`fermataBeams`), and the fermata stands over that
+     * where it is higher than the note's own stem (since 2026-12-22: it stood through the grown stem, under the beam).
      */
-    fun fermataTop(item: LineItem): Float? {
+    fun fermataTop(item: LineItem, beam: Float? = null): Float? {
         if (item == Breath || !item.marks.fermata) return null
         val staffTop = StaffGeometry.TOP_LINE_Y - StaffGeometry.LINE_WIDTH / 2
         val over = when (item) {
-            is Sounding -> minOf(StaffGeometry.yOf(item.pitch.place) - StaffGeometry.STEM_REACH - StaffGeometry.STEM_WIDTH / 2, staffTop)
+            is Sounding -> minOf(ownStemTop(item), staffTop, beam ?: Float.POSITIVE_INFINITY)
             else -> staffTop
         }
         return over - FERMATA_AIR - fermataHeight()
     }
 
-    /** The highest of [tune]'s fermatas' tops ([fermataTop]); none without one. */
-    fun highestFermata(tune: List<LineItem>): Float? = tune.mapNotNull(::fermataTop).minOrNull()
+    /** The top of [note]'s own stem, [StaffGeometry.STEM_REACH] over its head, to the stem's edge. */
+    private fun ownStemTop(note: Sounding): Float = StaffGeometry.yOf(note.pitch.place) - StaffGeometry.STEM_REACH - StaffGeometry.STEM_WIDTH / 2
+
+    /**
+     * The top of the highest own stem among [pieces], a beam's, in [tune]: no beam stands higher over its notes
+     * ([StaffGeometry.beamLine] runs through its higher end's own top, or flat at the group's highest), wherever the row
+     * puts its stems.
+     */
+    fun highestStemTop(pieces: Collection<BeamedPiece>, tune: List<LineItem>): Float = pieces.minOf { ownStemTop(tune[it.step] as Sounding) }
+
+    /**
+     * The highest of [tune]'s fermatas' tops ([fermataTop]); none without one. Asked before the row is laid out (the room
+     * over the staff sets the staff's size), so with [line], the tune's, a fermata over a note whose last piece is under a
+     * beam is counted over its group's highest own stem ([highestStemTop]).
+     */
+    fun highestFermata(tune: List<LineItem>, line: StaffLine? = null): Float? {
+        val beamed = HashMap<Int, Float>()
+        if (line != null) {
+            val last = line.marks.filterIsInstance<LineMark.Step>().associate { step -> step.index to step.parts.count { it is StepPart.Length } - 1 }
+            for (beam in line.beams) {
+                val top = highestStemTop(beam.pieces, tune)
+                for (piece in beam.pieces) if (piece.piece == last[piece.step]) beamed[piece.step] = top
+            }
+        }
+        return tune.withIndex().mapNotNull { (at, item) -> fermataTop(item, beamed[at]) }.minOrNull()
+    }
 
     /** pp to ff's baseline with [under] of room under the staff: [LOUD_OVER_NAMES] over the names' top, which moves down by it. */
     fun loudBaseline(under: Float): Float = StaffGeometry.NAMES_TOP + under - LOUD_OVER_NAMES

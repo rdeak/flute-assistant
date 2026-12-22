@@ -15,10 +15,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -41,12 +37,11 @@ fun MetronomeScreen(
 ) {
     // Android 13+ only shows the background-playback notification with permission. Ask once,
     // on the first start, when the notification becomes relevant; playback works either way.
+    // The view model remembers that it was asked: what the tab itself saves goes when another tab opens.
     val context = LocalContext.current
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
-    var notificationPermissionAsked by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(state.isPlaying) {
-        if (state.isPlaying && !notificationPermissionAsked && needsNotificationPermission(context)) {
-            notificationPermissionAsked = true
+        if (state.isPlaying && needsNotificationPermission(context) && viewModel.asksForNotifications()) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }

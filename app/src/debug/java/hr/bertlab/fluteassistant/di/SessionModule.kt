@@ -25,7 +25,8 @@ import javax.inject.Singleton
  * The debug build's logging and session wiring: one [FileSessionRecorder] is the engine's
  * [AudioTap], the flute's [ListenRecorder] and the sink of the [RecordingLogger] that wraps the
  * [AndroidLogger], so every "Your turn" run is kept under the app's external files directory
- * (`ui/flute/CLAUDE.md`, "Sessions"). The release build's module of the same name binds the
+ * (`ui/flute/CLAUDE.md`, "Sessions"), or under its internal one on a phone that has none; the
+ * debug build's backup rules (`src/debug/res/xml`) leave the `sessions` folder of both out. The release build's module of the same name binds the
  * plain logger and no-ops, and compiles none of this.
  */
 @Module

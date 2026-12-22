@@ -418,8 +418,13 @@ class FluteViewModel @Inject constructor(
         store()
     }
 
-    /** The tab came on screen: open the output now so the first press is not late. */
-    fun enterTab() {
+    /**
+     * The tab came on screen: open the output now so the first press is not late. [micGranted] is what the screen found
+     * of the microphone as it came: allowed, the microphone card goes (since 2026-12-22: allowed in the phone's Settings,
+     * where the card's own button leads, it still stood over the tune on the way back). Nothing is listened to for it.
+     */
+    fun enterTab(micGranted: Boolean = false) {
+        if (micGranted) _state.update { it.copy(micDenied = false, micBlocked = false) }
         tonePlayer.open()
         shown = true
         preparePiano()
@@ -434,7 +439,8 @@ class FluteViewModel @Inject constructor(
 
     /**
      * Another tab was chosen on the bar or the rail (since 2026-12-10, plan call 2; `MainScreen`'s `onLeaveTab`): the first
-     * screen shows on the way back, with no drawer and no refusal's line, and the chosen part is cleared (since 2026-12-15;
+     * screen shows on the way back, with no drawer, no refusal's line and no microphone card (the card since 2026-12-22;
+     * what the phone said stays, [FluteUiState.micBlocked]), and the chosen part is cleared (since 2026-12-15;
      * `flute.part_clear`, reason `tab`, when there was one) after what runs has been stopped: the tab's own stop
      * ([leaveTab], from `FluteScreen`) comes a frame later, and the part must not be gone while its Play still runs. The
      * app going to the background or a language switch keep the screen and the part ([leaveTab] alone).
@@ -443,7 +449,7 @@ class FluteViewModel @Inject constructor(
         stopRunning(reason = "leave")
         clearPart(reason = "tab")
         foldQuietly()
-        _state.update { it.copy(view = FluteView.FIRST, drawer = null, refused = null) }
+        _state.update { it.copy(view = FluteView.FIRST, drawer = null, refused = null, micDenied = false) }
     }
 
     /**
@@ -1571,8 +1577,13 @@ class FluteViewModel @Inject constructor(
         logPartClear(reason)
     }
 
-    /** Whether a part can be chosen, moved or cleared now: the books are read, no tune runs and the first screen shows. */
-    private val canChoosePart: Boolean get() = loaded && _state.value.let { !it.isRunning && it.view == FluteView.FIRST }
+    /**
+     * Whether a part can be chosen, moved or cleared now: the books are read, no tune runs and the first screen shows, with
+     * no drawer over it (the drawer since 2026-12-22: a part chosen under the clear drawer, which opens only with none
+     * chosen, stood over an empty line once Erase had run).
+     */
+    private val canChoosePart: Boolean
+        get() = loaded && _state.value.let { !it.isRunning && it.view == FluteView.FIRST && it.drawer == null }
 
     /**
      * The long press on a step, or the drag after it or a handle's (since 2026-12-15): the part runs from the step [from] to
