@@ -85,7 +85,10 @@ internal const val CLEAR_ALL_TAG = "flute_clear_all"
 /** The open piano's 🗑️ (since 2026-12-17), on its band before ▴: the piano. */
 internal const val CLEAR_PIANO_TAG = "flute_clear_piano"
 
-/** The keys' drawn sizes (the spec's 40 and 36 dp) in their [PageGeometry.TOUCH] box, the picture a share of them. */
+/**
+ * The keys' drawn sizes (the flute's the spec's 40 dp; the piano's its band's height, 28 dp, since 2026-12-22, the
+ * spec's 36 before) in their [PageGeometry.TOUCH] box, the picture a share of them.
+ */
 internal val ClearAllFace = PageGeometry.BIN_FACE.dp
 internal val ClearPianoFace = PageGeometry.PIANO_BIN_FACE.dp
 private const val CLEAR_EMOJI_SHARE = 0.55f

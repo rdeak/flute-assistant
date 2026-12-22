@@ -90,8 +90,14 @@ internal object PageGeometry {
     /** The flute's 🗑️'s drawn face (the spec's 40 dp): its shadow, 4 dp under it, ends where its [TOUCH] box does. */
     const val BIN_FACE = 40f
 
-    /** The piano's 🗑️'s drawn face (the spec's 36 dp), on its band. */
-    const val PIANO_BIN_FACE = 36f
+    /**
+     * The piano's 🗑️'s drawn face, on its band: the [BAND]'s height, ▴'s size ([CHIP]), since 2026-12-22 (the spec's 36 dp
+     * until then). Taller than the band, the key and its shadow reached 8 dp under it, into the room the piano's notes are
+     * drawn in, which begins [PianoGeometry.EDGE] under the band, and the shadow stood over the top of a high note under
+     * the key; lifted clear of that note, its top stood over a loudness letter under a low flute note on a phone on its
+     * side. At the band's height its face stays on the band and its shadow ends 4 dp under it.
+     */
+    const val PIANO_BIN_FACE = BAND
 
     /** The least air between the flute's 🗑️ and what stands beside it: the card's outline, the clef's foot. */
     const val BIN_AIR = 2f

@@ -594,7 +594,9 @@ change that part). The songbook is in `SONGBOOK.md`.
   stand under 7.5 dp apart, so clefs sized by the lines stood under the figures, by 5.6 dp at 0.38; upright and on the
   writing stage they keep their size, `the piano's clefs and figures keep their size wherever the page is upright`).
   Wherever the piano's lines are drawn, a chord's heads and signs stand in columns (`ChordShape`, since 2026-12-22: two
-  heads on one place side by side, signs whose ink would meet in columns as far apart as the room before the chord lets
+  heads on one place side by side, the second right of the first whatever the stem (the user's pick B from the app's
+  pictures of both looks: never left of a stem down, where it pushed the chord's sign onto the chord before), signs whose
+  ink would meet in columns as far apart as the room before the chord lets
   them, back to the chord before it in its hand, the row's start or the bar line before it, `PianoDrawing.signRoom`; one column, and one head drawn on another, before; `DESIGN.md`, "The piano in Play").
   On its side, until stage 5, no piano was drawn, the knob and the book stayed, and two picture keys (`InstrumentKey`) stood over Stop. The
   pictures stand still, no ring and no hop (the user, 2026-12-09: "maybe animation of instruments is distracting"); a tap on
@@ -657,8 +659,11 @@ change that part). The songbook is in `SONGBOOK.md`.
   note, at rest, with no part chosen (`FluteUiState.showsClearAll`; the part's ✕ is the clear key then) and where the flute
   has a names row (not on its side with the piano open: fold it and it is there). It erases everything
   (`ScoreWriter.clearAll`: the line, the piano, the key signature, the pickup, the marks; the beat and the speed are the
-  metronome's and stay; refused while a key is held). **The piano's** (36 dp, "Erase the piano"): on the divider before ▴,
-  their touch boxes side by side, only while the piano is open at rest with no part chosen (`showsClearPiano`); it erases
+  metronome's and stay; refused while a key is held). **The piano's** (28 dp, "Erase the piano"): on the divider before ▴,
+  their touch boxes side by side, its face the band's height and ▴'s size (`PageGeometry.PIANO_BIN_FACE`, since 2026-12-22;
+  the spec's 36 dp before: taller than the band, its shadow stood over the top of a high piano note under it, and lifted
+  clear of that note its top stood over a loudness letter under a low flute note on a phone on its side; the face stays on
+  the band, `ClearKeysTest`), only while the piano is open at rest with no part chosen (`showsClearPiano`); it erases
   the piano alone (`ScoreWriter.removePiano`), the flute as it was, and `save()` folds the page, as no piano note is left.
   **Each asks first** (G1): `askClear` opens its drawer over the screen (`FluteDrawer.CLEAR_ALL`, `CLEAR_PIANO`;
   `ClearDrawer`): the Load drawer's shape, one line ("🗑️ Erase the whole tune?" / "🗑️ Erase the piano?"), 🗑️ Erase in the

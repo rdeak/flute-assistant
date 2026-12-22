@@ -283,7 +283,16 @@ first screen), turned the offered ways down and told two stories: "I want to cle
 flute alone, as neither story asks for it. The flute's 🗑️ is F1, picked of two: in the names row under the clef, empty at
 rest since the words went to the page's top; F2 (beside the knob) was not picked. The piano's is P2: on the open piano's
 band at its right end, before ▴ (P1, on the strip while folded, was not picked: a key on a strip whose tap opens the piano
-would be two taps in one place). Both ask first (G1, a drawer, the Load drawer's shape; G2, a second tap on the key, was not
+would be two taps in one place). Its face is the band's height, 28 dp, ▴'s size (`PageGeometry.PIANO_BIN_FACE`, since
+2026-12-22; the spec's 36 dp until then, a size the spec left to the builder). The 36 dp face was taller than the band: with
+its middle on the divider's line the key and its 4 dp shadow reached 8 dp under the band, where the piano draws what stands
+over its upper staff from 6 dp (`PianoGeometry.EDGE`, kept by `fit`), so the shadow stood over the top of a high note
+under it (the app's pictures of that day, a c³ under the key). The same face lifted 3 dp was built first and drawn: it
+cleared that note, and on a phone on its side, where the flute beside a piano has no names row, its top then stood over a
+loudness letter under a low flute note. At the band's height the face stays on the band and the shadow ends 4 dp under it,
+clear of both in the app's pictures (upright 412 and 360 dp wide, on its side 640 x 360 and 915 x 411); its touch box is
+the 48 dp it was. The three looks were shown to the user in the companion that day, the 28 dp one built as the
+recommendation: change the size on their word. Both ask first (G1, a drawer, the Load drawer's shape; G2, a second tap on the key, was not
 picked). The drawer's red tile is the Stop button's red with white words, and its note under the tiles says what goes. The
 flute's key stands where the room before the first step holds its 48 dp touch box (`PageGeometry.binMiddle`): in the room's
 middle when it is 48 dp or more, else with its box ending at the row's clip, as a hold right of the clip chooses a part
@@ -2738,8 +2747,9 @@ with its sign. A head tied in is no note struck: it carries no sign
 and is never lit; the bars it is held through show no rest (it sounds, so it is no silence). A black note carries its own
 sign (♯ or ♭), whatever the key, with no memory through the bar; a white note has none. In a chord the heads and signs
 stand in columns as a book sets them (`ChordShape`, since the review of 2026-12-22): a head takes the stem's own side
-unless the head before it there is under two places off, and then the nearest column further out (two notes on one place,
-C and C♯, were one head drawn twice); a sign takes the column nearest the heads whose last sign is clear of it by both
+unless the head before it there is under two places off, and then the nearest column further out; two heads on one
+place (C and C♯ struck together, one head drawn twice until then) stand the second right of the first whatever the stem
+(below); a sign takes the column nearest the heads whose last sign is clear of it by both
 signs' ink, the highest sign first (signs under a sixth apart were drawn through each other), and the chord's reach
 counts its farthest column. The flute's line alone sets the spacing, so a chord has the room it is given: its columns of
 signs stand as far apart as the room before it lets them (`PianoDrawing.signRoom`, to the heads of the chord before it in
@@ -2747,12 +2757,17 @@ its hand or to the row's start, and no further than a fifth of a head short of t
 to its bar: on the writing stage a bar's first chord had its second column's sharp left of the bar line; `columnStep`),
 down to the one column of before where there is none. The row's first chord has about 3 dp to spare, so its signs stand
 almost as they did; without the rule the notes' clip cut a second column's sign there to a sliver (the before and after
-pictures of that review). Not ruled yet, asked of the user at that review's hand-over: where the room is short the signs
-still meet as they did, or less (a row's first chord; a bar's first chord; chords close together). New with the fix: two
-notes on one place with the stem down (C and C♯) now show both heads, the second left of the stem where their sign stood,
-so the sign stands a head further left and, with chords under 26 dp apart, is drawn over the edge of the chord before's
-head (a second's with its stem down already could); the other look is to widen the flute's step for the piano's signs,
-which the spec's "the flute's line alone sets the spacing" rules out today. The sounding step (`pianoStep`, the last step
+pictures of that review). Where the room is short the signs still meet as they did, or less (a row's first chord; a
+bar's first chord; chords close together): widening the flute's step for the piano's signs would end that, and the spec's
+"the flute's line alone sets the spacing" rules it out today. **Two heads on one place with the stem down** stand both
+right of the stem, the one nearer the stem's foot at the stem and the other right of it (the user's pick B, 2026-12-22,
+"go with B", from the app's own pictures of both looks in the companion: the pair right after a chord, with room, and
+right before a chord with a sign, five times their size and at the phone's). Built first was A, a printed page's way and a
+second's: a head on each side of the stem. It put the pair's sign a head further left, and wherever chords stand a flute
+step apart, which is most rows, the sign was drawn over the chord before it. B's cost, shown to the user beside it: right
+before a chord with a sign, that sign can meet the pair's second head, and a printed page does not set the pair so. With
+the stem up the two looks are one, and a second keeps the book's way, its lower head left of a stem down. Do not move the
+pair's second head left of a stem down again without the user's word. The sounding step (`pianoStep`, the last step
 begun, until Play ends) stands on the lit rectangle with its heads in their letters' colors, only while the piano is awake (a thin
 yellow ring round each head until 2026-12-15, below, "The lit step"). For the piano the music font gained two symbols on
 2026-12-09, the bass clef and an eighth's flag on a stem down (`MusicSymbols.F_CLEF`, `FLAG_EIGHTH_DOWN`):

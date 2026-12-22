@@ -426,8 +426,9 @@ private fun DrawScope.drawRest(paint: Paint, rest: PianoRest, x: Float, top: Flo
  * tied in from the bar before is not: never lit, and its sign is not written again).
  *
  * Since 2026-12-22 no two heads are drawn on one another, and no two signs through each other where the row has the room.
- * Two heads on one place (C and C sharp struck together) stand side by side as a second's do, and a third within a step
- * of both a column further out. The signs stand in columns before the heads ([signColumn], 0 the nearest), as a book
+ * Two heads on one place (C and C sharp struck together) stand side by side, the second right of the first whatever the
+ * stem (the user's pick B of that day, from the app's pictures of both looks: left of a stem down, a second's way, it
+ * pushed the chord's signs a head further left, onto the chord before). The signs stand in columns before the heads ([signColumn], 0 the nearest), as a book
  * stacks them: from the highest down, each in the nearest column whose lowest sign it stands [SIGN_AIR] clear of, so two
  * a sixth apart share one and two a fourth apart do not; every sign stood in the one column until then. How far apart
  * the columns stand goes by the room before the chord ([columnStep]): the flute's line sets the spacing, and where it
@@ -468,20 +469,26 @@ internal class ChordShape(chord: PianoChord) {
 
     init {
         // From the stem's foot on, each head in the nearest column of heads whose last head it stands two places clear of:
-        // a second beside the head under it (stem up) or over it (stem down) stands on the stem's other side, and so does a
-        // head on the place of the one before it.
+        // a second beside the head under it (stem up) or over it (stem down) stands on the stem's other side. A head on the
+        // place of the one before it stands right of the heads whatever the stem: with the stem down in columns of its own
+        // there, never left of the stem, where the chord's signs stand.
         val order = if (down) notes.indices.reversed() else notes.indices
         val lastHead = ArrayList<Int>()
+        val lastRight = ArrayList<Int>()
+        fun ArrayList<Int>.columnFor(place: Int): Int {
+            val column = indexOfFirst { abs(place - it) >= 2 }
+            if (column >= 0) this[column] = place else add(place)
+            return if (column >= 0) column else size - 1
+        }
+        var before: Int? = null
         for (i in order) {
             val place = places[i]
-            var column = lastHead.indexOfFirst { abs(place - it) >= 2 }
-            if (column < 0) {
-                column = lastHead.size
-                lastHead += place
-            } else {
-                lastHead[column] = place
+            side[i] = when {
+                down && place == before -> lastRight.columnFor(place) + 1
+                down -> -lastHead.columnFor(place)
+                else -> lastHead.columnFor(place)
             }
-            side[i] = if (down) -column else column
+            before = place
         }
         leftmost = minOf(0, side.minOrNull() ?: 0)
         rightmost = maxOf(0, side.maxOrNull() ?: 0)

@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -34,6 +35,7 @@ import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.n
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.score
+import hr.bertlab.fluteassistant.ui.common.ChunkyDepth
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.Phone
 import hr.bertlab.fluteassistant.ui.common.SidewaysHost
@@ -188,6 +190,33 @@ class ClearKeysTest {
         node(CLEAR_PIANO_TAG).performClick()
         assertEquals(listOf(ClearWhat.PIANO), clearAsks)
         node(CLEAR_ALL_TAG).assertExists()
+    }
+
+    /**
+     * The piano's key stays on its band (since 2026-12-22): its face begins no higher than the band, and its shadow ends
+     * over the room the piano's notes are drawn in, which begins [PianoGeometry.EDGE] under the band. At the spec's 36 dp,
+     * taller than the band, its shadow stood over the top of a high piano note under it; lifted clear of that note, its
+     * top stood over a loudness letter under a low flute note on a phone on its side (the app's pictures of that day).
+     */
+    @Test
+    fun the_pianos_bin_and_its_shadow_stay_on_the_band() = assertThePianosBinStaysOnItsBand(onItsSide = false)
+
+    @Test
+    fun on_its_side_the_pianos_bin_and_its_shadow_stay_on_the_band() = assertThePianosBinStaysOnItsBand(onItsSide = true)
+
+    private fun assertThePianosBinStaysOnItsBand(onItsSide: Boolean) {
+        show(FluteUiState(score = duet, pianoOpen = true), onItsSide = onItsSide)
+        val chip = bounds(node(FOLD_CHIP_TAG))
+        val divider = (chip.top + chip.bottom) / 2
+        // The key's picture stands in its face's middle.
+        val picture = bounds(compose.onNode(hasParent(hasTestTag(CLEAR_PIANO_TAG)), useUnmergedTree = true))
+        val middle = (picture.top + picture.bottom) / 2
+        val top = middle - (PageGeometry.PIANO_BIN_FACE / 2).dp
+        val foot = middle + (PageGeometry.PIANO_BIN_FACE / 2).dp + ChunkyDepth
+        val band = divider - (PageGeometry.BAND / 2).dp
+        val notes = divider + (PageGeometry.BAND / 2 + PianoGeometry.EDGE).dp
+        assertTrue("the key and its shadow end at $foot, the piano's notes begin at $notes", foot < notes)
+        assertTrue("the key's face begins at $top, the band at $band", top >= band - PIXEL)
     }
 
     @Test

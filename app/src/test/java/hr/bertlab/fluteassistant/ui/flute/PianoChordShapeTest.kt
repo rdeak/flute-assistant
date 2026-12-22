@@ -15,6 +15,7 @@ import hr.bertlab.fluteassistant.domain.score.rest
 import hr.bertlab.fluteassistant.domain.score.score
 import hr.bertlab.fluteassistant.ui.common.MusicSymbols
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -136,5 +137,44 @@ class PianoChordShapeTest {
         assertNotEquals(shape.side[0], shape.side[1])
         // And a chord of thirds stays one column of heads.
         assertEquals(listOf(0, 0, 0), chord(Pitch.of(72), Pitch.of(76), Pitch.of(79)).side.toList())
+    }
+
+    /**
+     * With the stem down the second of two heads on one place stands right of the first, away from the chord before (the
+     * user's pick B of 2026-12-22, from the app's own pictures of both looks: with a head on each side of the stem, a
+     * second's way, the pair's sign stood a head further left and was drawn over the chord before it).
+     */
+    @Test
+    fun `with the stem down the second of two heads on one place stands right of the first`() {
+        val pair = chord(c5, cSharp5)
+        assertTrue("C5 and C sharp 5 hang their stem down", pair.down)
+        assertEquals("C sharp at the stem, C right of it", listOf(1, 0), pair.side.toList())
+        assertEquals(0, pair.leftmost)
+        assertEquals(1, pair.rightmost)
+        val g = 10f
+        val one = chord(cSharp5).reach(g)
+        assertEquals("so its sign stands where one head's does", one.start, pair.reach(g).start, 0.001f)
+        assertTrue("and the pair reaches a head further right", pair.reach(g).endInclusive > one.endInclusive + 5f)
+    }
+
+    /** A second keeps the book's way: with the stem down its lower head stands left of the stem. */
+    @Test
+    fun `with the stem down a second still has its lower head left of the stem`() {
+        val second = chord(c5, Pitch.of(74))
+        assertTrue(second.down)
+        assertEquals(listOf(-1, 0), second.side.toList())
+    }
+
+    @Test
+    fun `with the stem up the second of two heads on one place stands right of the stem`() {
+        val low = chord(Pitch.of(60), Pitch.of(61))
+        assertFalse("C4 and C sharp 4 stand their stem up", low.down)
+        assertEquals(listOf(0, 1), low.side.toList())
+    }
+
+    /** C5, C sharp 5 and D5, the stem down: D at the stem, C sharp left of it as a second's lower head, C right of the heads. */
+    @Test
+    fun `a head on the place of the one left of a stem down stands right of the heads`() {
+        assertEquals(listOf(1, -1, 0), chord(c5, cSharp5, Pitch.of(74)).side.toList())
     }
 }
