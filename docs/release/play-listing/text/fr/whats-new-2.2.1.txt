@@ -1,0 +1,7 @@
+Plein de petites corrections 🔧
+🎹 Les accords de piano se lisent mieux, avec les notes et altérations côte à côte
+🎼 Les liaisons finissent au bon endroit quand une chanson d'un fichier a des reprises
+🎯 Un double appui rapide sur un jeu de notes ne compte plus comme ta réponse
+👂 La mélodie de « Écouter » s'arrête quand tu quittes l'appli
+🎈 Si tu quittes l'appli pendant « Tenir », ton ballon t'attend
+🐢 Les temps du métronome restent en place pendant que l'animal saute

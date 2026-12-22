@@ -1,0 +1,7 @@
+Muchos pequeños arreglos 🔧
+🎹 Los acordes de piano se leen mejor, con las notas y alteraciones una al lado de otra
+🎼 Las ligaduras acaban en su sitio cuando una canción de un archivo tiene repeticiones
+🎯 Un doble toque rápido en un juego de notas ya no cuenta como tu respuesta
+👂 La melodía de «Escuchar» se para cuando sales de la app
+🎈 Si sales de la app en «Sostener», tu globo te espera
+🐢 Los pulsos del metrónomo no se mueven mientras el animal salta

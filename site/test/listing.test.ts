@@ -66,12 +66,12 @@ for (const [lang, w] of Object.entries(words)) {
   });
 }
 
-// The release notes of the release that carries the listing's refresh (2026-12-18), in every language of the listing.
-for (const lang of LISTING_LANGS) {
-  test(`${lang}: what's new in 2.2.0 is at most 500 characters as Play counts them`, () => {
-    const file = join(text, lang, 'whats-new-2.2.0.txt');
+// The release notes in every language of the listing, from 2.2.0 on (before it the listing had two languages).
+for (const version of ['2.2.0', '2.2.1']) for (const lang of LISTING_LANGS) {
+  test(`${lang}: what's new in ${version} is at most 500 characters as Play counts them`, () => {
+    const file = join(text, lang, `whats-new-${version}.txt`);
     assert.ok(existsSync(file), file);
-    const notes = read(lang, 'whats-new-2.2.0.txt');
+    const notes = read(lang, `whats-new-${version}.txt`);
     assert.ok(playLength(notes) <= 500, `${playLength(notes)} characters as Play counts at its strictest`);
   });
 }

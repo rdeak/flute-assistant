@@ -1,0 +1,7 @@
+Puno malih popravaka 🔧
+🎹 Akordi za klavir lakše se čitaju jer note i predznaci stoje jedni uz druge
+🎼 Lukovi sada završavaju na pravom mjestu kad pjesmica iz datoteke ima ponavljanja
+🎯 Brzi dvostruki dodir na igru s notama više se ne računa kao tvoj odgovor
+👂 Melodija u igri „Slušaj“ stane kad izađeš iz aplikacije
+🎈 Ako izađeš iz aplikacije dok igraš „Drži“, balon te čeka
+🐢 Dobe metronoma ostaju na mjestu dok životinja skače

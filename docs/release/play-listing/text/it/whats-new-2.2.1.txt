@@ -1,0 +1,7 @@
+Tante piccole correzioni 🔧
+🎹 Gli accordi del pianoforte si leggono meglio, con note e alterazioni una accanto all'altra
+🎼 Le legature finiscono al punto giusto quando una canzone da un file ha dei ritornelli
+🎯 Un doppio tocco veloce su un gioco di note non conta più come risposta
+👂 La melodia di «Ascolta» si ferma quando esci dall'app
+🎈 Se esci dall'app durante «Tieni», il palloncino ti aspetta
+🐢 I battiti del metronomo restano fermi mentre l'animale salta

@@ -1,0 +1,7 @@
+Viele kleine Verbesserungen 🔧
+🎹 Klavierakkorde sind leichter zu lesen, mit Noten und Vorzeichen nebeneinander
+🎼 Bindebögen enden jetzt richtig, wenn ein Lied aus einer Datei Wiederholungen hat
+🎯 Schnelles Doppeltippen auf ein Notenspiel zählt nicht mehr als deine Antwort
+👂 Die Melodie bei „Hören“ stoppt, wenn du die App verlässt
+🎈 Verlässt du die App bei „Halten“, wartet dein Ballon auf dich
+🐢 Die Schläge im Metronom bleiben stehen, während das Tier hüpft

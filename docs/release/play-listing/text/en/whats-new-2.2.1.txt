@@ -1,0 +1,7 @@
+Lots of small fixes 🔧
+🎹 Piano chords are easier to read, with notes and signs side by side
+🎼 Slurs now end in the right place when a tune from a file has repeats
+🎯 A quick double tap on a notes game no longer counts as your answer
+👂 The tune in Hear stops when you leave the app
+🎈 Leave the app during Hold and your balloon waits for you
+🐢 The metronome's beats stay in place while the animal hops
