@@ -8,6 +8,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -104,8 +105,8 @@ internal fun GameGrid(games: List<NotesGame>, onOpen: (NotesGame) -> Unit, modif
 @Composable
 private fun GameGridUpright(games: List<NotesGame>, onOpen: (NotesGame) -> Unit, modifier: Modifier) {
     val groupLabel = stringResource(R.string.notes_game)
-    val rows = games.chunked(2)
-    val minHeight = rows.size * TileMinHeight + (rows.size - 1) * GridGap + TabPaddingHeight
+    val rows = (games.size + 1) / 2
+    val minHeight = rows * TileMinHeight + (rows - 1) * GridGap + TabPaddingHeight
     BoxWithConstraints(modifier.fillMaxSize()) {
         // Every tile as wide as the others: two across the column's width, less the gap between them.
         val tileWidth = (maxWidth - 2 * TabSide - GridGap) / 2
@@ -116,16 +117,20 @@ private fun GameGridUpright(games: List<NotesGame>, onOpen: (NotesGame) -> Unit,
                 .semantics { contentDescription = groupLabel },
             verticalArrangement = Arrangement.spacedBy(GridGap),
         ) {
-            rows.forEach { row ->
-                Row(
-                    modifier = Modifier.fillMaxWidth().weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(GridGap, Alignment.CenterHorizontally),
-                ) {
-                    row.forEach { game ->
-                        GameTile(game, onClick = { onOpen(game) }, modifier = Modifier.width(tileWidth).fillMaxHeight())
-                    }
-                }
-            }
+            TileRows(games) { game -> GameTile(game, onClick = { onOpen(game) }, modifier = Modifier.width(tileWidth).fillMaxHeight()) }
+        }
+    }
+}
+
+/** [items]' tiles two to a row, [GridGap] apart, the rows sharing the column's height: the grid's and the scales game's four pictures'. */
+@Composable
+internal fun <T> ColumnScope.TileRows(items: List<T>, tile: @Composable (T) -> Unit) {
+    items.chunked(2).forEach { row ->
+        Row(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(GridGap, Alignment.CenterHorizontally),
+        ) {
+            row.forEach { tile(it) }
         }
     }
 }
@@ -178,7 +183,7 @@ internal const val SidePictureLeast = 0.1f
 /**
  * How many times its upright size a picture [pictureWidth] wide is drawn in [room]: as wide as the room, or [SidePictureMost]. Never
  * under [SidePictureLeast]: a tile narrower than its air (a window of many games) would make the scale negative, and a negative
- * [Density] is an error. The grid's sideways tiles and Pick's (`ScalesSidewaysGeometry.tilePictureScale`); both in dp.
+ * [Density] is an error. The grid's sideways tiles and the four pictures' (`ScalesSidewaysGeometry.tilePictureScale`); both in dp.
  */
 internal fun sidePictureScale(room: Float, pictureWidth: Float): Float =
     minOf(SidePictureMost, room / pictureWidth).coerceAtLeast(SidePictureLeast)
@@ -198,7 +203,7 @@ private fun sideWordSize(tileWidth: Dp): TextUnit = when {
 }
 
 /** The room between the tiles, across and down. */
-private val GridGap = 16.dp
+internal val GridGap = 16.dp
 
 /**
  * The least a tile is tall: its picture, the gap, and the word at twice the text (a size 26 sp word at 1.25 times its
@@ -207,8 +212,8 @@ private val GridGap = 16.dp
 private val TileMinHeight = 200.dp
 
 /** A tile's picture is about 150 x 100 dp (narrower on a narrow phone: the tile's width less its air), whatever the text size. */
-private val TilePictureHeight = 100.dp
-private val TilePictureWidth = 150.dp
+internal val TilePictureHeight = 100.dp
+internal val TilePictureWidth = 150.dp
 
 /** The air between a tile's outline and its picture and word, each side; the outline is 3 dp and the picture would touch it on a 360 dp phone. */
 private val TileAir = 10.dp
@@ -226,9 +231,9 @@ private val TileDepth = 6.dp
  * its [wordSize] is and, for a picture that grows with the tile (sideways), its [pictureScale]; null keeps the upright
  * picture, which fills the tile's width up to [TilePictureWidth].
  */
-private class TileLook(val shape: Shape, val gap: Dp, val wordSize: TextUnit, val pictureScale: Float? = null)
+internal class TileLook(val shape: Shape, val gap: Dp, val wordSize: TextUnit, val pictureScale: Float? = null)
 
-private val UprightLook = TileLook(TileShape, TileGap, TileWordSize)
+internal val UprightLook = TileLook(TileShape, TileGap, TileWordSize)
 
 /**
  * One game's tile ([PictureTile]): the game's picture over its emoji and word (`find_note`, `hear_game`, `hold_game`, as the pills
@@ -238,29 +243,45 @@ private val UprightLook = TileLook(TileShape, TileGap, TileWordSize)
  */
 @Composable
 private fun GameTile(game: NotesGame, onClick: () -> Unit, modifier: Modifier = Modifier, look: TileLook = UprightLook) {
-    val tag = "tile_picture_${game.name.lowercase()}"
+    GridTile(stringResource(game.labelRes()), onClick, "tile_picture_${game.name.lowercase()}", modifier, look) { GamePicture(game, it) }
+}
+
+/**
+ * A tile of the grid's size and look ([PictureTile]) over any [picture], which is handed the modifier that sizes it, hides it from a screen
+ * reader and tags it [pictureTag]: a game's ([GameTile]) and, since 2026-12-22, a kind's of the scales game (`ScaleKinds.kt`).
+ */
+@Composable
+internal fun GridTile(
+    word: String,
+    onClick: () -> Unit,
+    pictureTag: String,
+    modifier: Modifier = Modifier,
+    look: TileLook = UprightLook,
+    wordModifier: Modifier = Modifier,
+    picture: @Composable (Modifier) -> Unit,
+) {
     PictureTile(
-        word = stringResource(game.labelRes()),
+        word = word,
         onClick = onClick,
         shape = look.shape,
         depth = TileDepth,
         gap = look.gap,
         wordSize = look.wordSize,
         modifier = modifier,
+        wordModifier = wordModifier,
     ) {
         val scale = look.pictureScale
         if (scale == null) {
-            GamePicture(
-                game,
+            picture(
                 Modifier
                     .widthIn(max = TilePictureWidth)
                     .fillMaxWidth()
                     .height(TilePictureHeight)
-                    .clearAndSetSemantics { testTag = tag },
+                    .clearAndSetSemantics { testTag = pictureTag },
             )
         } else {
             PictureAtScale(scale) {
-                GamePicture(game, Modifier.size(TilePictureWidth, TilePictureHeight).clearAndSetSemantics { testTag = tag })
+                picture(Modifier.size(TilePictureWidth, TilePictureHeight).clearAndSetSemantics { testTag = pictureTag })
             }
         }
     }
@@ -269,7 +290,7 @@ private fun GameTile(game: NotesGame, onClick: () -> Unit, modifier: Modifier = 
 /**
  * A tile's [picture] drawn at [scale] times its size, on its side: under a density [scale] times the one around it ([zoomedBy], as the
  * tablets' tab is zoomed), so every dp of it grows or shrinks together and its bounds are its true size. The grid's pictures and, since
- * 2026-12-04, Pick's tiles' staves (`ScalePictures.kt`).
+ * 2026-12-04, the staves of the scales game's four pictures (`ScaleKinds.kt`).
  */
 @Composable
 internal fun PictureAtScale(scale: Float, picture: @Composable () -> Unit) {
@@ -277,12 +298,12 @@ internal fun PictureAtScale(scale: Float, picture: @Composable () -> Unit) {
 }
 
 /**
- * A picture tile of the notes tab, the grid's games' and, since 2026-12-04, Pick's four pictures' (`ScalePictures.kt`): a
+ * A picture tile of the notes tab, the grid's games' and the scales game's four pictures' (`ScaleKinds.kt`): a
  * [ChunkyButton]-style card in [shape] (white by day, the raised color by night, the ink outline, [depth] of shadow, the press) with
- * its [picture] over its [word] and whatever comes [under] them, [gap] apart and [air] from the outline. The word is one line, at
+ * its [picture] over its [word], [gap] apart and [air] from the outline. The word is one line, at
  * [wordSize] at most, and shrinks to [WordFloor] before it is cut, in dp as the pills' did, since a floor in sp doubles at the largest
- * text; the picture keeps its size in dp. [wordModifier] goes on the word after its width (Pick's tiles cap its height and hide it from
- * a screen reader).
+ * text; the picture keeps its size in dp. [wordModifier] goes on the word after its width (the four pictures hide it from a
+ * screen reader, which hears it without its emoji).
  */
 @Composable
 internal fun PictureTile(
@@ -295,7 +316,6 @@ internal fun PictureTile(
     modifier: Modifier = Modifier,
     air: PaddingValues = PaddingValues(horizontal = TileAir),
     wordModifier: Modifier = Modifier,
-    under: @Composable () -> Unit = {},
     picture: @Composable () -> Unit,
 ) {
     val wordStyle = MaterialTheme.typography.titleLarge.copy(fontSize = wordSize, lineHeight = 1.25.em)
@@ -320,7 +340,6 @@ internal fun PictureTile(
                 autoSize = shrinkTo(WordFloor, wordSize),
                 modifier = Modifier.fillMaxWidth().then(wordModifier),
             )
-            under()
         }
     }
 }
@@ -366,15 +385,15 @@ private val MiniSignGap = 1.dp
 
 /**
  * A head of a [MiniStaff]: where it stands across, [at] a share of the picture's width, and its written [pitch], which places it on the
- * staff and colors it (its letter's color, so G♯ is G's); a sharp pitch has its ♯ before it (since 2026-12-04, Pick's chromatic tile).
+ * staff and colors it (its letter's color, so G♯ is G's); a sharp pitch has its ♯ before it (the scales game's chromatic picture).
  */
 internal data class MiniHead(val at: Float, val pitch: Pitch)
 
 /**
  * A small staff for a tile: five lines in the theme's text color, a head at each of [heads] (in its letter's color with the ink edge
  * the staff's heads have, a sharp's ♯ in the music font before it, as the scales staff draws a sign) and, at the [slotAt] share of the
- * width, Find's slot, a pale yellow capsule with a dashed outline and its ❓, the note still to find; no slot with [slotAt] null (Pick's
- * four pictures, since 2026-12-04, `ScalePictures.kt`). Sized in dp so it does not follow the text size.
+ * width, Find's slot, a pale yellow capsule with a dashed outline and its ❓, the note still to find; no slot with [slotAt] null (the
+ * scales game's four pictures, `ScaleKinds.kt`). Sized in dp so it does not follow the text size.
  */
 @Composable
 internal fun MiniStaff(heads: List<MiniHead>, slotAt: Float?, modifier: Modifier) {

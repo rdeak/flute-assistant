@@ -147,7 +147,6 @@
     <string name="scale_row_major">Mayor</string>
     <string name="scale_row_minor">Menor</string>
     <string name="scale_row_forms">Tipo de menor</string>
-    <string name="choose_scales">Elegir escalas</string>
     <string name="scales_pick_title">🎒 ¿Qué tocamos?</string>
     <string name="scale_kind_scales">🪜 Escalas</string>
     <string name="scale_kind_arpeggios">🔺 Arpegios</string>
@@ -156,7 +155,6 @@
     <string name="scale_row_start_on">Empieza en</string>
     <string name="scale_row_dominant_in">Dominante, en</string>
     <string name="scale_row_diminished_on">Disminuida, empieza en</string>
-    <string name="scale_tile_spoken">%1$s: %2$s</string>
     <!-- Spain names notes by fixed do, numbered Franco-Belgian: Do3 is middle C (the user's pick, 2026-12-17). A name keeps its capital in a title. -->
     <bool name="scale_minor_small_in_title">false</bool>
     <bool name="scale_note_small_in_title">false</bool>
@@ -169,6 +167,7 @@
     <string name="back_to_games">Volver a los juegos</string>
     <string name="back_to_game">Volver al juego</string>
     <string name="back_to_pictures">Volver a los dibujos</string>
+    <string name="back_to_stickers">Volver a las pegatinas</string>
     <string name="hear_again">Escuchar otra vez</string>
     <string name="notes_listening">👂 Escucha</string>
     <string name="hear_prompt">❓ Busca la nota siguiente</string>

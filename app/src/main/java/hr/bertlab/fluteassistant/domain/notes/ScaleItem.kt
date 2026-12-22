@@ -11,16 +11,16 @@ import hr.bertlab.fluteassistant.domain.score.Letter
 import hr.bertlab.fluteassistant.domain.score.Pitch
 
 /**
- * The four kinds of thing the scales game asks, each a page of Pick's stickers (2026-12-04, spec
- * `2026-12-04-scales-lighter-pick-design.md`, "What can be chosen"), in Pick's order. A kind's name is stored (`scale_ranges`
+ * The four kinds of thing the scales game asks, each a page of stickers (2026-12-04, spec
+ * `2026-12-04-scales-lighter-pick-design.md`, "What can be chosen"), in the order of its four pictures. A kind's name is stored (`scale_ranges`
  * writes it before a thing's name), so never rename one, never reorder, append at the end only.
  */
 enum class ScaleKind { SCALE, ARPEGGIO, CHROMATIC, SEVENTH }
 
 /**
  * One thing the scales game can ask (2026-12-04, the same spec): a key's scale or its arpeggio, a chromatic scale or a seventh.
- * Each is a sticker of its own on its [kind]'s page, chosen or not, with its own range and its own progress. It is stored by
- * [storedName] within its kind (the chosen ones' sets, `scale_ranges`, the progress) and logged by it (`notes.scale key=`), so
+ * Each is a sticker of its own on its [kind]'s page, with its own range and its own progress. It is stored by
+ * [storedName] within its kind (`scale_ranges`, the progress) and logged by it (`notes.scale key=`), so
  * a stored name is never renamed or reused.
  */
 sealed interface ScaleItem {
@@ -29,7 +29,7 @@ sealed interface ScaleItem {
     /** What the settings keep and the log writes: a key's scale and arpeggio their key's name, the others their own. Never renamed. */
     val storedName: String
 
-    /** The note on its sticker and bead, whose letter's color they take: a key's tonic, a chromatic scale's first note, a seventh's key or root. */
+    /** The note on its sticker, whose letter's color it takes: a key's tonic, a chromatic scale's first note, a seventh's key or root. */
     val note: Pitch
 
     /** A minor key's scale or arpeggio: its label is small, and its scale (not its arpeggio) has forms. None but a key's is. */
@@ -131,7 +131,7 @@ object ScaleItems {
         ScaleKind.SEVENTH -> SeventhChord.entries
     }
 
-    /** Every thing, the four pages in [ScaleKind]'s order: what the turns and Pick's beads go by. */
+    /** Every thing, the four pages in [ScaleKind]'s order. */
     val ALL: List<ScaleItem> = ScaleKind.entries.flatMap(::of)
 
     /** The thing of [kind] stored as [name], looked up in its page (never `valueOf`), or null when this build knows none. */

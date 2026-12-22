@@ -16,7 +16,7 @@ import java.io.File
 
 /**
  * A scales round kept by the debug build ([FileSessionRecorder], since 2026-12-03), read back: the [scale] it played (its
- * written notes, [pitches], are `ScaleNotes.of` of it), what drew it ([seed], [previous]), the rules in force and the
+ * written notes, [pitches], are `ScaleNotes.of` of it), what drew it ([seed], [previous]; null since 2026-12-22, when nothing draws a round), the rules in force and the
  * room's [floor] as it began, its audio, the notes the phone credited ([notes], its `session.note` lines), the [frames] it
  * heard (its end line; null when it was cut short: audio after them is not the round's) and where the microphone opened
  * again in it ([reopened]). [older] names what the round ran under that this build no longer has: a rule, or [NOTES] when
@@ -25,7 +25,7 @@ import java.io.File
 class ScaleSession(
     val dir: File,
     val scale: Scale,
-    val seed: Long,
+    val seed: Long?,
     val previous: Scale?,
     val floor: Float?,
     val rules: ScaleRules,
@@ -66,7 +66,7 @@ class ScaleSession(
             return ScaleSession(
                 dir = dir,
                 scale = scale,
-                seed = start.getValue("seed").toLong(),
+                seed = log.known("seed")?.toLong(),
                 previous = log.known("previous")?.let(::scaleOf),
                 floor = log.known("floor")?.toFloat(),
                 rules = rules.game,

@@ -42,13 +42,14 @@ class ScaleReplayTest {
     /** A round of G major recorded as the view model records it: its start, then the frames of each opening, then its end. */
     private inner class Round(
         floor: Float? = null,
+        seed: Long? = 5L,
         val recorder: FileSessionRecorder = FileSessionRecorder(folder.root, facts, FakeLogger()),
     ) {
         val tracker = NoteOnsetTracker(ScaleGame.TRACKER_RULES, floor)
         val game = ScaleGame(gNotes, tracker = tracker)
 
         init {
-            recorder.scales.start(G_MAJOR, game.rules, tracker.rules, tracker.floor, seed = 5L, previous = null)
+            recorder.scales.start(G_MAJOR, game.rules, tracker.rules, tracker.floor, seed = seed, previous = null)
         }
 
         /** One opening of the microphone: [frames] of its [samples] heard; the view model calls nothing once the round is over. */
@@ -72,6 +73,18 @@ class ScaleReplayTest {
     private val withOneWrongNote = FluteSound.render(
         FluteSound.line(line(gNotes.take(3)) + (77 to 350) + line(gNotes.drop(3)), changeStopMs = 60),
     )
+
+    /** Since 2026-12-22 a sticker's tap says the scale and nothing is drawn, so a round has no seed. */
+    @Test
+    fun `a round with no seed reads back and replays`() {
+        val round = Round(seed = null)
+        round.hear(withOneWrongNote)
+        val session = round.end()
+        assertNull(session.seed)
+        assertNull(session.previous)
+        assertEquals(G_MAJOR, session.scale)
+        assertEquals(session.notes, ScaleReplay.replay(session))
+    }
 
     @Test
     fun `a round written by the recorder replays to the same notes`() {

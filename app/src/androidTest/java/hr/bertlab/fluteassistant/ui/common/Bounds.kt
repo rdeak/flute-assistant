@@ -121,7 +121,7 @@ fun SemanticsNodeInteractionsProvider.assertWholeShadowUnder(button: SemanticsNo
 
 /**
  * Test helper: where [node] takes a tap, in pixels of the root: its bounds and, where it is smaller than the least tap target, the room
- * around it that Compose also gives it (`ViewConfiguration.minimumTouchTargetSize`, which the scales game's Pick sets row by row). Where
+ * around it that Compose also gives it (`ViewConfiguration.minimumTouchTargetSize`, which the scales game's stickers and chips set). Where
  * two such areas meet, Compose gives a tap to the nearer target, so a tap just outside one may fall to the other.
  */
 fun tapArea(node: SemanticsNodeInteraction): Rect = node.fetchSemanticsNode().touchBoundsInRoot

@@ -85,12 +85,11 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   language list, shows the flute tab on its first screen (`TabRoute.select`) and tells it so (`fileSeen`; `flute/CLAUDE.md`).
 - **The phone's Back** is the way back the screen itself shows, wherever one is open: OK on the
   notes picker and the flute's speed panel, ✓ OK on the flute's writing screen (since 2026-12-10, to its first screen), the ⬅️ on a notes game (the picker's closes the picker, a game's goes to the
-  grid, since 2026-12-03; on a page of the scales game's Pick, since 2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`,
-  the ⬅️, OK and the phone's Back go back to its four pictures first, and from the four pictures they close Pick: one rule,
-  `pickerBack` in `notes/NotesScreen.kt`'s `OpenGame`), closing the flute's slot drawer (since 2026-12-11 its Load drawer too, since 2026-12-17 its clear drawer) before the screen under it (since 2026-12-10,
+  grid, since 2026-12-03; the scales game's goes one step back, to the stickers, the four pictures and then the grid, since 2026-12-22,
+  `NotesViewModel.scaleBack`), closing the flute's slot drawer (since 2026-12-11 its Load drawer too, since 2026-12-17 its clear drawer) before the screen under it (since 2026-12-10,
   `BottomDrawer`: composed last, its Back is added last and asked first, and writing's is off while it is open, as a turn
   composes writing after it), Not now on the
-  flute's microphone card and on the notes tab's Hold card (since 2026-11-28) and scales card (since 2026-12-03), Stop while a tune runs, ✕ or OK on the tuner's guide, and it closes an open
+  flute's microphone card and on the notes tab's Hold card (since 2026-11-28) and scales card (since 2026-12-03; to the stickers since 2026-12-22), Stop while a tune runs, ✕ or OK on the tuner's guide, and it closes an open
   tempo wheel first. On the tuner the Fingers tab's flute opened, it goes back to the Fingers tab (since 2026-11-18,
   the user's ask; `MainScreen`'s `BackToTab`, composed before the tab so the guide takes Back first) until a tab is
   chosen on the bar or the rail. With
@@ -162,8 +161,9 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   (since the calmer Tune view of 2026-11-18 it has no buttons of its own: the window is Hear and the line opens the
   guide); the notes tab: the grid of games, or, in a game (since 2026-12-03, in place of Find/Hear/Hold pills), its ⬅️ with
   the feedback line beside it, the hero row (flames, the note, Pick; Hold's: the fingering and
-  Pick; the scales game's: the scale's name and how far, or after a second miss the fingering, the row's whole width, and under it, since
-  2026-12-08, a row of its own for Pick, a tray of every chosen thing: `notes/CLAUDE.md`), the card with the staff,
+  Pick; the scales game's: the scale's name and how far, or after a second miss the fingering, the row's whole width, with no
+  Pick since 2026-12-22; before a round, the four pictures with their title beside the ⬅️ and no hero row or card, then a kind's stickers in
+  the card under its title in the hero row: `notes/CLAUDE.md`), the card with the staff,
   Hold's balloon or the scales staff. The grid holds the notes tab's four games since 2026-12-03: Find, Hear, Hold and Scales. The
   flute's first screen follows it since 2026-12-11: at rest the knob and the tune's tab, then the page; while a tune runs, and
   while a refused file's words stand, its words in that row's place over the page (`flute/CLAUDE.md`, "One place for words";
@@ -179,7 +179,7 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   for `SAY_ANEW_MS`, then its words), the flute's running line ("Get ready"), a refused file's (the shelf's until 2026-12-10;
   both are the first screen's words row since 2026-12-11, on its side since stage 5 of the redesign), Hold's (the balloon
   game starting) and the scales game's ("Start on G4": the staff's spoken name names no note, so the line is how a screen reader's user is
-  told the tonic, on the tile, on Yes at the microphone card and on Again). The tuner, the notes game's Find and Hear and a reopened tab say nothing as they come. The tuner holds its whole line
+  told the tonic, at a sticker's tap, on Yes at the microphone card and on Again). The tuner, the notes game's Find and Hear and a reopened tab say nothing as they come. The tuner holds its whole line
   a second (`rememberSteady`, `LINE_SAID_AFTER_MS`: its words and its "How to tune" button together), as its advice can
   flip many times a second; the others change at once. The notes game says "Try again" again for a second miss
   (`sayAgainFor`), and the scales game for each miss (`ScaleState.missCount`: the words are the same for a miss on another note). Today: the tuner's `StatusLine`, the notes game's `FeedbackLine`, Hold's `HoldLineText`, the scales game's `ScalesLine`, the flute's

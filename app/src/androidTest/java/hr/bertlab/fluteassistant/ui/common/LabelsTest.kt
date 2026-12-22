@@ -239,11 +239,10 @@ class LabelsTest {
             hr.words(*line),
         )
 
-        // The picker: the three rows of the scales' page (Play and How far went on 2026-12-04, with their words and the title "Which
-        // scales?"), the Pick button's name.
-        val picker = intArrayOf(R.string.scale_row_major, R.string.scale_row_minor, R.string.scale_row_forms, R.string.choose_scales)
-        assertEquals(listOf("Major", "Minor", "Minor as", "Choose scales"), en.words(*picker))
-        assertEquals(listOf("Dur", "Mol", "Mol kao", "Odaberi ljestvice"), hr.words(*picker))
+        // The stickers' labels.
+        val labels = intArrayOf(R.string.scale_row_major, R.string.scale_row_minor, R.string.scale_row_forms)
+        assertEquals(listOf("Major", "Minor", "Minor as"), en.words(*labels))
+        assertEquals(listOf("Dur", "Mol", "Mol kao"), hr.words(*labels))
 
         // The minor's forms (the chips of Minor as) and the ranges (the name button's second line), in words: the tab shows no figure.
         val formsAndRanges = intArrayOf(
@@ -386,11 +385,11 @@ class LabelsTest {
     }
 
     /**
-     * Pick's four pictures and their pages (2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`, "Pick"): the title, each tile's
-     * emoji and word, which is its page's title too, and the labels over the short pages' lines, in both languages as the spec words them.
+     * The four pictures and the stickers (2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`, "Pick"): the title, each tile's
+     * emoji and word, which is its stickers' title too, and the labels over the short pages' lines, in both languages as the spec words them.
      */
     @Test
-    fun picks_pictures_and_pages_are_the_specs_words_in_both_languages() {
+    fun the_four_pictures_and_the_stickers_are_the_specs_words_in_both_languages() {
         val en = resources(Locale.ENGLISH)
         val hr = resources(Locale.forLanguageTag("hr"))
         val pictures = intArrayOf(
@@ -404,20 +403,34 @@ class LabelsTest {
         assertEquals(listOf("Kreni od", "Dominantni, u", "Smanjeni, kreni od"), hr.words(*labels))
     }
 
+    /** The ⬅️'s names in the scales game, one step back each (2026-12-22), in the app's order of languages. */
+    @Test
+    fun the_way_back_in_the_scales_game_is_named_in_every_language() {
+        val words = mapOf(
+            "en" to "Back to the stickers", "hr" to "Natrag na naljepnice", "de" to "Zurück zu den Stickern",
+            "es" to "Volver a las pegatinas", "it" to "Torna agli adesivi", "fr" to "Retour aux autocollants",
+        )
+        assertEquals(words, APP_LOCALES.associate { it.language to resources(it).getString(R.string.back_to_stickers) })
+        val pictures = mapOf(
+            "en" to "Back to the pictures", "hr" to "Natrag na slike", "de" to "Zurück zu den Bildern",
+            "es" to "Volver a los dibujos", "it" to "Torna alle immagini", "fr" to "Retour aux images",
+        )
+        assertEquals(pictures, APP_LOCALES.associate { it.language to resources(it).getString(R.string.back_to_pictures) })
+    }
+
     /**
      * No scales string is missing its words in any language (a missing one falls back to the English, silently): each differs from
-     * the English, but for the two that only join parts of a name ("%1$s, %2$s", and a Pick tile's spoken name "%1$s: %2$s"), which have
-     * no word of their own in most languages (they must still keep both places for their parts), and Spanish's "natural", the English
+     * the English, but for the one that only joins parts of a name ("%1$s, %2$s"), which has no word of its own in most languages (it
+     * must still keep both places for its parts), and Spanish's "natural", the English
      * word too.
      */
     @Test
     fun every_scales_string_has_its_own_words_in_every_language() {
         val en = resources(Locale.ENGLISH)
-        val scales = R.string::class.java.fields.filter { it.name.startsWith("scale") || it.name == "choose_scales" }
-        assertEquals("a scales string was added or dropped: put it in the spec's words above", 38, scales.size)
+        val scales = R.string::class.java.fields.filter { it.name.startsWith("scale") }
+        assertEquals("a scales string was added or dropped: put it in the spec's words above", 36, scales.size)
         assertEquals(listOf($$"%1$s, %2$s", $$"%1$s, %2$s"), listOf(en, resources(Locale.forLanguageTag("hr"))).map { it.getString(R.string.scale_name_parts) })
-        assertEquals(listOf($$"%1$s: %2$s", $$"%1$s: %2$s"), listOf(en, resources(Locale.forLanguageTag("hr"))).map { it.getString(R.string.scale_tile_spoken) })
-        val joiners = setOf(R.string.scale_name_parts, R.string.scale_tile_spoken)
+        val joiners = setOf(R.string.scale_name_parts)
         for (locale in APP_LOCALES) {
             val res = resources(locale)
             val tag = locale.language

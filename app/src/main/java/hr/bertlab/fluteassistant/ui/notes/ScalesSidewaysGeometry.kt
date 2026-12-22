@@ -3,13 +3,10 @@
 
 package hr.bertlab.fluteassistant.ui.notes
 
-import androidx.compose.ui.unit.Dp
-import hr.bertlab.fluteassistant.domain.notes.ScaleKey
 import hr.bertlab.fluteassistant.domain.notes.ScaleKind
 import hr.bertlab.fluteassistant.ui.common.FingeringGeometry
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
-import kotlin.math.floor
 
 /**
  * The scales game's numbers on a phone on its side (2026-12-03, `ScalesSideways.kt`), in dp as plain floats, so the JVM tests pin
@@ -96,69 +93,24 @@ internal object ScalesSidewaysGeometry {
     /** The staff's width in a card [inner] wide: what the words leave. */
     fun staffWidth(inner: Float): Float = inner - SIDE - GAP - textWidth(inner)
 
-    /** The picker's side room and its title's height; the rest of its rows are the upright picker's. */
+    /** The title over the four pictures and over the stickers, and the air between it and the tiles (and over it in the stickers' card). */
     const val TITLE_HEIGHT = 40f
+    const val TITLE_GAP = 10f
 
     /**
-     * Down the picker's card: the top room (the stickers' stars hang over the first row), the title, a [ScalesPickerGeometry.GROUP_GAP] under
-     * it and between the two sticker rows, [ScalesPickerGeometry.FORMS_GAP] at least (upright's, so the chips' tap areas never meet the
-     * stickers'; 2026-12-07), the row of chips Minor as, the bottom room, and each sticker row's shadow (the rule and the rows Play and How
-     * far went on 2026-12-04). What is left of the card's height goes to the stickers, between [ScalesPickerGeometry.MIN_KEY_HEIGHT] and
-     * [ScalesPickerGeometry.MAX_KEY_HEIGHT].
+     * The four pictures on its side: one row, as the grid's tiles stand there, the tiles [PICTURES_GAP] apart in it ([tileWidth]), each with
+     * [SIDEWAYS_TILE_AIR] of air across inside its outline, tighter than the grid's (12 and 10), because the column takes its share of the
+     * width: on the cutout's 595 dp phone the row is 387 dp and a tile 90, and its word has 72, where the longest, "Septakordi" and
+     * "Kromatske", need 62 at the 12 dp floor (`WordFloor`). The emoji stands over the word on its side ([TILE_EMOJI]): beside it,
+     * "🔻 Septakordi" needs 80 dp at the floor.
      */
-    private val FIXED_HEIGHT: Float =
-        ScalesPickerGeometry.TOP_PAD.value + TITLE_HEIGHT + 2 * ScalesPickerGeometry.GROUP_GAP.value +
-            ScalesPickerGeometry.FORMS_GAP.value + ScalesPickerGeometry.CHIP_ROW.value +
-            ScalesPickerGeometry.BOTTOM_PAD.value + 2 * NoteKeyDepth.value
-
-    /**
-     * The stickers' grid in a card [width] x [height] inside: the nine majors in one line and the eight minors in one under it,
-     * each as wide as the room beside the label gives (at most [ScalesPickerGeometry.MAX_KEY_WIDTH]: 34 dp at 640, 51 at 800, 56 at 915)
-     * and as tall as the height left allows, in whole dp.
-     */
-    fun pickerKeys(width: Float, height: Float): ScalesPickerGeometry.Keys {
-        val columns = ScaleKey.MAJORS.size
-        // The upright picker's own sums, in whole dp here: a line of nine rounds each child to whole pixels ([ROW_SLACK]).
-        val keyWidth = floor(ScalesPickerGeometry.keyWidth(ScalesPickerGeometry.across(Dp(width)), columns).value)
-            .coerceIn(1f, ScalesPickerGeometry.MAX_KEY_WIDTH.value)
-        val keyHeight = floor((height - FIXED_HEIGHT) / 2)
-            .coerceIn(ScalesPickerGeometry.MIN_KEY_HEIGHT.value, ScalesPickerGeometry.MAX_KEY_HEIGHT.value)
-        return ScalesPickerGeometry.Keys(columns, Dp(keyWidth), Dp(keyHeight))
-    }
-
-    /**
-     * What a layout rounds up: each of the nineteen children of a sticker line (the label, a gap, nine stickers and eight gaps between)
-     * is rounded to whole pixels, up to half a pixel each, and at the 1.5 px a dp of the 800 x 360 test window that was 5.3 dp, which
-     * squeezed the ninth major to 46 dp for 51 (found by the picker's first test). The picker's column is this much wider than its line, and
-     * the chips leave it free at their end, so that they end where the stickers do; the screen moves the column half of it
-     * right, so that the line stands in the middle of the card. The room for it is the [ScalesPickerGeometry.SIDE_PAD] either side that
-     * [pickerKeys] keeps free.
-     */
-    const val ROW_SLACK = 12f
-
-    /** The width of the picker's column: a sticker line ([ScalesPickerGeometry.rowWidth]) and [ROW_SLACK]. */
-    fun pickerRowWidth(keys: ScalesPickerGeometry.Keys): Float = ScalesPickerGeometry.rowWidth(keys).value + ROW_SLACK
-
-    /**
-     * Pick's four pictures on its side (2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`, "Pick": one row of four, as the grid's
-     * tiles stand on their side): the row [PICTURES_SIDE] in from the card's inside, the tiles [PICTURES_GAP] apart in it
-     * ([tileWidth]), each with [SIDEWAYS_TILE_AIR] of air across inside its outline. Tighter than upright's (14, 12 and
-     * [ScalesPickerGeometry.TILE_AIR], 8 dp) and the grid's (8, 12 and 10), because the column takes its share of the width: on the
-     * cutout's 595 dp phone (a card 381 dp inside) a tile is 85 dp and its word has 67, where the longest, "Septakordi" and "Kromatske",
-     * need 62 at the 12 dp floor (`WordFloor`). The emoji stands over the word on its side ([TILE_EMOJI]): beside it, "🔻 Septakordi"
-     * needs 80 dp at the floor, more than a tile at 640 or 595 dp gives.
-     */
-    const val PICTURES_SIDE = 8f
     const val PICTURES_GAP = 8f
     const val SIDEWAYS_TILE_AIR = 6f
 
     /** The emoji over a tile's word on its side, a picture in dp: about as large as the upright tile's emoji in its 20 sp word. */
     const val TILE_EMOJI = 24f
 
-    /**
-     * A tile's width in the row of four [row] wide (the card's inside less the [PICTURES_SIDE] the screen pads either side): a quarter of it,
-     * the gaps taken off. The screen asks it of its row's own width and sizes the tiles' beads and pictures by it.
-     */
+    /** A tile's width in the row of four, [row] wide: a quarter of it, the gaps taken off. The screen sizes the tiles' pictures by it. */
     fun tileWidth(row: Float): Float {
         val tiles = ScaleKind.entries.size
         return (row - (tiles - 1) * PICTURES_GAP) / tiles
@@ -168,10 +120,9 @@ internal object ScalesSidewaysGeometry {
     fun tileWordRoom(tile: Float): Float = tile - 2 * OutlineWidth.value - 2 * SIDEWAYS_TILE_AIR
 
     /**
-     * How many times its upright size ([ScalesPickerGeometry.TILE_PICTURE]) a [tile]'s picture is drawn: as wide as the word's room, between
-     * the grid's least and most ([sidePictureScale]: a tile no wider than its outline and air would ask for a density of nothing or
-     * less, which is an error). The picture is drawn whole at that size, as the grid's sideways pictures are ([PictureAtScale]), so a narrow
-     * tile's heads and sharps keep their room from each other: 1.36 times at 915 dp, 1.14 at 800, 0.75 at 640 and 0.65 at 595.
+     * How many times its upright size (the grid's picture, [TilePictureWidth] wide) a [tile]'s picture is drawn: as wide as the word's room,
+     * between the grid's least and most ([sidePictureScale]). It is drawn whole at that size ([PictureAtScale]), so a narrow tile's heads and
+     * sharps keep their room from each other.
      */
-    fun tilePictureScale(tile: Float): Float = sidePictureScale(tileWordRoom(tile), ScalesPickerGeometry.TILE_PICTURE.width.value)
+    fun tilePictureScale(tile: Float): Float = sidePictureScale(tileWordRoom(tile), TilePictureWidth.value)
 }

@@ -6,6 +6,8 @@ package hr.bertlab.fluteassistant.ui.notes
 import android.Manifest
 import android.app.Application
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,7 +16,11 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import hr.bertlab.fluteassistant.domain.notes.KeyArpeggio
+import hr.bertlab.fluteassistant.domain.notes.KeyScale
 import hr.bertlab.fluteassistant.domain.notes.NotesGame
+import hr.bertlab.fluteassistant.domain.notes.ScaleKey
+import hr.bertlab.fluteassistant.domain.notes.ScaleKind
 import hr.bertlab.fluteassistant.fakes.FakeClock
 import hr.bertlab.fluteassistant.fakes.FakeHoldRecorder
 import hr.bertlab.fluteassistant.fakes.FakeLogger
@@ -25,6 +31,7 @@ import hr.bertlab.fluteassistant.fakes.FakeSettingsStore
 import hr.bertlab.fluteassistant.fakes.FakeTunerEngine
 import hr.bertlab.fluteassistant.ui.common.SidewaysHost
 import hr.bertlab.fluteassistant.ui.common.change
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -33,7 +40,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
-import kotlin.random.Random
 
 /**
  * The stateful [NotesScreen] with a real [NotesViewModel] over the hand-written fakes, on the JVM under Robolectric: how the
@@ -54,20 +60,28 @@ class NotesScreenListeningTest {
         shadowOf(ApplicationProvider.getApplicationContext<Application>()).grantPermissions(Manifest.permission.RECORD_AUDIO)
     }
 
-    private fun viewModel() = NotesViewModel(
+    private fun viewModel(scaleRecorder: FakeScaleRecorder = FakeScaleRecorder()) = NotesViewModel(
         FakeSettingsStore(), FakeReferenceTonePlayer(), FakeClock(), FakeLogger(), engine, FakeMetronomePlayer(),
-        FakeHoldRecorder(), FakeScaleRecorder(), Random(1),
+        FakeHoldRecorder(), scaleRecorder, Random(1),
     )
 
     /** The tab as `MainScreen` hosts it, its states collected: the scales screen reports its staff on screen itself. */
-    private fun show(vm: NotesViewModel) {
-        compose.setContent {
-            val state by vm.state.collectAsState()
-            val hold by vm.hold.collectAsState()
-            val scales by vm.scales.collectAsState()
-            val microphone by vm.mic.collectAsState()
-            NotesScreen(state = state, hold = hold, scales = scales, microphone = microphone, viewModel = vm)
-        }
+    private fun show(vm: NotesViewModel) = compose.setContent { Tab(vm) }
+
+    @Composable
+    private fun Tab(vm: NotesViewModel) {
+        val state by vm.state.collectAsState()
+        val hold by vm.hold.collectAsState()
+        val scales by vm.scales.collectAsState()
+        val microphone by vm.mic.collectAsState()
+        NotesScreen(state = state, hold = hold, scales = scales, microphone = microphone, viewModel = vm)
+    }
+
+    /** The scales tile, its first picture and G major's sticker, tapped in turn. */
+    private fun NotesViewModel.play() {
+        openGame(NotesGame.SCALES)
+        openScalePage(ScaleKind.SCALE)
+        playScale(KeyScale(ScaleKey.G_MAJOR))
     }
 
     private var sideways by mutableStateOf(false)
@@ -95,7 +109,7 @@ class NotesScreenListeningTest {
         val vm = viewModel()
         showTurning(vm)
         compose.waitForIdle()
-        vm.openGame(NotesGame.SCALES)
+        vm.play()
         compose.waitForIdle()
         assertTrue(vm.scales.value.listening)
         assertEquals("one microphone, opened once as the staff came", 1, engine.subscriptions)
@@ -132,6 +146,38 @@ class NotesScreenListeningTest {
         assertTrue("the phrase cut by Home plays again as the app comes back", vm.state.value.phrasePlaying)
     }
 
+    /**
+     * The language switched (or anything else that makes the Activity anew) on each of the scales game's steps: the view model keeps the
+     * step and the round, one recording goes on, and the microphone of the old screen is closed and the new one's opened, once.
+     */
+    @Test
+    fun a_new_activity_keeps_the_scales_step_and_its_round() {
+        val recorder = FakeScaleRecorder()
+        val vm = viewModel(recorder)
+        show(vm)
+        fun again() {
+            compose.activityRule.scenario.recreate()
+            compose.activityRule.scenario.onActivity { activity -> activity.setContent { Tab(vm) } }
+            compose.waitForIdle()
+        }
+        vm.openGame(NotesGame.SCALES)
+        again()
+        assertTrue("the pictures", vm.state.value.gameOpen && vm.scales.value.page == null && !vm.scales.value.playing)
+        vm.openScalePage(ScaleKind.ARPEGGIO)
+        again()
+        assertEquals("the stickers", ScaleKind.ARPEGGIO, vm.scales.value.page)
+        assertEquals("nothing listens before a round", 0, engine.subscriptions)
+        vm.playScale(KeyArpeggio(ScaleKey.G_MAJOR))
+        compose.waitForIdle()
+        val round = vm.scales.value.round
+        assertEquals(1, engine.subscriptions)
+        again()
+        assertTrue("the round", vm.scales.value.playing && vm.scales.value.listening)
+        assertEquals(round.notes, vm.scales.value.round.notes)
+        assertEquals("closed with the old screen, opened with the new", 2, engine.subscriptions)
+        assertTrue("one recording goes on", recorder.ended.isEmpty())
+    }
+
     @Test
     fun the_scales_staff_coming_on_screen_opens_the_microphone_once() {
         val vm = viewModel()
@@ -139,8 +185,15 @@ class NotesScreenListeningTest {
         compose.waitForIdle()
         assertEquals("nothing opens on the grid, which shows no staff", 0, engine.subscriptions)
 
-        // A tile of the grid opens the game: the staff is on screen as the screen shows it, and the microphone opens with it.
+        // Nor do the scales game's pictures and stickers.
         vm.openGame(NotesGame.SCALES)
+        compose.waitForIdle()
+        vm.openScalePage(ScaleKind.SCALE)
+        compose.waitForIdle()
+        assertEquals("nothing opens before a sticker is tapped", 0, engine.subscriptions)
+
+        // A sticker's tap: the staff is on screen as the screen shows it, and the microphone opens with it.
+        vm.playScale(KeyScale(ScaleKey.G_MAJOR))
         compose.waitForIdle()
         assertTrue("the phone's yes reached the game", vm.mic.value.granted)
         assertTrue(vm.scales.value.listening)

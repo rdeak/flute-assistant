@@ -146,7 +146,6 @@
     <string name="scale_row_major">Maggiore</string>
     <string name="scale_row_minor">Minore</string>
     <string name="scale_row_forms">Tipo di minore</string>
-    <string name="choose_scales">Scegli le scale</string>
     <string name="scales_pick_title">🎒 Cosa suoniamo?</string>
     <string name="scale_kind_scales">🪜 Scale</string>
     <string name="scale_kind_arpeggios">🔺 Arpeggi</string>
@@ -155,7 +154,6 @@
     <string name="scale_row_start_on">Parti da</string>
     <string name="scale_row_dominant_in">Dominante, in</string>
     <string name="scale_row_diminished_on">Diminuita, parti da</string>
-    <string name="scale_tile_spoken">%1$s: %2$s</string>
     <!-- Italy names notes by fixed do, numbered Franco-Belgian: Do3 is middle C (the user's pick, 2026-12-17). A name keeps its capital in a title. -->
     <bool name="scale_minor_small_in_title">false</bool>
     <bool name="scale_note_small_in_title">false</bool>
@@ -168,6 +166,7 @@
     <string name="back_to_games">Torna ai giochi</string>
     <string name="back_to_game">Torna al gioco</string>
     <string name="back_to_pictures">Torna alle immagini</string>
+    <string name="back_to_stickers">Torna agli adesivi</string>
     <string name="hear_again">Ascolta di nuovo</string>
     <string name="notes_listening">👂 Ascolta</string>
     <string name="hear_prompt">❓ Trova la nota dopo</string>

@@ -675,6 +675,17 @@ class FileSessionRecorderTest {
         assertEquals("session.end frames=3 flights=67:2:first", lines(dir).last())
     }
 
+    /** The recorder's interface lets a round have no seed (the scales game's has none); a Hold round without one says so as it is read. */
+    @Test
+    fun `a hold round without a seed is refused by name`() {
+        val r = recorder()
+        r.hold.start(setOf(67, 60), holdRules, trackerRules, 0.25f, seed = null, previous = 64)
+        r.opened(48_000, "MIC")
+        r.hold.end(balloon(HoldPhase.WAITING))
+        val error = runCatching { HoldSession.load(sessions().single()) }.exceptionOrNull()
+        assertTrue("$error", error is IllegalArgumentException && "seed" in error.message.orEmpty() && error !is NumberFormatException)
+    }
+
     @Test
     fun `a hold round's failure is the notes tab's`() {
         val r = recorder(root = folder.newFile("not-a-folder"))
@@ -688,8 +699,8 @@ class FileSessionRecorderTest {
     private val dMajor = Scale(Pitch(Letter.D, 0, 4), Mode.MAJOR, Span.OCTAVE, Shape.SCALE)
     private val gNotes = ScaleNotes.of(gMajor)
 
-    private fun startScale(r: FileSessionRecorder, previous: Scale? = dMajor) =
-        r.scales.start(gMajor, ScaleRules(), ScaleGame.TRACKER_RULES, 0.25f, seed = 7L, previous = previous)
+    private fun startScale(r: FileSessionRecorder, seed: Long? = 7L, previous: Scale? = dMajor) =
+        r.scales.start(gMajor, ScaleRules(), ScaleGame.TRACKER_RULES, 0.25f, seed = seed, previous = previous)
 
     private fun isScale(dir: File) = dir.name.endsWith("-scale")
 
@@ -721,10 +732,11 @@ class FileSessionRecorderTest {
     }
 
     @Test
-    fun `a scale round drawn with no choice before it says previous none`() {
+    fun `a scale round that nothing drew says seed none and previous none`() {
         val r = recorder()
-        startScale(r, previous = null)
+        startScale(r, seed = null, previous = null)
         val start = LogLine.parse(lines(sessions().single()).first { it.startsWith("session.start") }).second
+        assertEquals("none", start["seed"])
         assertEquals("none", start["previous"])
     }
 

@@ -38,12 +38,4 @@ enum class ScaleKey(val tonic: Pitch, val minor: Boolean) {
      */
     fun tonicFor(span: Span): Pitch =
         if (this == C_MAJOR && span == Span.OCTAVE) tonic.copy(octave = tonic.octave + 1) else tonic
-
-    companion object {
-        /** The nine major keys, in the picker's order. */
-        val MAJORS: List<ScaleKey> = entries.filter { !it.minor }
-
-        /** The eight minor keys, in the picker's order. */
-        val MINORS: List<ScaleKey> = entries.filter { it.minor }
-    }
 }

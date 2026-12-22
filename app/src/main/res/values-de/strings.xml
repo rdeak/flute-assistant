@@ -146,7 +146,6 @@
     <string name="scale_row_major">Dur</string>
     <string name="scale_row_minor">Moll</string>
     <string name="scale_row_forms">Moll als</string>
-    <string name="choose_scales">Tonleitern wählen</string>
     <string name="scales_pick_title">🎒 Was spielen wir?</string>
     <string name="scale_kind_scales">🪜 Tonleitern</string>
     <string name="scale_kind_arpeggios">🔺 Dreiklänge</string>
@@ -155,7 +154,6 @@
     <string name="scale_row_start_on">Fang an bei</string>
     <string name="scale_row_dominant_in">Dominante, in</string>
     <string name="scale_row_diminished_on">Vermindert, fang an bei</string>
-    <string name="scale_tile_spoken">%1$s: %2$s</string>
     <!-- German names notes as Croatian does (H is B natural, B is B flat; cis, es) and numbers octaves Helmholtz-style (c1 is middle C). A minor key is small in a title ("fis-Moll"), a note in one is not. -->
     <bool name="scale_minor_small_in_title">true</bool>
     <bool name="scale_note_small_in_title">false</bool>
@@ -168,6 +166,7 @@
     <string name="back_to_games">Zurück zu den Spielen</string>
     <string name="back_to_game">Zurück zum Spiel</string>
     <string name="back_to_pictures">Zurück zu den Bildern</string>
+    <string name="back_to_stickers">Zurück zu den Stickern</string>
     <string name="hear_again">Noch mal hören</string>
     <string name="notes_listening">👂 Hör zu</string>
     <string name="hear_prompt">❓ Finde die nächste Note</string>

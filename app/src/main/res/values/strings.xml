@@ -184,30 +184,24 @@
     <string name="scale_seventh_diminished">diminished</string>
     <string name="scale_name_parts">%1$s, %2$s</string>
     <string name="scale_further">Go further</string>
-    <!-- A key's arpeggio as a screen reader hears it on its sticker, a tile and the name button (2026-12-04), never shown: %1$s is its
+    <!-- A key's arpeggio as a screen reader hears it on its sticker and the name button (2026-12-04), never shown: %1$s is its
          title ("G major arpeggio"), so it is not taken for the key's scale, whose sticker is read by its title alone -->
     <string name="scale_spoken_arpeggio">%1$s arpeggio</string>
-    <!-- The scales game's Pick (2026-12-03): the row labels beside the stickers and the forms' chips (the chips are scale_form_*),
-         and the Pick button's accessibility name (its word is pick_notes, as the notes game's). The rows Play and How far went on
-         2026-12-04, with their words, and the title "Which scales?" with them. -->
+    <!-- The scales game's stickers: the labels over the lines and over the forms' chips (the chips are scale_form_*) -->
     <string name="scale_row_major">Major</string>
     <string name="scale_row_minor">Minor</string>
     <string name="scale_row_forms">Minor as</string>
-    <string name="choose_scales">Choose scales</string>
-    <!-- Since 2026-12-04 Pick opens on four pictures (spec 2026-12-04-scales-lighter-pick-design.md, "Pick"): its title in the hero
-         row, then each tile's emoji and word, which is its page's title too (the emoji is drawn as a picture before the words). -->
+    <!-- The scales game opens on four pictures (spec 2026-12-22-scales-tap-to-play-design.md): their title beside the back key, then
+         each tile's emoji and word, which is its stickers' title too (the emoji is drawn as a picture before the words). -->
     <string name="scales_pick_title">🎒 What shall we play?</string>
     <string name="scale_kind_scales">🪜 Scales</string>
     <string name="scale_kind_arpeggios">🔺 Arpeggios</string>
     <string name="scale_kind_chromatic">🌈 Chromatic</string>
     <string name="scale_kind_sevenths">🔻 Sevenths</string>
-    <!-- The labels over the short pages' lines: the chromatic scales' and the sevenths' two -->
+    <!-- The labels over the lines of the other stickers: the chromatic scales' and the sevenths' two -->
     <string name="scale_row_start_on">Start on</string>
     <string name="scale_row_dominant_in">Dominant, in</string>
     <string name="scale_row_diminished_on">Diminished, start on</string>
-    <!-- A tile as a screen reader hears it, never shown: %1$s is its word, %2$s what is chosen in it, each by its spoken name,
-         joined by scale_name_parts ("Arpeggios: G major arpeggio, E minor arpeggio"); with nothing chosen its word alone -->
-    <string name="scale_tile_spoken">%1$s: %2$s</string>
     <!-- A key's name is its tonic's note name (note_names_natural, _sharp, _flat), small for a minor on a sticker; in a title
          or a spoken name English keeps the capital ("F♯ minor") and Croatian writes it small ("fis-mol"). -->
     <bool name="scale_minor_small_in_title">false</bool>
@@ -227,8 +221,9 @@
     <string name="back_to_games">Back to the games</string>
     <!-- The same key on the picker, where it closes the picker (as OK does) and not the game: named for what it does -->
     <string name="back_to_game">Back to the game</string>
-    <!-- The same key on a page of the scales game's Pick (2026-12-04), where it goes back to Pick's four pictures: spoken only -->
+    <!-- The same key in the scales game: from the stickers back to the four pictures, and from a round back to the stickers: spoken only -->
     <string name="back_to_pictures">Back to the pictures</string>
+    <string name="back_to_stickers">Back to the stickers</string>
     <!-- The speaker bubble that plays the phrase again; accessibility name only -->
     <string name="hear_again">Hear it again</string>
     <!-- Feedback line while the phrase sounds and the staff takes no answer -->

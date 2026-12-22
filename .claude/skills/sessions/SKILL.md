@@ -242,9 +242,9 @@ pushing numbers on the child's long notes, replay her rounds with `HoldRules().w
 The notes tab's fourth game, scales (`ui/notes/DESIGN.md`, "Scales"), is kept by the same `FileSessionRecorder` (its `scales` is the view
 model's `ScaleRecorder`): one round a session, from its first listening to its end (the round over, a fresh round, the view
 model cleared), in `sessions/<yyyy-MM-dd_HH-mm-ss>-scale/` (`FileSessionRecorder.SCALE_SUFFIX`). The newest `KEEP` (20) are kept of each of
-the three kinds, so rounds never push out runs waiting to be pulled. The microphone closed for Pick (either of its levels) and opened again
-with nothing changed goes on in the same session (`session.reopened`, as Hold's: the replay frames each opening apart); a change in Pick is a
-fresh round. A tap on the scale's name (since 2026-12-04) is a fresh round too: its `notes.scale_far` (`key`, `shape`, `span`: the thing
+the three kinds, so rounds never push out runs waiting to be pulled. The microphone closed and opened again
+in a round (the app put away and back) goes on in the same session (`session.reopened`, as Hold's: the replay frames each opening apart).
+The ⬅️ to the stickers ends the round and its session as it stands (since 2026-12-22; until then a change in Pick did). A tap on the scale's name (since 2026-12-04) ends it as well and starts a fresh round: its `notes.scale_far` (`key`, `shape`, `span`: the thing
 and its new range) is the last log line of the session it ends, before `session.end`, and the round it starts, the same thing further, is
 a session of its own. A round that was never listened to is not recorded.
 A recording of a round is a child's playing: it never goes into git (`/sessions/` is ignored), as every session.
@@ -254,7 +254,8 @@ A recording of a round is a child's playing: it never goes into git (`/sessions/
   field: a chromatic scale's or a seventh's `mode` is `MAJOR`, which it does not read, and a dominant seventh's `tonic` is its key, G4 for
   the seventh that starts on D4; the thing's stored name, which `notes.scale key=` logs, is not recorded, as `notes.scale` comes before the
   file opens, and a key's scale and its arpeggio are told apart by `shape`), the `seed` of the round's own random and the scale before it
-  (`previous`, spelled `G,0,4,MAJOR,SCALE,OCTAVE`), which draw the round again, and the room's `floor`; `session.rules` with the tracker's
+  (`previous`, spelled `G,0,4,MAJOR,SCALE,OCTAVE`), which drew the round until 2026-12-22 (both `none` since: a tapped sticker is the round, and
+  nothing is drawn; the reader takes either), and the room's `floor`; `session.rules` with the tracker's
   rules and then `ScaleRules`' (`highCents`, `strayMs`, `lowestSlip`); then every log line written while it was open (`notes.scale_note`,
   `notes.scale_round` and, when a tap on the scale's name ends the round, `notes.scale_far`: `notes.scale` is logged before the recorder
   opens, so it is not in the file); one `session.note` for each note credited (`frame`: the row it was credited on, `index`, `wanted`: MIDI,

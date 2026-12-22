@@ -98,16 +98,14 @@ hero row gave back). The back row's 48 dp took the place of the pills (64 and 5 
 the tightest of the three screens: its stage at the minimum is the 352 dp inside it was at 623, and the question's and the
 picker's are as tall (`the_card_at_the_tabs_minimum_is_as_tall_as_the_summarys_was`). While a note is asked for, the line no
 longer has a row of its own, so a game's card is 75 dp taller than before the grid (83 less the 8 that the back row's 48
-takes over the line's 40; `the_card_is_75_dp_taller_while_asking_than_before`). The scales game's question and summary add to the
-602 what their Pick tray is taller than its own height (2026-12-08, `OpenGame`, "Scales": 34 dp with all forty-two things chosen on a 411 dp phone, more on a 360 dp one in Croatian, so
-the card under the tray is never less than at 602 dp); Find, Hear and Hold keep 602.
+takes over the line's 40; `the_card_is_75_dp_taller_while_asking_than_before`). The scales game keeps the same 602 dp since 2026-12-22 (its Pick tray
+added to it from 2026-12-08 until then).
 
 At large text the upright Pick button holds together like the sideways one (2026-11-07, the user's call, on
 phones and tablets alike): the backpack is in dp, the word keeps 6 dp from the outline, and it shrinks to fit
 the width and `PickWordHeight` (`autoSize`, floor 8 dp). Before, "Odaberi" broke inside the word from 1.5 x text
 and the dots were cut. At normal text nothing moved. Since 2026-12-04 the word's row keeps 9 dp from the sides, the
-backpack's text box is held to its 20 dp picture and the word stands 4 dp after it (`PickShell`, the notes' Pick and, until
-2026-12-08, the scales game's, whose Pick became the tray, "Scales"): the end of "Odaberi" touched the outline's rounded end on a 360 dp phone, at the text's size and at
+backpack's text box is held to its 20 dp picture and the word stands 4 dp after it (`PickShell`): the end of "Odaberi" touched the outline's rounded end on a 360 dp phone, at the text's size and at
 twice it. The beads' row keeps 6. A test of the word's size must go by its width:
 `layoutInput.style.fontSize` keeps the size the text was given, whatever `autoSize` chose. The picker's title in the
 76 dp row does the same: it shrinks from 30 sp to 14 beside a backpack in dp (32), so the row holds it at large text.
@@ -166,7 +164,7 @@ from the summary": from the summary she now goes back to the grid with ⬅️ an
   phones and at 1x, 1.5x and 2x text (`sideways_the_tile_words_keep_whole_in_every_language_at_twice_the_text` and its
   siblings), and upright `the_tile_words_keep_whole_at_twice_the_text_in_every_language` has the fourth.
 - **A tap on a tile** opens that game with a fresh round over the chosen notes, also the game that was open last (`openGame`;
-  `notes.game` in the log). Hold without the microphone shows its card first ("Hold", below); the phone's word about the
+  `notes.game` in the log). The Scales tile opens its four pictures and starts no round ("Scales", "The steps"). Hold without the microphone shows its card first ("Hold", below); the phone's word about the
   microphone is told to the view model before Hold shows (`onHoldPermission`). Nothing is remembered: `notes_game` is neither
   read nor written, the key stays unused and is never renamed or reused (as `hold_beats`), and `SettingsStore` has no method
   for it. A tap on the open tab in the tab bar does nothing, as on every tab.
@@ -175,14 +173,16 @@ from the summary": from the summary she now goes back to the grid with ⬅️ an
   it, and heads the right column sideways ("Sideways"). It stands in the same place on the question, the picker and the
   summary. On the picker both it and the phone's Back close the picker, the notes as chosen, as OK does (Claude's call, so a
   child has one place to look), and there the key is "Back to the game" / "Natrag na igru" to a screen reader, named for what
-  it does. On a page of the scales game's Pick (since 2026-12-04, "Scales") they go one level back, to its four pictures, as the page's
-  OK does, and the key is "Back to the pictures" / "Natrag na slike" there (Claude's call: the key says where it goes); on the four
-  pictures they close Pick. One rule says it for OK, the ⬅️ and the phone's Back, upright and on its side (`pickerBack` in `OpenGame`).
-  In a game the ⬅️ and the phone's Back go to the grid (`closeGame`; `notes.grid` in the log, `via` `back_key` or
+  it does. In the scales game (since 2026-12-22, "Scales", "The steps") they go one step back: from a round or its summary to the stickers, from the stickers to the four
+  pictures and from those to the grid, and the key is named for where it goes, "Back to the stickers", "Back to the pictures" and "Back to
+  the games".
+  In Find, Hear and Hold the ⬅️ and the phone's Back go to the grid (`closeGame`; `notes.grid` in the log, `via` `back_key` or
   `back_button`); on the grid Back is the phone's and leaves the app. The two `BackHandler`s stand in `OpenGame`, above the
-  sideways branch, and are never both on (the picker's, then the game's, which is off while Hold's card shows), so the order
+  sideways branch, and are never both on (the picker's, then the game's, which is off while a
+  microphone card shows, Hold's or the scales game's), so the order
   they were added in decides nothing (`back_closes_the_picker_first`, `the_back_key_and_the_phones_back_go_to_the_grid`).
-  Hold's microphone card has no ⬅️ and keeps its own Back, Not now, which goes to the grid too (`not_now`).
+  Hold's microphone card has no ⬅️ and keeps its own Back, Not now, which goes to the grid too (`not_now`);
+  the scales game's does the same to the stickers (`notes.scale_list`, `via=not_now`).
 - **Leaving the tab** resets the round and closes the game, so the next visit opens the grid (`MainScreen`'s `onLeaveTab`,
   `leaveTab`; nothing is logged as `notes.grid`, as the child did not choose it).
 - **The next game avoids what the child saw, not what the grid holds.** The grid's own round is a hidden Find round nobody
@@ -207,7 +207,7 @@ from the summary": from the summary she now goes back to the grid with ⬅️ an
   inside the wait and is let go after it, opens nothing either (a check in `onClick` counted until the release and showed the
   press). The flag is the grid's, above the upright and sideways layouts, so a turn does not start the wait again. Nothing
   shows it: no faded tile. Since 2026-12-04 the guard is one modifier, `Modifier.seesNoTouchForADoubleTap` (`DoubleTapWait.kt`, the
-  grid's code moved word for word), which each level of the scales game's Pick wears too ("Scales", "Pick"): what was the grid's alone
+  grid's code moved word for word), which the scales game's steps wear too ("Scales", "A double tap"): what was the grid's alone
   is shared, so a change to it changes both. A screen reader's own activation of a tile is not a touch and is not held back. A test that
   taps a tile lets the clock pass that time first (`a_double_tap_on_the_back_key_opens_no_tile`,
   `a_double_tap_on_not_now_opens_no_tile`, `a_press_that_begins_inside_the_wait_shows_no_press_and_opens_nothing_when_let_go_after_it`,
@@ -457,8 +457,8 @@ Since 2026-12-03; spec `docs/superpowers/specs/2026-12-03-notes-scales-game-desi
 The fourth game, a scale or an arpeggio played from memory on her own flute (since 2026-12-04 a chromatic scale or a seventh too):
 which notes, in what order, up and back. Evenness and the tick stay with Your turn, which already plays the site's scale files on the
 beat. The user's picks, in conversation and from true-size drawings: the game **waits for each note**; what she sees is **the staff
-runs**; Pick is **keys, then three choices** (until 2026-12-04, below), with the chosen keys' **letters on Pick's beads** ("so it's
-color-blind friendly"); and it is **a small new game beside Hold**. The rest was Claude's call: the spec marks the calls it made, and the
+runs**; Pick was **keys, then three choices** (until 2026-12-04), with the chosen keys' **letters on Pick's beads** ("so it's
+color-blind friendly"; the beads went with the list on 2026-12-22, and the stickers carry the letters); and it is **a small new game beside Hold**. The rest was Claude's call: the spec marks the calls it made, and the
 build settled the others as it went; each is restated and dated below. On 2026-12-03 the user had not seen the built screens: they
 were drawn as the user's pick A and checked against it that day ("What was checked, and what is open", last in this section).
 
@@ -468,7 +468,8 @@ was to ask the chromatic scales and the sevenths too, and the user, shown a thir
 packed", asking for a flow with less to think about that stays playful. Shown the new flow as true-size drawings laid over pictures of
 the built screens (`.superpowers/brainstorm/13522-1796376742/content/lighter-pick.html`, local only), the user said "ok": **four
 pictures, then a page of stickers, and how far on the scale's name**. "Keys, then three choices" is gone with it: the Play row, the How
-far row and the rule over them ("Pick" below; the name button under "The hero row"). The user has not seen the rebuilt Pick on a phone.
+far row and the rule over them (the name button under "The hero row"; the four pictures and the stickers under "The steps"). That Pick,
+with its list, its OKs and its draw, went on 2026-12-22.
 
 On 2026-12-08 the staff, the hero row, Pick's button and the dots were made larger (spec
 `docs/superpowers/specs/2026-12-08-scales-bigger-staff-and-pick-tray-design.md`; it amends the first spec's staff, hero row and dots and the
@@ -477,9 +478,19 @@ built game: "game itself has very small notes lines, I think it should be bigger
 user knows what is picked, what do you think?". Shown three staff sizes and two ways to show what is picked, drawn at true size on the
 emulator's real picture (`.superpowers/brainstorm/47535-1796716926/content/bigger-staff.html`, local only), the user said "A, let's make
 this bigger also", with a picture of the dots under the card, and "approve" on the design: **the staff at 16 dp** (Claude's recommendation,
-not objected to), **Pick as a tray under the name button** (the drawing's A) and **larger dots**. The calls Claude made on the way, the corner
-on a phone on its side among them (drawn on a second page, `bigger-staff-v2.html`), are told in the bullets below and listed under "As
-built and not ruled"; the user has not seen the built screens on a phone.
+not objected to), **Pick as a tray under the name button** (the drawing's A) and **larger dots**. The calls Claude made on the way that still
+stand (the fingering's size, the centered headline, the dots' steps) are told in the bullets below and listed under "As built and not
+ruled"; the tray and the corner on a phone on its side (drawn on a second page, `bigger-staff-v2.html`) went on 2026-12-22.
+
+On 2026-12-22 the choosing was redone (spec `docs/superpowers/specs/2026-12-22-scales-tap-to-play-design.md`, plan
+`docs/superpowers/plans/2026-12-22-scales-tap-to-play.md`). The user on the released game (2.2.0): "in notes, scales looks over complicated,
+analyze idea of spliting scales in more smaller games that simplify user interaction". Of three ways drawn beside the old flow
+(`.superpowers/brainstorm/scales-split-2026-12-22/`, local only) the user picked C: **four small games, and a tap on a sticker plays that
+thing**. One scale at a time and no surprise scale: there is no list, so no tray, no beads, nothing on or off, no OK and no draw. It
+reverses two earlier decisions knowingly: "one scale at a time with no list" was a non-goal on 2026-12-04, and the tray of 2026-12-08
+showed the list the user had asked to see. What it costs is accepted: three taps from the grid to playing (one before), and nobody asks her
+for a scale she did not choose. Not built: a mixed or surprise round (a 🎲 sticker could bring one back). The user saw the built screens on
+the emulator, upright, on its side, by night and in Croatian, and said yes. How a round is played, heard and judged did not change.
 
 - **The rules** are `domain/notes/ScaleGame`, one frame in and an immutable `ScaleState` out, its time the frames' own, its numbers
   one `ScaleRules` value (`fields()` for a session's log, `with` for a sweep). It waits for each note of `ScaleNotes.of` in order, up and
@@ -544,7 +555,8 @@ built and not ruled"; the user has not seen the built screens on a phone.
   waited for) and are flat across the values, while the window's purpose is pinned by the synthetic tests; look again at the child's
   first `-scale` rounds. The whole table is in `ScaleRules`' KDoc.
 - **The microphone** is Hold's: the shared card (`MicrophonePage`, `ui/common`, the flute's too since 2026-12-03; `GameMicrophoneCard` before) without the permission, whose Not now, and the phone's Back,
-  go to the grid; open only while the staff is on screen (the view model's own word for it, from `onScaleOnScreen`: not under the picker, on
+  go to the stickers (since 2026-12-22, as the card comes when a sticker is tapped; to the grid until then, and in Hold still); open only while
+  the staff is on screen (the view model's own word for it, from `onScaleOnScreen`: not on the pictures or the stickers, on
   the summary, on the grid or with the tab left), the screen awake only while a note sounds (`isBusy`, as the tuner and Hold, so a
   phone left on a stand sleeps). One phone, one word on the microphone for both games: it is kept once, `MicAccess` (`domain/listen`, the tuner's and the flute's rule too since 2026-12-03; `GameMic` before; `NotesViewModel.mic`,
   set by `onHoldPermission` and `onHoldPermissionAnswer`, whose names stay Hold's), beside the two games' states and not on them. The screen's lifecycle effect, one for both listening games since 2026-12-03, keys on the permission alone: the view model opens and closes the
@@ -556,13 +568,13 @@ built and not ruled"; the user has not seen the built screens on a phone.
 - **The line** (`ScalesLine`, in `FeedbackLine`'s place and sizes, beside the ⬅️): "🪈 Start on G4" before the first note, "❓ Play the
   next note", "👀 Try again", "👀 This one: F♯5" and "🎉 That's it!", or `mic_failed` in the error color. The note is as written, its
   octave figure small and raised (`noteInWords`: "G4", "F♯5"; Croatian "g1", "fis2"). Through `AnnouncedLine`, `sayOnArrival` as Hold's (the
-  staff's spoken name names no note, so "Start on G4" is how a screen reader's user is told the tonic, on the tile, on Yes at the card
+  staff's spoken name names no note, so "Start on G4" is how a screen reader's user is told the tonic, at a sticker's tap, on Yes at the microphone card
   and on Again) and `sayAgainFor = missCount` ("Try again" again for a miss on another note). It shrinks to `WordFloor` in dp before it
   is cut, so the longest Croatian line stays whole at twice the text on a 360 dp phone.
 - **The hero row** (`ScalesHeroRow`, 76 dp like the tab's other screens): the scale's name, a button since 2026-12-04
-  (`ScaleNameButton`; a white pill, 64 dp tall, from 2026-12-03), the whole width of the row since 2026-12-08 (Pick, which stood at its end,
-  is the tray under it, "Pick's button, the tray" below), in the app's button look as Pick has it (the ink outline, the shadow,
-  the press), its face Pick's 60 dp with 4 dp of shadow under it. Inside are two lines, each a picture and its words: the kind's emoji
+  (`ScaleNameButton`; a white pill, 64 dp tall, from 2026-12-03), the whole width of the row since 2026-12-08 (Pick stood at its end until
+  then), in the app's button look (the ink outline, the shadow,
+  the press), its face the notes games' Pick's 60 dp with 4 dp of shadow under it. Inside are two lines, each a picture and its words: the kind's emoji
   at 22 dp in a column as wide (🪜 a scale, 🔺 an arpeggio, 🌈 a chromatic scale, 🔻 a seventh, the tiles' own; it tells a G major
   scale from a G major arpeggio; 26 dp until Claude's call of 2026-12-07: an emoji's text box is about 1.37 times its size, so at 26
   the box was cut to its 32 dp line with the picture's foot on the line's, and on the emulator the 🌈 stood 1.9 dp over the tallest
@@ -590,10 +602,10 @@ built and not ruled"; the user has not seen the built screens on a phone.
   the bars'. A screen reader hears one button named by the thing's spoken name and the second line ("Seventh in G, dominant, two octaves", joined by `scale_name_parts`; a key's arpeggio "G major
   arpeggio, one octave", `scaleSpokenName`, as its sticker: by the title alone a key's scale and its arpeggio were one name, and the 🔺
   that tells them apart is silent), its click "Go further" / "Idi dalje" (`scale_further`); the pictures are silent, and the two lines'
-  words are hidden from it (`hideFromAccessibility`, as a Pick tile's word), so the button carries no words beside its name.
+  words are hidden from it (`hideFromAccessibility`, as a picture tile's word), so the button carries no words beside its name.
   **A tap goes further** (the spec's "How far"): the round's thing one range further, and round again after its furthest
-  (`ScaleChoice.further`), saved, and the round started afresh on the same thing in the same form at the new range, never drawn
-  (`ScaleChoice.again`: a minor's harmonic round goes on as the harmonic), with the microphone opened again for it, as the staff stays on
+  (`ScaleChoice.further`), saved, and the round started afresh on the same thing in the same form at the new range,
+  whatever the chips say by then (`ScaleChoice.turnOf` with the round's form: a minor's harmonic round goes on as the harmonic), with the microphone opened again for it, as the staff stays on
   screen and no screen change reports it (`NotesViewModel.scaleFurther`). The round before ends as any replaced round does (its
   recording, a summary still waiting). The tap works before the first note, in a round and in the green second after the last note
   (Claude's call in the spec: the phone stands on a music stand while she plays, and a control that is off for part of a round is one
@@ -603,52 +615,6 @@ built and not ruled"; the user has not seen the built screens on a phone.
   and is no wider than the row's 76 dp height lets it be at its shape, so on a tablet's wider row it stands in the middle (Claude's call
   that day). The summary's headline has the row to itself and is centered in it, where at the row's start it left the row's end empty
   (Claude's call that day; the notes games' headline beside their Pick is as it was).
-- **Pick's button, the tray** (since 2026-12-08, `ScalePickTray.kt` and `ScalePickTrayGeometry`; spec "The hero row upright" and "The
-  tray"; until then "🎒 Pick" at the hero row's end over a bead for each of up to five things and a plain "…" bead, `MAX_KEY_BEADS`; the
-  user, "it should show everyhting that has been selected so user knows what is picked": four kinds, and a bead "G" may be the scale, the
-  arpeggio, the chromatic scale or the seventh). The question and the summary have two rows where the hero row stood (`ScaleRowAndTray`):
-  the hero row, the whole width, and under it the tray, as wide, its face 8 dp under the name button's shadow and with as much room under
-  its own shadow as the hero row keeps under the notes games' Pick, so the card stands as far under it. That is 72 dp more than before,
-  which the card gives up. The tray is one button, a
-  `ChunkyButton` with the name button's 60 dp face and 4 dp of shadow, and a tap anywhere on it opens Pick: no bead is tapped by itself.
-  A screen reader hears one button, "Choose scales" (`choose_scales`, as Pick was named); the word and the beads' labels are hidden from it
-  and the emoji and the ring say nothing. While Pick is open the tray's row is not there: the picker's title row and card stand as built.
-  Inside, from the start: the backpack, the word ("🎒 Pick", "🎒 Odaberi") at 16 sp, the drawing's size (the notes' Pick button's word is
-  20; Claude's call), a thin upright rule, then a bead for every chosen thing in Pick's order, scales, arpeggios, chromatic scales,
-  sevenths, each kind led by its emoji (🪜 🔺 🌈 🔻, the name button's, a picture in dp the size of a bead; a kind with nothing chosen shows
-  none), 12 dp of air before an emoji that does not begin a row and 4 dp between beads. There is no "…" and no figure: everything chosen is
-  always shown. A bead is in the color of the letter of the note on its sticker (a key's tonic, a
-  chromatic scale's first note, a seventh's key or root), solid once the thing is learned and pale before, with its label on it (a key's:
-  a major's capital, a minor's small, the user's wish, as the notes Pick has; a chromatic scale's and a seventh's the note, capital with
-  its sign, G, C♯, B♭, E♭; Croatian G, Cis, B, Es; "so it's color-blind friendly"). Beads of different kinds look alike, Claude's call in
-  the spec, and the kind's emoji before them tells them apart. A key's label is its whole one, its sign too (B♭, E♭, A♭, f♯; Croatian B,
-  Es, As, fis), since the final
-  review of 2026-12-03: the first letter alone made E and E♭, A and A♭, f and f♯ one bead, one color and one letter, and B♭ read "B",
-  which undid what the letters are for. A label wider than the room inside its bead's outline shrinks to fit, to 6 dp at the least, and
-  only one that cannot fit at that floor widens its bead into a pill (`PickBead`'s `fitBeadLabel`).
-  The thing being played wears a ring, the sun's yellow outside the bead's outline and an ink line round that, over its neighbors and
-  outside the bead's box so that it moves nothing: on the question the round's thing, on the summary the thing just played (Claude's
-  addition, shown in the drawing). The ring's two widths are the same share of every bead: 2 dp of yellow and 1.5 of ink round a 20 dp
-  bead (`RING_SUN`, `RING_INK`), 1.6 and 1.2 round a 16 dp one and 1.2 and 0.9 round a 12 dp one (`ringSun`, `ringInk`; 2026-12-08, as the
-  3.5 dp ring of the 20 dp bead lay 1.5 dp over each neighbor of a 12 dp bead across the corner's 2 dp gap, and now each ring reaches no
-  more than a tenth of a dp past the gap it stands in).
-  **The rows** (`ScalePickTrayGeometry.tray`, a plain function the JVM tests pin): 20 dp beads in one or two rows inside the face's own
-  60 dp. A choice that needs more rows gets 16 dp beads, 3 apart, in as many rows as it needs, and the button grows by what they are
-  taller than two rows of 20 (`growth`; all forty-two things make four rows on a 411 dp phone and the tray 34 dp taller). Beads of 16 dp
-  can be two rows, and then the button does not grow. A kind that fits a row starts the next one whole where what is left of this one
-  is too short; a kind longer than a row goes on in the next, which begins with a bead; a kind's emoji never ends a row. The beads' room
-  is the row less the tray's insets and its word (`beadsRoom`): about 256 dp on a 411 dp phone in English, about 176 on a 360 dp one in
-  Croatian. Since 2026-12-17 the insets, the beads and the gaps are counted in the screen's whole pixels, each rounded up
-  (`ScalePickTrayGeometry`'s `pixel`, from `LocalDensity`), as each is a padding, a width or a spacer the screen rounds: in plain dp a
-  French row of 186 dp was drawn 186.67 at 2.625 px a dp, its insets 0.71 dp wider, and ran 1.4 dp past its room at twice the text. The
-  beads keep their sizes; only where a row breaks can change. The word has a room of its own, its width at the text's normal size, so larger text shrinks the word into it (`PickWordFloor`
-  at the least, in dp) and never takes the beads' room; the beads and the emoji are sizes in dp. A grown tray keeps the corners of the 60 dp
-  face, 30 dp, rather than half-circle ends (Claude's call that day: with half-circle ends a bead stood 5.1 dp into the outline with
-  everything chosen at 360 dp in Croatian).
-  **The tab's least height** for the scales game's question and summary is 602 dp plus the tray's growth (`OpenGame`; Find, Hear and Hold
-  keep 602), so the staff's card is never less than at 602 dp with a tray of its own height: 304 dp, where the tallest round (B♭ major or b
-  minor over two octaves) needs 222 for its 16 dp. A phone shorter than that scrolls the tab, as it does under 602 dp. The summary keeps
-  its own fit rule, the trophy giving way first. The notes games' and Hold's Pick button (`PickButton`, `PickShell`) are as they were.
 - **The card and the staff** (`ScaleStaff`, `ScaleStaffGeometry`). The card is padded 0, the staff keeps its own 10 dp margins and
   is as wide as the card: 371 dp on a 411 dp phone and 320 on a 360 dp one (the card's outline does not inset it). The staff is drawn at
   real proportions on its own space: a line gap of at most `MAX_LINE_GAP`, 16 dp since 2026-12-08 (10 until then), is the staff space,
@@ -710,9 +676,10 @@ built and not ruled"; the user has not seen the built screens on a phone.
   the corner by 2.75 dp where the 7 dp dot cleared it by 1.99, and a long row still ends in 7 dp dots.
 - **The end.** 1200 ms after the last note (`FEEDBACK_MS`, so "🎉 That's it!" is seen first) comes the summary: the trophy, which says the
   first tries over the notes to a screen reader (`headlineFor(score, of)` gives the headline, in the hero row, one shared `SummaryHeroRow` with the notes
-  game's: beside Pick there, alone and centered here since 2026-12-08, with the tray under it), the thing's sticker large (88 by 100 dp, larger than the notes' largest key) with its color
+  game's: beside Pick there, alone and centered here since 2026-12-08), the thing's sticker large (88 by 100 dp, larger than the notes' largest key) with its color
   rising from where the round began, and Again.
-  No number, no sound. A round that ends saves the thing's sticker, logs `notes.scale_round`, ends the recording and closes the microphone.
+  **Again plays the same thing again**, in the same form and range (since 2026-12-22; it drew the next thing until then), and the ⬅️ is the
+  way to another. No number, no sound. A round that ends saves the thing's sticker, logs `notes.scale_round`, ends the recording and closes the microphone.
 - **The sticker** (`ScaleProgress`, stored per thing, never reset): a round with no shown note fills a fifth of its thing's sticker; a
   round with a shown note takes a fifth back, never below empty; at five fifths the thing is learned and stays learned (a known note of
   the notes' book loses nothing either), with a star over its corner. Since 2026-12-04 a key's scale and its arpeggio are two stickers,
@@ -723,109 +690,89 @@ built and not ruled"; the user has not seen the built screens on a phone.
   the final review's point that skipping a note was credited as unheard, so an arpeggio played G–D–G–D–G still filled a fifth in a
   memory game; taking one back would make the phone's miss hers). Until then such a round filled a fifth. A scales round adds nothing to
   the notes' sticker book; its things have their own. The sticker is a picture: no count on it.
-- **Pick** (since 2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`, "Pick"; on 2026-12-03 one card of key stickers, a rule
-  and three labeled rows of chips, Play, Minor as and How far) swaps the staff for the picker in place, as the notes picker does, and has
-  two levels: the user's "ok" on the drawing of 2026-12-04. Turned down the same day: a third chip, "More", in the Play row, opening a
-  second page of the eight new things (the user: "looks very packed"), and a fifth tile on the grid for them (dropped in the design the
-  user okayed: every child would see a tile most will not need for years, the tiles would be a third shorter, the grid would scroll on
-  the smallest phones, and the games to come want that room). Gone from Pick: the Play row, the How far row and the rule over them.
-  - **The four pictures** (`ScalePictures`): Pick opens on them every time. The hero row's title is "🎒 What shall we play?" / "🎒 Što
-    sviramo?" alone (as the notes picker's, Pick is not beside it). Four tiles, two by two in the card over OK, one for each kind
-    (`ScaleKind`): "🪜 Scales", "🔺 Arpeggios", "🌈 Chromatic", "🔻 Sevenths" / "🪜 Ljestvice", "🔺 Akordi", "🌈 Kromatske", "🔻 Septakordi".
-    A tile is the grid's tile (`PictureTile`, which the grid's `GameTile` and Pick's tiles share; the grid stayed the same to the byte): a
-    small staff with a few heads (the grid's `MiniStaff`, no slot; a fixed drawing, not her choice: G A B C D for scales, G B D G for
-    arpeggios, G G♯ A A♯ with their sharps for chromatic, D F♯ A C for sevenths), its emoji and word, the word shrinking to `WordFloor`
-    with the emoji in it as the grid's tiles have theirs, and under them the beads of what is chosen in it, 20 dp, as many as the tile
-    holds, the last of them the plain "…" bead when more are chosen (five and "…" at 411 dp, four and "…" at 360; a tile with no more
-    things than it holds shows them all), or one empty dashed bead when nothing is. A screen
-    reader hears a tile as a button named by its word and the spoken names of what is chosen in it ("Arpeggios: G major arpeggio, E minor
-    arpeggio", `scale_tile_spoken`, no count), or by its word alone. OK, the ⬅️ (named "Back to the game" there) and the phone's Back
-    close Pick.
-  - **A page** (`ScalesPage`, `ScalesPicker.kt`): a tile opens its kind's page, titled with the tile's emoji and word, which holds that
-    kind's stickers and nothing else, each a `ScaleSticker` in its note's letter's color that fills as she learns it, an off one a dashed
-    box as the notes picker's off keys are. Scales: the majors' line and the minors' (the nine majors C G D A E F B♭ E♭ A♭ and the eight
-    minors a e b f♯ d g c f; Croatian C G D A E F B Es As and a e h fis d g c f), and right under them the one row of chips **Minor as**
-    (natural, harmonic, melodic: any, at least one; one choice for every minor scale). Arpeggios: the same two lines of the keys'
-    arpeggios, nothing else. Chromatic: one line of four under "Start on" / "Kreni od" (G D C♯ F; Croatian G D Cis F). Sevenths: three
-    under "Dominant, in" / "Dominantni, u" (G A B♭; Croatian G A B) and one under "Diminished, start on" / "Smanjeni, kreni od" (E♭; Es).
-    A short page's labels are too long for the rows' column and stand over their lines, one size a page (`overLabelSize`), 10 dp over
-    them so a learned sticker's star stays off the words; the lines stand in the middle of the room over OK. OK, the ⬅️ (named "Back to
-    the pictures" there) and the phone's Back go back to the four pictures. A screen reader hears an arpeggio's sticker as one ("G major
-    arpeggio").
-  - **Choosing.** A choice applies as it is tapped and is saved; a change starts a fresh round, and opening Pick or a page starts
-    nothing. At least one thing stays chosen over the four pages together, so a tap on the last one does nothing (as on the notes
-    picker's last note), and a page may be empty; the last form of the minor stays on. The microphone stays closed under both levels.
-  - **Always the four pictures.** No way out of Pick leaves a page open: OK, the ⬅️ and the phone's Back go from a page to the four
-    pictures and only from there out, and leaving the game for the grid takes the page with it. So nothing sets the page back when Pick
-    opens (`ScalesPickSidewaysTest`'s `scales_pick_always_opens_on_the_four_pictures` pins it, every way out, upright and on its side).
-    A turn of the phone keeps the page (`scalePage`, kept beside `choosingNotes` in `OpenGame`).
-  - **A double tap.** Each level sees no touch for a double tap's time after it comes up (`Modifier.seesNoTouchForADoubleTap`, the grid's
-    guard, "The two games"): a tile opens its page where a sticker then stands under the finger, and a page's OK stands where the four
-    pictures' OK does, so the second tap of a double tap would switch a sticker or close Pick (Claude's call of 2026-12-04). The ⬅️ and
-    the phone's Back are not held back.
-  - **Sizes.** Every level counts its own height to the dp and fits the tab's minimum, 602 dp, where the card is 430 dp tall, with
-    nothing scrolling and every word whole at twice the text, in both languages. A sticker is one size on every page: as wide as the key
-    pages' lines give, six to a line on a 411 dp phone and five on a 360 one (the short pages show the same stickers, as the drawing has
-    them, though their room would give wider ones: Claude's call), and as tall as its page leaves, in whole dp, from 34 to 46. Every page's
-    stickers are 46 at the tab's minimum since the Play and How far rows went (36 there on 2026-12-03, when 46 needed a card of about 470
-    dp, which the user's Galaxy A55 has). Claude's calls where the drawing differed: the app's 84 dp OK (the drawing's 54), chips 32 dp
-    tall (34), and a tile's beads 20 dp (22), so a tile holds the drawing's count. Since the final review of 2026-12-03
-    every sticker and chip takes a tap in 48 x 48 dp at least with its drawing and the layout unchanged (`HitAreas`): Compose gives a
-    touch that lands on no target to the nearest one whose `ViewConfiguration.minimumTouchTargetSize` around it holds it, and the picker
-    sets that size to a sticker and its gap (48 at least), and to 48 for the chips, so two stickers' areas meet halfway across the gap
-    between them. A chip reaches 8 dp over its drawing and a sticker 4.5 dp under its own, so the chips stand `FORMS_GAP` (10 dp, room
-    for what a layout rounds included) under the minors' last line and the two areas never meet at any density (2026-12-07, found on the
-    emulator: with the 6 dp gap of 2026-12-04 they met by 2.5 dp, and a tap 6 dp over "natural" took the C minor sticker 3.9 dp over it,
-    the nearer; `ScalesPickerGeometryTest` works the gap out at every density, `NotesScreenTest` reads the areas). The row labels are one size, 13 sp, growing with the phone's text, and the three (Major, Minor, Minor as) shrink
-    together to the size the longest needs (two lines at most, whole words, 9 dp at the least). Until the final review of 2026-12-03 the
-    size was 13 dp at every text size.
+- **The steps** (since 2026-12-22; Pick, a picker over the game, from 2026-12-03 until then): the grid, the four pictures, the stickers of
+  one kind, the game. The view model holds the step (`ScaleUiState.page`, the kind whose stickers are open, and `playing`), so a turn of
+  the phone or another language keeps it and a round its played notes. The ⬅️ and the phone's Back go one step back (`scaleBack`), also in
+  the green second after the last note, where the sticker's new fill is kept and no summary follows her out. Leaving the tab closes
+  everything.
+  - **The four pictures** (`ScaleKindTiles`, `ScaleKinds.kt`): the 🪜 Scales tile opens on them every time; no round starts and the
+    microphone stays closed. The title "🎒 What shall we play?" / "🎒 Što sviramo?" stands beside the ⬅️. Four tiles, two by two straight on
+    the page in the grid's size and look (`TileRows`, `GridTile`, `GameGrid.kt`; the grid stayed the same to the byte): "🪜 Scales",
+    "🔺 Arpeggios", "🌈 Chromatic", "🔻 Sevenths" / "🪜 Ljestvice", "🔺 Akordi", "🌈 Kromatske", "🔻 Septakordi", each under a small staff
+    with a few heads (`MiniStaff`, no slot; a fixed drawing: G A B C D for scales, G B D G for arpeggios, G G♯ A A♯ for chromatic,
+    D F♯ A C for sevenths). A screen reader hears a button named by its word. Turned down on 2026-12-04 and still so: a chip "More" (the
+    user: "looks very packed") and a fifth tile on the grid (every child would see a tile most will not need for years, and the tiles would
+    be a third shorter). Dropped on 2026-12-22, the spec's approach A: a tile a kind on the grid, seven in all (the grid scrolls upright, a
+    tile is 67 dp wide on a 640 dp phone on its side, and the list stays).
+  - **The stickers** (`ScaleStickers`, `ScaleStickersGeometry`): a kind's page, titled with its emoji and word, holds every sticker of that
+    kind, each a `ScaleSticker` in its note's letter's color, filled as far as she knows it, with its star when learned. **A tap on one
+    plays it** (`playScale`); none is on or off. A screen reader hears a button named by the thing's spoken name ("G major",
+    "G major arpeggio"), no longer a switch (`a_sticker_fills_as_its_thing_is_learned_and_is_a_button_named_by_it`). The labels stand over their lines (`stickerGroups`, the one place the groups are said):
+    Major (C G D A E F B♭ E♭ A♭) and Minor (a e b f♯ d g c f); for the chromatic scales "Start on" (G D C♯ F); for the sevenths "Dominant,
+    in" (G A B♭) and "Diminished, start on" (E♭). Croatian writes C G D A E F B Es As and a e h fis d g c f.
+  - **Minor as** stands under the minors on the scales' page alone (`ScaleKind.hasForms`): one choice of three, natural, harmonic or
+    melodic, for every minor scale, read when a minor's sticker is tapped (any number of them until 2026-12-22). A tap on a chip plays
+    nothing; it is saved. A screen reader hears one of three, chosen or not.
+  - **A double tap.** The pictures, the stickers and the round each see no touch for a double tap's time after they come up
+    (`Modifier.seesNoTouchForADoubleTap`, the grid's guard, "The two games"): a sticker may stand where the tile stood, and on its side the
+    name button can lie under the sticker, where a second tap would change and save the range. In a round the guard is on the hero row
+    upright, on the card on its side and, Claude's call, on the microphone card. The wait is `OpenGame`'s, one a step, above both layouts, so
+    a turn, Again and the name button start none (`a_turn_does_not_start_the_wait_again`). The ⬅️ and the phone's Back are never held back: `guard` goes to
+    `NotesSideways`, `ScalesSideways` and `ScalesChoosingSideways` by name, as two `Modifier`s handed over by place once put it on the whole page (found on the emulator, 2026-12-22,
+    `ScaleStepsTest`'s `the_steps_and_the_way_back_on_its_side`).
+  - **Sizes.** Nothing scrolls at 360 x 602 dp or at 640 x 360 on its side, and every word is whole at twice the text in all six languages.
+    Upright five stickers stand in a line, 61 dp wide on a 411 dp phone and 50 on a 360 dp one, 48 to 54 tall: the page counts its own
+    height and the stickers take what is left (34 to 46 dp tall and up to six in a line until 2026-12-22). The labels are one size a
+    page, Minor as too: 13 sp, growing with the phone's text, and shrinking together to the largest size at which each stands whole on one
+    line, 9 dp at the least (`labelSize`). The chips are 32 dp tall, one size of word. Every sticker and chip
+    takes a tap in 48 x 48 dp at least with its drawing unchanged (`HitAreas`): Compose gives a touch that lands on no target to the nearest
+    one whose `ViewConfiguration.minimumTouchTargetSize` around it holds it. No chip's area meets a sticker's (found on the emulator,
+    2026-12-07: a tap just over a chip went to the sticker over it): `ScaleStepsTest` holds it
+    (`every_tap_area_is_48_dp_and_no_chips_meets_a_stickers`, and with real taps
+    `a_tap_just_outside_a_chip_takes_it_and_one_between_two_stickers_plays_one_upright` and `_on_its_side`). Upright the label Minor as
+    stands between the minors and the chips; on its side only `ScaleStickersGeometry.GROUP_GAP` (10 dp) parts them, and a chip's area
+    reaches 8 dp over its drawing: do not make that gap smaller without that test. A sticker's area is 1 dp wider than its share of the
+    line (`HitSlack`): sizes come to whole pixels, which left a hairline between two stickers that took no tap (2026-12-22).
 - **Where each round starts and what a fresh install has.** Each key's tonic at its lowest on the flute, C4 to B4 (`ScaleKey.tonic`), but
   C major over one octave from C5 (low C is hard for a beginner; the site's scale files start there too) and over a twelfth or two
   octaves from C4, scale and arpeggio alike. C minor starts on C4 over one octave (Claude's call: the spec's C5 exception is C major's
   alone, and a child choosing C minor is past the first year). Since 2026-12-04 a chromatic scale starts on its note, G4, D4, C♯4 or F4;
   a dominant seventh in G, A or B♭ (in the key of G4, A4 or B♭4) starts on the key's dominant, D4, E4 or F4, and ends on the key's tonic;
-  the diminished seventh starts on E♭4. A fresh install has the G major scale, natural, one octave. A minor's arpeggio is one, the
-  natural minor's, whatever forms are chosen. Every chosen thing is a turn, a minor scale one for each chosen form. The next round is
-  drawn at random from the turns (`ScaleChoice.turns`, in Pick's order, `ScaleItems.ALL`, and the forms in theirs, never the order a set
-  iterates), never the one just played (the same thing in the same form) when there is a choice, from a seed of its own so a kept round
-  replays.
+  the diminished seventh starts on E♭4. A fresh install has the natural minor and everything over one octave. A minor's arpeggio is one, the
+  natural minor's, whatever the form chosen. The round is the thing whose sticker she
+  tapped (`ScaleChoice.turnOf`); nothing is drawn at random since 2026-12-22, so a round has no seed.
 - **How far** (2026-12-04, the spec's "How far"): each thing keeps its own range, one octave until she changes it on the name button. A
   scale, an arpeggio and a chromatic scale go one octave, a twelfth or two octaves (the chromatic scale's twelfth is Claude's call in the
   spec, so its button behaves as a scale's), a seventh one octave or two (`ScaleNotes` refuses a seventh over a twelfth); a minor key's
-  scale has one range for all its forms. A range is kept while its thing is switched off. On 2026-12-03 one range served every key, and
+  scale has one range for all its forms. On 2026-12-03 one range served every key, and
   she changed it back and forth by hand.
-- **Stored by name, never renamed or reordered** (since 2026-12-04): the chosen things under `scale_keys` (the scales, as on 2026-12-03),
-  `scale_arpeggios`, `scale_chromatic` and `scale_sevenths`; `scale_forms`; each thing's range when it is not its first under
-  `scale_ranges` (`<KIND>/<name>:<SPAN>`, so `ScaleKind`'s names are stored too); the stickers under `scale_progress` (the scales', as
-  before), `scale_arpeggio_progress`, `scale_chromatic_progress` and `scale_seventh_progress`. A thing is stored by its name within its
-  kind: a key's scale and its arpeggio by the `ScaleKey`'s name, a chromatic scale and a seventh by their own (`ChromaticScale`,
-  `SeventhChord`), each list append only (`ScaleChoiceTest` pins the keys' names, `ScaleItemTest` the others' and `ScaleKind`'s).
-  `ScaleChoice.decode` and `ScaleProgress.decode` look names up in the lists, never `valueOf`, and drop a name this build does not know; a
-  page's set never stored is its default (the G major scale for the scales, nothing for the others), one stored empty stays empty, and
-  only when all four come out empty is the choice the fresh install's; a range that does not parse, or one its thing cannot take, is
-  dropped, and the thing goes its first (`rangeOf`). `scale_play` and `scale_span` (scale and/or arpeggio, and one range for every key,
-  2026-12-03) are read and written by nothing since 2026-12-04, and their names are never used again, as `notes_game`. No migration
-  was needed (the build of 2026-12-03 is in no release): `scale_keys`, `scale_forms` and `scale_progress` keep their meaning and are read
-  as before, and `scale_play` and `scale_span` are ignored (`SharedPreferencesSettingsStoreTest`,
-  `a_choice_stored_by_the_build_of_2026_12_03_reads_as_those_keys_scales`).
+- **Stored by name, never renamed or reordered** (since 2026-12-04): `scale_forms`, a set that holds the one form since 2026-12-22; each
+  thing's range when it is not its first under `scale_ranges` (`<KIND>/<name>:<SPAN>`, so `ScaleKind`'s names are stored too); the stickers
+  under `scale_progress` (the scales'), `scale_arpeggio_progress`, `scale_chromatic_progress` and `scale_seventh_progress`. A thing is
+  stored by its name within its kind: a key's scale and its arpeggio by the `ScaleKey`'s name, a chromatic scale and a seventh by their own
+  (`ChromaticScale`, `SeventhChord`), each list append only (`ScaleChoiceTest` pins the keys' names, `ScaleItemTest` the others' and `ScaleKind`'s). `ScaleChoice.decode` and
+  `ScaleProgress.decode` look names up in the lists, never `valueOf`, and drop a name this build does not know; a range that does not
+  parse, or one its thing cannot take, is dropped, and the thing goes its first (`rangeOf`). **A phone from 2.2.0 or 2.2.1** keeps every
+  sticker and range; of several forms it had on, the first in the chips' order is the one chosen, and a set with none this build knows reads as the natural minor
+  (`a_phone_from_2_2_0_keeps_its_stickers_and_its_ranges`). The chosen things' keys (`scale_keys`, `scale_arpeggios`, `scale_chromatic`,
+  `scale_sevenths`) are read and written by nothing since 2026-12-22, as `scale_play` and `scale_span` since 2026-12-04: they stay on the
+  phone and their names are never used again.
 - **Recordings** (debug builds only): every round is kept as Hold's are, in `sessions/<time>-scale/` (`FileSessionRecorder.SCALE_SUFFIX`),
   its audio, its frame table (`SCALE_HEADER`) and its log, twenty of each kind, for replay on the laptop (`ScaleReplay`) and for sweeping
   the stray window (`StrayWindowSweepTest`): the `sessions` skill, "A scale round". A recording of a round is a child's playing and is
   never committed (the repository is public).
 - **What was checked, and what is open.** Two gates of the plan were Claude's checks against the user's picked drawings (the screen's
   staff, and the sideways pages at 915, 800 and 640 dp), made on 2026-12-03; they passed after the staff was redrawn at real proportions
-  and after the ninth sticker's pixel squeeze at 640 was fixed (`ROW_SLACK`, "Sideways" below). The user had not seen the built
+  and after the ninth sticker's pixel squeeze at 640 was fixed (that picker's `ROW_SLACK`, gone
+  with it on 2026-12-22; today's lines are never squeezed, "Sideways" below). The user had not seen the built
   screens then.
   **Open for the user, each with a recommendation:** (1) the staff's size: answered on 2026-12-08, the user wanting it bigger, and it is 16 dp
   now (above; the grid had freed 75 dp, so the card was tall around a staff of 40 dp, and width, not height, limits how many notes stand in
-  sight); (2) the chips' 32 dp height (touch size): kept for the child's phone test; (3) whether the shared tracker should take the three-frame
+  sight); (2) the chips' 32 dp height (touch size, 48 dp to the tap): kept for the child's phone test; (3) whether the shared tracker should take the three-frame
   median (above); (4) the scales whose lowest note is C4 to E4, open to a voice at C4 or D4 (above); (5) the Croatian words below.
-  The Pick of 2026-12-04, the name button and a long round's dots were Claude's checks against the drawing the user okayed, on the JVM's
-  pictures (which draw no 🪜), at the gates of that build. The user approved that flow from true-size drawings laid over pictures of the
-  built screens and has not seen the rebuilt Pick on a phone. The same holds for 2026-12-08: the 16 dp staff, the tray and the
-  larger dots were built from the drawings the user answered "A" to and approved as a design, and the corner on its side is Claude's call
-  ("As built and not ruled"); the user has not seen them on a phone.
-  The child has not yet played the scales game at all: her first rounds are this Pick's test too. **Seen on the emulator on 2026-12-07:** the 49 dots at 360 dp (5.9 dp and 0.6 apart) read there as on the JVM's
+  The name button, the 16 dp staff and the larger dots were built from drawings the user okayed; the screens of 2026-12-22 the user saw on
+  the emulator. **Open after 2026-12-22:** whether the child finds three taps too many, and whether the surprise is missed.
+  **Seen on the emulator on 2026-12-07:** the 49 dots at 360 dp (5.9 dp and 0.6 apart) read there as on the JVM's
   picture, the rings of the notes to come a fine chain; the 🌈 stood 1.9 dp over the bars in the name button and is drawn smaller since
   (above, "The hero row"). **Open, for the user:** the empty bars by night are there but faint (outlined in the border's color, about
   1.3 to 1 against the raised navy; 1.5 to 1 against the white face by day). The listening did not change for
@@ -943,8 +890,7 @@ shares sideways is in `../DESIGN.md`), and arranged for the two games on 2026-11
 true-size drawings and the emulator shots of the built screens are in
 `.superpowers/sdd/2026-11-07-notes-hear-and-sticker-book/task-11-drawings/`, local only). `OpenGame` (the open game, which
 `NotesContent` shows in place of the grid) keeps
-`choosingNotes` above the branch, so the picker stays open when the phone turns (and the scales game's Pick its page, `scalePage`,
-since 2026-12-04), and then, when `LocalSideways`, hands
+`choosingNotes` above the branch, so the picker stays open when the phone turns (the scales game's step is the view model's), and then, when `LocalSideways`, hands
 over to `NotesSideways` (`NotesSideways.kt`). The phone is in the hand here, not on a stand. One layout, three screens,
 and **the round ⬅️ heads the right column on all of them** (since 2026-12-03, `GameBackKey`, the upright key, 48 dp, in
 the same place on the question, Hold's question, the picker and the summary; the grid took the choosing of games, and the
@@ -1000,7 +946,7 @@ fingering (205 to 340 dp) on the right, the balloon at 1.2, 1.1 and 0.84 of its 
 - **Which notes?** The ⬅️ (which closes the picker and is named "Back to the game"), Sound, OK low in the column; the title
   and the same rows as upright in the card, with bigger keys (78 x 62, shrinking to fit: about 72 at 800 wide, 48 at 640),
   the same `NoteKey`s with their fill and star (the upright key's name and star: the bigger key does not grow them). The
-  ten places hide here. The title is `SidewaysPickerTitle`, the scales Pick's too, one look since 2026-12-19 (the user's
+  ten places hide here. The title is `PickerTitle`, the scales game's pictures' and stickers' too, one look since 2026-12-19 (the user's
   yes): the backpack a 30 dp picture (32 sp before, which doubled at the largest text) and the words shrinking to
   `PickerTitleFloor` (`WordFloor` before).
 - **End of the round.** The trophy hopping on the left of the card beside the headline, and under the headline the
@@ -1017,8 +963,8 @@ fingering (205 to 340 dp) on the right, the balloon at 1.2, 1.1 and 0.84 of its 
   (`SidewaysGeometry.pickDotSize`).
 - **Scales** (2026-12-03, `ScalesSideways.kt`, `ScalesSidewaysGeometry`; drawn at 915 x 411, 800 x 360 and 640 x 360 dp and checked by
   Claude against the spec's "as Hold's sideways page" and this section's rules; the staff's size is as upright's, settled on 2026-12-08).
-  The same three screens in the shape of Hold's page (`SidewaysPage`): the card from the rail to the column, and in the column the ⬅️ at its head
-  and Pick (question and summary) or OK (picker) low. Every number is counted from the card's inside, the page's card less its 3 dp
+  In the shape of Hold's page (`SidewaysPage`): the card from the rail to the column, and in the column the ⬅️ at its head and, on the
+  summary, Again low. Pick stood low in it until 2026-12-22; its room stays empty. Every number is counted from the card's inside, the page's card less its 3 dp
   outline: 677 x 389, 586 x 338 and 426 x 338 on the three phones.
   - **The question: the staff beside the words at a card of 573 dp or more inside, over them below it** (`stacked`: the staff's
     `STAFF_WANT`, 346, 10 and 12 dp of air and the words' least, 205, the chart's and Hold's). So 915 and 800 stand beside and 640 over.
@@ -1037,58 +983,15 @@ fingering (205 to 340 dp) on the right, the balloon at 1.2, 1.1 and 0.84 of its 
     and a chromatic scale's 49 keep 7 dp, about 1 apart, across 394 dp. On the phones with the words under the staff, 640 x 360 and the
     cutout's 595 dp, the card has 218 dp for the staff after the dots' taller strip, which gives the tallest rounds (B♭ major and b
     minor over two octaves) 15.6 dp, not 16; every other round and phone has its 16.
-  - **Pick in the column's corner** (since 2026-12-08, `SidewaysScaleCorner`, `ScalePickTrayGeometry.corner`; spec "A phone on its side"): Pick
-    stays in the column and grows with what is chosen, one rule on every phone (Claude's call: the first drawing put the tray under the
-    name button, but a narrow phone on its side has no height for one more row, and its staff would be smaller than before). The button is
-    the sideways Pick's own: its frame (`SidewaysGeometry.PICK_*`: 84 dp at the least, 30 dp corners, a 5 dp shadow) and its
-    backpack-and-word row (`SidewaysPickWord`, in `NotesSideways.kt`) are the notes games' too, so a change to either changes theirs.
-    Its face is as tall as its rows need, at least the 84 dp it had (with one thing chosen it is exactly that), and it spends 64 dp
-    besides its rows: the word's row of 33, the 4 under it and 13.5 over the word and under the last row (`CORNER_EDGE`, the room the
-    word's top corners need inside the 30 dp curve). The word's row stands 6 dp in from the face's sides, the notes games' Pick's
-    (`SidewaysGeometry.PICK_WORD_SIDE`). A word that fills the row at nearly its full size (Spanish "Elegir", Italian "Scegli", French
-    "Choisir") has a text box taller than its letters, whose top corners cross the curve by up to 1.2 dp; its letters stand 1.1 dp inside
-    the outline at the least (the emulator, 2026-12-18), so the test reads the ink (`NotesSidewaysTest`'s `inkOf`). From 2026-12-17 the corner
-    kept its word 9.5 dp in to clear the box, which drew Croatian "Odaberi" and German "Wählen" a tenth smaller than they shipped; the final
-    review of 2026-12-18 put it back. The word's row is the backpack's text box, which on a phone is 1.37 times its 24 dp,
-    32.9 (the JVM's is 1.2): counted as 29 until 2026-12-08, with a 15.5 dp edge, the row held the box to 29 on the emulator, cut the
-    backpack's foot and stood it 2 dp low against its word, which the notes games' button, whose row is the box, does not do; so the row is
-    33 and the edge 13.5, and the 64 dp and the table of bead sizes are as they were (`NotesSidewaysTest`'s backpack case reads both buttons
-    side by side by pixels). Under the word a row for each kind: the kind's emoji, then its beads, further rows under its first
-    bead. Three beads a row in the 116 dp column, two in the 100 dp one, at 20 dp (`ScalePickTrayGeometry.cornerRowsRoom`: the column less
-    `SidewaysGeometry.PICK_DOT_INSET`, 9 dp, either side). The beads are the largest of 20, 16 and 12 dp at which every row fits the room the button is measured in, so it never
-    reaches what stands over it or under it, the ⬅️ and Again.
-    **On the question** its foot stands on the column's foot, where Pick stood, and it grows upward; its face keeps 8 dp from the ⬅️. Seven
-    and thirteen things are 20 dp beads, and all forty-two are shown, at 16 dp on the 915 x 411 phone and 12 on the phones 360 dp tall.
-    **On the summary** it stands centered between the ⬅️ and Again and grows both ways: the room it is measured in is cut 13 dp over and under
-    (the 8 dp of air and the 5 dp shadow's room, `cornerAirOver`, `cornerAirUnder`), so the face keeps at least 13 dp from the ⬅️ and from
-    Again and its shadow at least 8 dp from Again, and the ⬅️ and Again stand where they did. In a window 411 dp tall seven things are 20 dp beads,
-    thirteen 16, and all forty-two are shown at 12 dp. In one 360 dp tall seven things are 16 dp beads, thirteen are 12 dp and shown whole,
-    and forty-two keep five rows of 12 dp beads and end in one plain "…" bead, after the last thing kept where its row has room for one more
-    cell and in the last cell's place where it has not, and never where nothing is left out. That is the one place the choice is not shown
-    whole (Claude's call). A tap anywhere on the button opens Pick, and a screen reader hears "Choose scales".
-  - **Pick** (since 2026-12-04, `ScalesPickerSideways`; one card of the scales' rows on 2026-12-03): upright's two levels in the card,
-    the ⬅️ at the column's head and OK low in it; OK does what upright's does, from a page to the four pictures and from them out of
-    Pick. A level's title stands in the card in one place on every level (`PickTitleOnItsSide`: its emoji a 30 dp picture, the words 40
-    dp tall). **The four pictures** stand in one row (`ScalePicturesRow`), 8 dp in from the card's inside and 8 apart, each tile a
-    quarter of that less the gaps, as tall as the room. On its side a tile's emoji stands over its word as a 24 dp picture, the bare word
-    under it (Claude's call of 2026-12-04: beside the word, "🔻 Septakordi" needs 80 dp at the 12 dp floor, more than a tile has at 640 dp
-    or on the cutout's 595; over it, the word has the tile's width less 6 dp of air a side and stays whole and larger, at 20 sp on the
-    wide phones); its staff is drawn whole at the tile's scale (`tilePictureScale`: 1.36 times at 915 dp, 1.14 at 800, 0.75 at 640, 0.65
-    at 595, as the grid's sideways pictures are, `PictureAtScale`), and its beads are as many as its width holds (six, five, three and
-    two). **A page** has its title and upright's pieces under it: the scales' and the arpeggios' pages the nine majors in one line and the
-    eight minors in one; the stickers as wide as the room beside the label gives, at most 56 dp (34 at 640, 51 at 800, 56 at 915), and
-    as tall as the card's height leaves (34 to 46). The scales' page keeps Minor as at the card's foot, as the one card of 2026-12-03 had it
-    (its pictures are that card's to the byte), where upright it stands right under the minors. A layout rounds each of the
-    nineteen children of a sticker line to whole pixels, which at the 800 x 360 test window's 1.5 px a dp cost 5 dp and squeezed the ninth
-    major (46 dp for 51, found while building): the column is `ROW_SLACK` (12 dp) wider than its line, the title and the chips leave
-    that free at their end so that they end where the stickers do, and the column is moved half of it right so that the line stands in the
-    middle (pinned by the bounds on screen). At 595 x 360 (the cutout's) the stickers are 29 dp wide. The short pages' lines stand in the
-    middle of the room under the title, their stickers the key pages' size (one sticker on every page, as upright), which looks sparse on
-    the wide phones: seen and left. Each level takes no touch for a double tap's time after it comes up, its card and OK both, since OK
-    stands in one place on both levels (each level in `key(page)`, so the wait starts again on every change of level); the ⬅️ and the
-    phone's Back are not held back, and the ⬅️ is "Back to the pictures" on a page. The name button stands where the name stood and goes
-    further as upright. Nothing scrolls at 640 x 360 and every word is whole at twice the text, in both languages.
-  - **The summary:** the trophy and the thing's sticker in the card, the ⬅️ at the head of the column, Pick (the corner above) and Again low.
+  - **The four pictures** (since 2026-12-22) stand in one row straight on the page under their title, no card behind them (Claude's
+    call, shown to the user: the grid's tiles have none). Each tile is a quarter of the row less the 8 dp gaps and as tall as the room. Its
+    emoji stands over the bare word as a 24 dp picture (Claude's call of 2026-12-04: beside the word, "🔻 Septakordi" does not fit a tile at
+    640 or 595 dp), and its staff is drawn whole at the tile's scale (`tilePictureScale`, `PictureAtScale`).
+  - **The stickers** stand in the card, their title at its top: the nine majors in one line and the eight minors in one, their labels over
+    them, 64 dp wide at 915, 57 at 800 and 39 at 640 (34 at the cutout's 595), 48 to 54 tall. Minor as stands beside its chips, as the
+    height is short. The short pages use the same size of sticker, which looks sparse on the wide phones: seen and left. Stickers and gaps
+    come to whole pixels, so a line may be a pixel or two longer than its block and is never squeezed (the ninth major was, 2026-12-03).
+  - **The summary:** the trophy and the thing's sticker in the card, the ⬅️ at the head of the column and Again low.
   - Nothing scrolls at 360 dp tall or more; the width goes to size and air, not to more things (`ui/DESIGN.md`, "Sideways").
 - For an adb or `uiautomator` driven check: the bounds of the "Staff position N" nodes are not the drawn
   bands (the lowest and the top one carry the staff's margins and are taller, upright too), so a tap at a node's center can land in the
@@ -1112,7 +1015,7 @@ Tag `LogTags.NOTES`, through `Logger` like the others (root CLAUDE.md, "Logging 
 - `notes.round` (`game`, `notes`: how many notes are chosen, `score`, `bestStreak`, `millis`) at `d`, when a round ends.
 - `notes.known` (`midi`) at `i`, the one time a note reaches 8.
 - `notes.game` (`game`: `find`, `hear`, `hold` or, since 2026-12-03, `scales`) at `i` when a tile opens a game; `notes.grid` (`via`: `back_key` for the
-  on-screen ⬅️, `back_button` for the phone's Back, `not_now` for Hold's microphone card) at `i` when the grid comes back
+  on-screen ⬅️, `back_button` for the phone's Back, `not_now` for Hold's microphone card; the scales game's goes to the stickers since 2026-12-22) at `i` when the grid comes back
   (since 2026-12-03). Leaving the tab closes the game and logs no `notes.grid`: the child did not choose it. Both sit beside
   `notes.round`, which keeps the game's name in capitals (`game=HEAR`). `notes.game` comes before the `notes.phrase` a Hear
   round draws as it opens (`openGame` logs it first), so the log reads in the order it happened.
@@ -1125,13 +1028,16 @@ Tag `LogTags.NOTES`, through `Logger` like the others (root CLAUDE.md, "Logging 
 - The scales game (since 2026-12-03; the names and fields are stable, the spec names these four): `notes.scale` (`key`: the thing's
   stored name since 2026-12-04, a `ScaleKey`'s for a key's scale and for its arpeggio, which `shape` tells apart, `FROM_G` or
   `DOMINANT_IN_B_FLAT` for a chromatic scale or a seventh; `mode`, `MAJOR` for a chromatic scale or a seventh, which do not read it;
-  `shape`, `span`, `notes`: the written notes as MIDI numbers, space-separated) at `d` when a round is drawn, one per
-  round, whether or not she hears it (a round replaced unseen is as in Hear's `notes.phrase`); `notes.scale_note` (`index`, `wanted`: MIDI,
+  `shape`, `span`, `notes`: the written notes as MIDI numbers, space-separated) at `d` when a round starts, one per
+  round, also one that comes up under the microphone card; `notes.scale_note` (`index`, `wanted`: MIDI,
   `heard`: MIDI, or `none` when the phone did not hear it, `mark`: `first`, `second` or `shown`) at `d` for each note credited (one frame
   can credit two: a note not heard, then the one she played); `notes.scale_round` (`first`: first tries, `shown`, `notes`) at `i` when the
   last note is played; `notes.scale_error` (`message`, with the exception) at `w`, the microphone failing. Since 2026-12-04 one more,
   `notes.scale_far` (`key`, `shape`, `span`: the thing and its new range) at `d` when the name button is tapped, then the fresh round's
-  `notes.scale`. The scales microphone's
+  `notes.scale`. Since 2026-12-22 a round's `notes.scale` comes at a sticker's tap, Again or the name button, not at the tile, and one more
+  event is there, `notes.scale_list` (`kind`: the `ScaleKind` in lower case, `via`: `back_key`, `back_button` or `not_now`) at `d` when the
+  stickers come back from a round, its summary or the microphone card. The step from the stickers to the pictures logs nothing, the one
+  from the pictures to the grid `notes.grid`; a picture's tap and a chip log nothing. The scales microphone's
   opening and closing are not logged, and the game writes no `notes.round`. A debug build also keeps each round, audio and all (the
   `sessions` skill, "A scale round").
 
@@ -1147,8 +1053,9 @@ Igra, the group of the pills until 2026-12-03 and of the grid's tiles since), `h
 ❓ Nađi sljedeću notu, the line while a phrase waits for the child). `find_note` ("🔎 Find" / "🔎 Nađi") is the game's word: the pill's until 2026-12-03, the tile's since.
 Since 2026-12-03 (the grid): `back_to_games` (Back to the games / Natrag na igre, the ⬅️ on a game) and `back_to_game`
 (Back to the game / Natrag na igru, the same key on the picker, where it closes the picker), and since 2026-12-04
-`back_to_pictures` (Back to the pictures / Natrag na slike, the same key on a page of the scales game's Pick, where it goes back to
-the four pictures): names for a screen reader only.
+`back_to_pictures` (Back to the pictures / Natrag na slike, the same key on the scales game's stickers) and since 2026-12-22
+`back_to_stickers` (Back to the stickers / Natrag na naljepnice, in its round and on its summary; Zurück zu den Stickern, Volver a las
+pegatinas, Torna agli adesivi, Retour aux autocollants, okayed by the user): names for a screen reader only.
 Since 2026-11-28 (Hold): `hold_game` (🎈 Hold / 🎈 Drži), `hold_play` (🎈 Play and hold / 🎈 Sviraj i drži), `hold_steady`
 (🍃 Soft and steady / 🍃 Nježno i mirno), `hold_breathe` (😮‍💨 Breathe in / 😮‍💨 Udahni), `hold_balloon` (Balloon for %1$s /
 Balon za %1$s, the stage to a screen reader) and `note_flown` (%1$s, balloon flown / %1$s, balon je poletio, a key); Hold
@@ -1160,35 +1067,36 @@ Ljestvice, the tile), the line (`scale_start` 🪈 Start on %1$s / 🪈 Kreni od
 `scale_staff_arpeggio` (Your arpeggio / Tvoj akord, since the final review of 2026-12-03, the Croatian under the user's check), the hero row's
 title (`scale_title_major` %1$s major / %1$s-dur, `scale_title_minor`, `scale_title_minor_form` %1$s minor, %2$s / %1$s-mol, %2$s), the
 forms (`scale_form_natural`, `_harmonic`, `_melodic`) and the ranges in words (`scale_span_octave`, `_twelfth`, `_two_octaves`), the
-picker (the rows `scale_row_major`, `_minor`, `_forms` Minor as / Mol kao, `choose_scales`, Pick's name to a screen reader). Since
-2026-12-04 (`2026-12-04-scales-lighter-pick-design.md`): Pick's four pictures and pages (`scales_pick_title` 🎒 What shall we play? / 🎒
+stickers' labels (`scale_row_major`, `_minor`, `_forms` Minor as / Mol kao). Since
+2026-12-04 (`2026-12-04-scales-lighter-pick-design.md`): the four pictures and the stickers (`scales_pick_title` 🎒 What shall we play? / 🎒
 Što sviramo?, `scale_kind_scales` 🪜 Scales / 🪜 Ljestvice, `scale_kind_arpeggios` 🔺 Arpeggios / 🔺 Akordi, `scale_kind_chromatic` 🌈
 Chromatic / 🌈 Kromatske, `scale_kind_sevenths` 🔻 Sevenths / 🔻 Septakordi, the short pages' labels `scale_row_start_on` Start on / Kreni
-od, `scale_row_dominant_in` Dominant, in / Dominantni, u, `scale_row_diminished_on` Diminished, start on / Smanjeni, kreni od, and
-`scale_tile_spoken` "%1$s: %2$s", a tile to a screen reader); the new things' titles (`scale_title_chromatic` Chromatic from %1$s /
+od, `scale_row_dominant_in` Dominant, in / Dominantni, u, `scale_row_diminished_on` Diminished, start on / Smanjeni, kreni od); the new things' titles (`scale_title_chromatic` Chromatic from %1$s /
 Kromatska od %1$s, `scale_title_dominant` Seventh in %1$s / Septakord u %1$s-duru, `scale_title_diminished` Seventh from %1$s /
 Septakord od %1$s, the note small in Croatian but for a dominant seventh's key, as the bool `scale_note_small_in_title` says); the name
 button's (`scale_seventh_dominant` dominant / dominantni, `scale_seventh_diminished` diminished / smanjeni, `scale_name_parts` "%1$s,
 %2$s", which joins them to the range and the spoken name to the second line for a screen reader, and `scale_further` Go further / Idi
-dalje, its click); and `scale_spoken_arpeggio` (%1$s arpeggio / %1$s, akord, an arpeggio's sticker, a tile and the name button to a
+dalje, its click); and `scale_spoken_arpeggio` (%1$s arpeggio / %1$s, akord, an arpeggio's sticker and the name button to a
 screen reader). Gone that
 day with the Play and How far rows: `scales_title` (Which scales? / Koje ljestvice?), `scale_row_play`, `scale_row_span`,
-`scale_play_scale` and `scale_play_arpeggio`. `scale_name_parts` and `scale_tile_spoken` have no word of their own, so
-`every_scales_string_has_its_own_words_in_every_language` skips them. A key has no word of its own: its label on a sticker and a bead (`scaleKeyLabel`,
+`scale_play_scale` and `scale_play_arpeggio`; on 2026-12-22 `choose_scales` (Pick's name to
+a screen reader) and `scale_tile_spoken` (a tile's chosen things, spoken).
+`scale_name_parts` has no word of its own, so `every_scales_string_has_its_own_words_in_every_language` skips it. A key has no word of its own: its label on a sticker (`scaleKeyLabel`,
 a minor in small letters) and its name in a title or a spoken name (`scaleKeyInTitle`: Croatian writes a minor small there too, English
 does not, which the bool `scale_minor_small_in_title` says) are its tonic's note name, from `note_names_natural`, `_sharp` and `_flat`
 (since the cleanup of 2026-12-03; two arrays of seventeen, `scale_keys` and `scale_keys_titled`, kept in `ScaleKey`'s order by hand,
 before). So the keys take the app's one spelling (B♭ E♭ A♭ F♯, Croatian B Es As fis with H and h for B), and nothing on screen is a
 figure. A chromatic scale's and a seventh's label is the note on its sticker, capital with its sign (`scaleItemLabel`: G, C♯, B♭, E♭;
-Croatian G, Cis, B, Es). `LabelsTest` (`scales_words_are_the_spec_s_in_both_languages`,
-`the_name_buttons_words_are_the_specs_in_both_languages`, `picks_pictures_and_pages_are_the_specs_words_in_both_languages`,
+Croatian G, Cis, B, Es). `LabelsTest`
+(`scales_words_are_the_spec_s_in_both_languages`, `the_name_buttons_words_are_the_specs_in_both_languages`,
+`the_four_pictures_and_the_stickers_are_the_specs_words_in_both_languages`, `the_way_back_in_the_scales_game_is_named_in_every_language`,
 `every_scales_string_has_its_own_words_in_every_language`) pins them, `NoteInWordsTest` the note in a line.
 
 **Croatian awaiting the user's check** (Claude's wording; the spec's own Croatian, the tile, the line, the rows and ranges, the
 picker's title and the keys, was offered for the user's check as well and stands as the spec has it): "Akord" for an arpeggio (the Play
 chips' "🔺 Akord" until 2026-12-04; now "🔺 Akordi" on the tile and page, "Tvoj akord", and "%1$s, akord" to a screen reader: Croatian
 school lists say "ljestvice s akordima", so "Akord" stays, with "Arpeđo" as the alternative if the user prefers it);
-"Odaberi ljestvice" (Pick's name to a screen reader); "Tvoja ljestvica" (the staff's spoken name); the title forms "D-dur" and "e-mol,
+"Tvoja ljestvica" (the staff's spoken name); the title forms "D-dur" and "e-mol,
 prirodna" (the hero row's name of a scale and, with the form, of a minor one: "e-mol, harmonijska" is the spec's, "prirodna" and
 "melodijska" are Claude's). Since 2026-12-04, all Claude's: "Što sviramo?", "Akordi", "Kromatske", "Septakordi", "Kromatska od g",
 "Septakord u G-duru", "Septakord od es", "Kreni od", "Dominantni, u", "Smanjeni, kreni od", "dominantni" and "smanjeni" before the range,
@@ -1228,30 +1136,27 @@ The scales game (2026-12-03; where it differs from its spec the code is right, e
   still ends it).
 - The stray window is 120 ms and the tracker a three-frame median, where the spec had the window "fixed from the recorded runs": the
   runs left it (see "Scales").
-- The summary comes 1200 ms after the last note. Pick's hero row is the title alone, the stickers 36 dp and OK the app's 84 dp (the
-  drawing's 44 and 54), the chips 32 dp (34). C minor over one octave starts on C4. Sideways, the staff goes over the words below a card
-  of 567 dp inside (573 since 2026-12-08). (Since 2026-12-04 the stickers are 46 dp at the tab's minimum: "Pick".)
+- The summary comes 1200 ms after the last note. The chips are 32 dp (the drawing's 34). C minor over one octave starts on C4. Sideways, the staff goes over the words below a card
+  of 567 dp inside (573 since 2026-12-08).
 
-Pick and the name button (2026-12-04; where the build differs from `2026-12-04-scales-lighter-pick-design.md` and the drawing the user
+The pictures and the name button (2026-12-04; where the build differs from `2026-12-04-scales-lighter-pick-design.md` and the drawing the user
 okayed, the code is right, each Claude's call that day):
 
 - The name button's inside is two lines, each a picture and its words, not the drawing's emoji centered over both lines, and its lines keep
   13 dp from its end and 16.5 from its start, where the bars' foot meets the curve (since 2026-12-08; "Scales", "The hero row").
-- On its side a Pick tile's emoji stands over its word as a picture, not before it in one line ("Sideways").
+- On its side a picture tile's emoji stands over its word as a picture, not before it in one line ("Sideways").
 - On its side the dots' room is the card's foot less 16 dp a side, not the whole foot.
-- A tile's beads are 20 dp (the drawing's 22) and its "…" the Pick button's plain bead (the drawing's a bare "…"); its staff is the grid's
-  `MiniStaff`, lines 7 dp apart (the drawing's 6) and its sharps the music font's; the titles' emoji are the hero row's 32 dp picture.
+- A tile's staff is the grid's `MiniStaff`, lines 7 dp apart (the drawing's 6) and its sharps the music font's; the stickers' title upright has the
+  hero row's 32 dp picture; the four pictures' title, beside the ⬅️, and both titles on its side are `PickerTitle`'s 30 dp.
 
 As built and not ruled, for the user to decide (do not "fix" it without asking):
 
 - No sparkles beside the trophy on a perfect round sideways; the spec drew them upright only, and the user may ask
   for them. The big hop is there sideways too since the fix wave of 2026-11-07.
-- The scales game's screen of 2026-12-08 has seven things Claude chose, which the user has not seen on a phone: the tray's word is 16 sp,
-  where the notes games' Pick word is 20; a tray taller than two rows keeps the 30 dp corners of its 60 dp face; the fingering after a
-  second miss fills the name's row, about one and a half times as large as before, where the design said "as today"; the summary's headline is centered in its row; on a phone on its side Pick stays in the column, its foot
-  on the column's foot and growing upward on the question and centered between the ⬅️ and Again on the summary, where the first drawing
-  had the tray under the name button; the dots are 12 dp at most, then closer, then smaller, in a row 40 dp tall; and the corner on the
-  summary ends in one plain "…" where even 12 dp beads do not hold everything chosen, the one place the choice is not shown whole.
+- The scales game's screen of 2026-12-08 has three things Claude chose, not named to the user: the fingering after a second miss fills the
+  name's row, about one and a half times as large as before, where the design said "as today"; the summary's headline is centered in its
+  row; the dots are 12 dp at most, then closer, then smaller, in a row 40 dp tall. (Four more, the tray's and the corner's,
+  went with the tray and the corner on 2026-12-22.)
 
 ## Known limitations
 
@@ -1275,8 +1180,8 @@ Recorded so nobody "fixes" them blindly; each was seen and left.
   semitone, so a note about 50 cents from the edge can be read as its neighbor (a G4 about 50 cents flat read as F♯4 in the recorded runs,
   one more false miss at the three-frame median than at five): the child's notes sit at the semitone's edge, where one frame decides the
   name. The chips' 32 dp height awaits the child's phone test.
-- The scales game's Pick, seen and left (2026-12-04): on its side the Chromatic and Sevenths pages look sparse on the wide phones, a few
-  stickers at the left of a wide card, because one sticker size serves every page (34 dp at 640, 56 at 915).
+- The scales game's stickers, seen and left (2026-12-04): on its side the Chromatic and Sevenths pages look sparse on the wide phones, a few
+  stickers at the left of a wide card, because one sticker size serves every page.
 
 ## Tests
 
@@ -1330,62 +1235,49 @@ chart and line, nothing scrolling at 360 tall), and `FileSessionRecorderTest` / 
 twenty of each kind, a round replaying to the same balloons, every pulled `-hold` round). A test of a fit compares `getUnclippedBoundsInRoot()` with the room: `assertIsDisplayed` does not prove
 one (`../DESIGN.md`, "Tests").
 
-The scales game (2026-12-03; Pick, the name button and the new kinds since 2026-12-04). JVM: `ScaleGameTest` (every rule from hand-made
+The scales game (2026-12-03; the name button and the new kinds since 2026-12-04; the steps since 2026-12-22). JVM: `ScaleGameTest` (every rule from hand-made
 frames: the right note and the semitone blown high,
 the window running out only on a frame the tracker shows, a stray that moves on to the wanted note, the first and second miss, the
 shown note, the note the phone did not hear, warming up, the voice and the low-onset rule, the order of the checks, the end),
 `ScalePathTest` (the real detector over a synthetic flute, G major from G4: tongued, slurred, through a breath's dip, 40 cents sharp,
 D and F major 40 flat, a voice before the tonic; and the eight new things, thirty-two rounds, each tongued and slurred in tune, and
-slurred and quick at 45 cents flat and sharp, every note a first try), `ScaleItemTest` (the forty-two things in Pick's order, their
-stored names, each thing's note, ranges and round), `ScaleChoiceTest` (the turns' order, the keys' names stored, the last thing staying
-on over the four pages, a page left empty, each thing's range and its steps, `again`, a choice read back leniently), `ScaleProgressTest`
+slurred and quick at 45 cents flat and sharp, every note a first try), `ScaleItemTest` (the forty-two things in the pages' order, their
+stored names, each thing's note, ranges and round), `ScaleChoiceTest` (the one form and its lenient read of an old set, each thing's range
+and its steps, a tapped thing's round in the form and range chosen, the keys' names stored), `ScaleProgressTest`
 (the sticker's fifths, a scale's and an arpeggio's apart), `ScaleStaffGeometryTest` (the places, the gap at 16 dp and never smaller than before on any card, the slot's width from the gap, the
 columns in sight at 320 and 371 dp for every key signature and the two promises, the row's two clips, containment from the drawn
 positions, the slide and the slot, the dots' five stages and their edges, never smaller than the rule of 2026-12-04 at any count and
-room, their rise, a dominant seventh's last dot a step up, and a chromatic scale's signs), `ScalePickTrayGeometryTest` (the tray's rows
-as a plain function: a kind and its things, a kind that fits a row starting the next whole, a kind going on, no emoji ending a row, the
-step to 16 dp and the growth, beads of 16 dp in two rows; the corner's row for each kind, the largest beads that fit (forty-two things at 16 dp
-on the question at 411 dp tall and 12 at 360), the "…" only where a thing is left out, which is the 360 dp tall summary, and where it
-stands, the face's 84 dp least and the 64 dp it spends besides its rows, the air over and under it on the question and where centered, the
-beads' room in the row, the corner's rows' room (the column less 9 dp either side, the column being whole dp), and the ring's two widths
-as a share of the bead), `ScalesPickerGeometryTest` (each page's
-grid and least height, the four pictures', a tile's beads, the chips' gap under the stickers worked out at every density from one to
-four pixels a dp), `ScalesSidewaysGeometryTest` (beside at 915 and 800, over at 640, four columns for the staff beside the words; the dots'
-strip, 16 dp clear of the card's inside, and the 15.6 dp the tallest rounds have at 640 x 360; the picker's stickers 56, 51 and 34 dp;
-the row of four tiles, their beads and their pictures' scale), `SidewaysGeometryTest`'s frame of the sideways Pick buttons
+room, their rise, a dominant seventh's last dot a step up, and a chromatic scale's signs), `ScaleStickersGeometryTest` (each page's stickers and least
+height, upright and on its side), `ScalesSidewaysGeometryTest` (beside at 915 and 800, over at 640, four columns for the staff beside the words; the dots'
+strip, 16 dp clear of the card's inside, and the 15.6 dp the tallest rounds have at 640 x 360;
+the row of four tiles and their pictures' scale), `SidewaysGeometryTest`'s frame of the sideways Pick buttons
 (`PICK_*`), `KeySignaturePlacesTest`
-and `StaffGeometryKeySignsTest` (the placement the flute shares), the scales cases of `NotesViewModelTest` (the name button too: it
+and `StaffGeometryKeySignsTest` (the placement the flute shares), the scales cases of `NotesViewModelTest` (the tile starts nothing, a
+sticker starts its round, back a step at a time and in the green second, Again the same thing, Not now to the stickers; the name button: it
 saves, starts the same thing afresh in the same form, logs, and opens the microphone again), `NotesScreenListeningTest`
-(one microphone however the screen's effects and the view model open it) and `NoteInWordsTest`. Instrumented, JVM and device:
+(one microphone however the screen's effects and the view model open it, and an Activity made anew keeping the step and the round) and `NoteInWordsTest`. Instrumented, JVM and device:
 `NotesScreenTest`'s `scales_*` cases (the line and its words and its arrival, the staff and its heads, slot, slide and shake, the notes in
 sight under four signs on a 360 dp phone and the first column's sign and a gone-off column's ledger line and pill left out of the clips,
-the dots and a 49-note round's inside 360 dp, the hero row, the name's row the whole width and the fingering taking it, the tray (every
-chosen thing in Pick's order after its kind's emoji and no "…", the ring on the thing being played, yellow, and on the right one of three G's (the ring's place, `ScalePickCell`), a tap opening Pick, one button
-named "Choose scales", whole at 360 dp in Croatian at twice the text, its word's size at normal and at twice the text, its rows in the
-middle of its face, all forty-two growing the tray and the least height, the card keeping its 304 dp at 602 dp with one row and with two, the summary's headline and
-tray, the picker as it was, the beads' labels, solid only once learned, fitting and clear of the tray's corners), the name button's bars, emoji and its air over the bars, two lines (every line of `nameButtonLines`, in `ScalesTestStates.kt`, whole at 360 dp and a dp clear of the outline's inner edge at its letters' top and foot, `roundEndInset`; on its side 2 dp at the box's middle, as its KDoc says), tap and spoken name (its words hidden), the card
-without the microphone, the staff on screen only as the question, the summary, the stickers, Pick's four pictures with their beads and spoken names, each page,
-no chip's tap area meeting a sticker's at 360 and 411 dp (Compose's own areas, `tapArea`), the way back from a page and from the four pictures, the double-tap wait on both levels, the ⬅️'s name on a page, the microphone closed
-under both, every word whole at twice the text at 360 and 411 dp in both languages, and on a device the pictures by day and by night),
+the dots and a 49-note round's inside 360 dp, the hero row, the name's row the whole width and the fingering taking it, the card 376 dp tall at 602, the name button's bars, emoji and its air over the bars, two lines (every line of `nameButtonLines`, in `ScalesTestStates.kt`, whole at 360 dp and a dp clear of the outline's inner edge at its letters' top and foot, `roundEndInset`; on its side 2 dp at the box's middle, as its KDoc says), tap and spoken name (its words hidden), the card
+without the microphone and Not now as the phone's Back, the staff on screen only as the question (not under the microphone card, not with
+the tab left), the summary and the step back from it, the sticker (its letter's color, its fifths, its names in every language, its fill
+after a round), every word whole at twice the text at 360 and 411 dp in every language, and on a device the pictures by day and by night),
 `NotesSidewaysTest`'s `scales_*` cases (the ⬅️ heading the column, nothing scrolling at 360 tall, the staff beside or over the words,
 the words whole at twice the text on the three phones and the cutout's 595 dp one, the name button going further, a chromatic round's
-dots in the foot, the summary, the corner (everything chosen on every phone on the question at 16 and 12 dp, standing on the column's foot at least 8 dp under the ⬅️; as
-small as before, 84 dp, with little chosen; on the summary centered between the ⬅️ and Again with the ⬅️ and Again unmoved, whole for three,
-thirteen and all forty-two at 915 x 411 and ending in one plain "…" for all forty-two at 640 x 360; the ring, also the right one of three G's, a tap, one button, its word
-and rows at larger text in both languages; on a device its backpack whole and level with its word as the notes games' button has it, and its beads solid only for what is learned), the card on its side as it was, a turn keeping the picker, the summary and the microphone as they were and saying the
-line again), `ScalesPickSidewaysTest` (since 2026-12-04, Pick on its side: the four pictures in one row, each page and its fit, the
-scales' page's centered line, no chip's tap area meeting a sticker's, the way back, the double-tap wait, the ⬅️'s name, a tile's beads, staff and spoken name, every level whole
-at twice the text in both languages, and that Pick always opens on the four pictures; it shares its host and steps with
-`NotesSidewaysTest`'s scales cases through `ScalesOnItsSide`), `TabletFitTest` (`the_scales_question_fits`, `the_scales_picker_fits`,
-`the_scales_picker_page_fits`, `the_scales_picker_sevenths_page_fits`, `the_scales_summary_fits`, and since 2026-12-08
-`the_scales_question_with_everything_chosen_fits` and `the_scales_summary_with_everything_chosen_fits`), `LabelsTest`
+dots in the foot, the summary, the card where the sums put it, a turn keeping the summary and the microphone as they
+were and saying the line again), `ScaleStepsTest` (since 2026-12-22, upright and
+on its side: the steps and the way back, a turn and another language keeping the step, a double tap on a picture and on a sticker, the wait not started again by
+a turn and held on the microphone card, the microphone card coming with the round, the stickers' fill and names, a picture named by its
+word, the four pictures in one row on its side, the chips as one choice of three, the labels over their lines and one size a page, every
+tap area 48 dp, no chip's meeting a sticker's and a tap just outside a chip or between two stickers, every step whole in the six languages
+at the text's own size and at twice it; its host, `ScalesOnItsSide`, steps as the view model
+does), `TabletFitTest` (the four pictures, the stickers, the question and the summary), `LabelsTest`
 (`scales_words_are_the_spec_s_in_both_languages`, `the_name_buttons_words_are_the_specs_in_both_languages`,
-`picks_pictures_and_pages_are_the_specs_words_in_both_languages`, `every_scales_string_has_its_own_words_in_every_language`),
-`SharedPreferencesSettingsStoreTest` (the four kinds' choices, ranges and progress under their own keys, a page stored empty, a file of
-the build of 2026-12-03 read leniently and `scale_play` and `scale_span` never written) and `FluteScreenTest` (the key signature
-unchanged to the pixel). An emulator pass of the notes classes runs `ScalesPickSidewaysTest` too, beside `NotesScreenTest`,
+`the_four_pictures_and_the_stickers_are_the_specs_words_in_both_languages`, `the_way_back_in_the_scales_game_is_named_in_every_language`,
+`every_scales_string_has_its_own_words_in_every_language`),
+`SharedPreferencesSettingsStoreTest` (the form, the ranges and the four kinds' progress under their own keys, and a phone from 2.2.0) and `FluteScreenTest` (the key signature
+unchanged to the pixel). An emulator pass of the notes classes runs `ScaleStepsTest` too, beside `NotesScreenTest`,
 `NotesSidewaysTest` and `TabletFitTest`. Debug (testDebug): `FileSessionRecorderTest`, `ScaleReplayTest` (a kept round replays to the
 same notes) and `StrayWindowSweepTest` (the sweep's counting). `ScalesGatePictures` is a picture tool, not a check: it writes the
-screens' pictures (Pick's levels, the name button, the long rounds, the tray with seven, thirteen and all forty-two things chosen and the corner
-on its side too) to
+screens' pictures (the pictures, the stickers, the name button, the long rounds, upright and on its side) to
 `build/reports/scales-gate/` only with `-Pgate=1` (the task is never up to date then).

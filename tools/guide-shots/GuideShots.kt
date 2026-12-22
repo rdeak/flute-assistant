@@ -131,7 +131,7 @@ class GuideShots {
         }
     }
 
-    /** Scales: G major over one octave, what a new install starts with, its first five notes played and the sixth asked. */
+    /** Scales: G major over one octave, a round its sticker started, its first five notes played and the sixth asked. */
     private fun scales(name: String, locale: Locale) {
         val round = scalesUiState(played = 5).copy(listening = true)
         val notes = NotesRound(practiceNotes = StaffNotes.DEFAULT_PRACTICE, currentMidi = 67).copy(game = NotesGame.SCALES, gameOpen = true)

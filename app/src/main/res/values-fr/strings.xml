@@ -148,7 +148,6 @@
     <string name="scale_row_major">Majeur</string>
     <string name="scale_row_minor">Mineur</string>
     <string name="scale_row_forms">Type de mineur</string>
-    <string name="choose_scales">Choisir les gammes</string>
     <string name="scales_pick_title">🎒 On joue quoi ?</string>
     <string name="scale_kind_scales">🪜 Gammes</string>
     <string name="scale_kind_arpeggios">🔺 Arpèges</string>
@@ -160,7 +159,6 @@
     <string name="scale_row_dominant_in">Dominante, en</string>
     <!-- The same words as scale_start -->
     <string name="scale_row_diminished_on">Diminuée, pars de</string>
-    <string name="scale_tile_spoken">%1$s : %2$s</string>
     <!-- France names notes by fixed do (Ré with its accent), numbered Franco-Belgian: Do3 is middle C (the user's pick, 2026-12-17). A name keeps its capital in a title. -->
     <bool name="scale_minor_small_in_title">false</bool>
     <bool name="scale_note_small_in_title">false</bool>
@@ -173,6 +171,7 @@
     <string name="back_to_games">Retour aux jeux</string>
     <string name="back_to_game">Retour au jeu</string>
     <string name="back_to_pictures">Retour aux images</string>
+    <string name="back_to_stickers">Retour aux autocollants</string>
     <string name="hear_again">Réécouter</string>
     <string name="notes_listening">👂 Écoute</string>
     <string name="hear_prompt">❓ Trouve la note suivante</string>

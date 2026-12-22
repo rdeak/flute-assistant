@@ -4,20 +4,10 @@
 package hr.bertlab.fluteassistant.ui.notes
 
 import android.content.res.Resources
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
-import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import hr.bertlab.fluteassistant.R
@@ -27,7 +17,6 @@ import hr.bertlab.fluteassistant.domain.notes.KeyScale
 import hr.bertlab.fluteassistant.domain.notes.PlayedNote
 import hr.bertlab.fluteassistant.domain.notes.ScaleChoice
 import hr.bertlab.fluteassistant.domain.notes.ScaleItem
-import hr.bertlab.fluteassistant.domain.notes.ScaleItems
 import hr.bertlab.fluteassistant.domain.notes.ScaleKey
 import hr.bertlab.fluteassistant.domain.notes.ScaleKind
 import hr.bertlab.fluteassistant.domain.notes.ScaleLine
@@ -40,27 +29,20 @@ import hr.bertlab.fluteassistant.domain.scales.Mode
 import hr.bertlab.fluteassistant.domain.scales.ScaleNotes
 import hr.bertlab.fluteassistant.domain.scales.Shape
 import hr.bertlab.fluteassistant.domain.scales.Span
-import hr.bertlab.fluteassistant.domain.score.Letter
-import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.ui.APP_LOCALES
-import hr.bertlab.fluteassistant.ui.common.OutlineWidth
-import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.noteLabel
 import hr.bertlab.fluteassistant.ui.common.resourcesIn
 import hr.bertlab.fluteassistant.ui.common.roundEndInset
-import hr.bertlab.fluteassistant.ui.theme.LightFluteColors
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import java.util.Locale
-import kotlin.math.abs
-import kotlin.math.hypot
 
 /**
  * The scales game as the screen gets it, for the screen tests (the upright ones, the sideways ones and the tablets'): [item]'s round
  * (by default [key]'s scale, or its arpeggio for [shape] `ARPEGGIO`; since 2026-12-04 any thing, a chromatic scale or a seventh too)
  * in [mode] (read by a minor scale only; by default the thing's own, the natural minor for a minor key and the major's for the rest,
  * since 2026-12-04, so a minor key's round is never asked in the major's mode) over [span], with [played] notes played, the first [firstTries] at the first try (all of them
- * by default) and the rest at the second, [misses] on the note asked and the round over once it [over]. What the phone says of the
+ * by default) and the rest at the second, [misses] on the note asked and the round over once it [over]. The steps before a round are
+ * [scalesStep]'s. What the phone says of the
  * microphone is not the game's state: a test hands `NotesContent` a `MicAccess` for that.
  */
 internal fun scalesUiState(
@@ -94,9 +76,16 @@ internal fun scalesUiState(
     )
     return ScaleUiState(
         turn = ScaleTurn(item, scale), round = round, choice = choice, progress = progress, startProgress = startProgress,
-        summaryUp = summaryUp, micFailed = failed,
+        summaryUp = summaryUp, micFailed = failed, page = item.kind, playing = true,
     )
 }
+
+/** The scales game before a round: its four pictures, or the stickers of [page], with [form] the minor's and [progress] her stickers. */
+internal fun scalesStep(
+    page: ScaleKind? = null,
+    form: Mode = Mode.NATURAL_MINOR,
+    progress: ScaleProgress = ScaleProgress.EMPTY,
+): ScaleUiState = scalesUiState(progress = progress, choice = ScaleChoice(form)).copy(page = page, playing = false)
 
 /**
  * The name button's lines to hold whole, each a round's state, its title and its second line (2026-12-07): every second line a seventh
@@ -190,122 +179,6 @@ internal fun assertClearOfTheRoundEnds(
     assertTrue("$case: the first bar of $bars runs into the button's rounded end ($room clear of $face)", room >= 1.dp)
 }
 
-// ---- Pick as the tray (2026-12-08, spec `2026-12-08-scales-bigger-staff-and-pick-tray-design.md`, "The tray") ----
-
-private val scaleKeys = ScaleItems.of(ScaleKind.SCALE)
-private val arpeggioKeys = ScaleItems.of(ScaleKind.ARPEGGIO)
-
-/** A choice of [items] (each kind's in Pick's order whatever the order given), the minor's natural form. */
-internal fun choiceOfThings(items: List<ScaleItem>) = ScaleChoice(items.toSet(), setOf(Mode.NATURAL_MINOR))
-
-/** Seven things of three kinds: the scales of C, G, D and A, the arpeggios of C and G, the chromatic scale from G. */
-internal val sevenThings = choiceOfThings(scaleKeys.take(4) + arpeggioKeys.take(2) + ChromaticScale.FROM_G)
-
-/** Thirteen things of the four kinds: seven scales, four arpeggios, a chromatic scale and a seventh. */
-internal val thirteenThings = choiceOfThings(scaleKeys.take(7) + arpeggioKeys.take(4) + ChromaticScale.FROM_G + SeventhChord.DOMINANT_IN_G)
-
-/** All forty-two things. */
-internal val everyThing = choiceOfThings(ScaleItems.ALL)
-
-/** The kinds' emoji, as the tray's marks are drawn and as [ScalePickDrawn] names them. */
-internal val kindMarks = mapOf(ScaleKind.SCALE to "🪜", ScaleKind.ARPEGGIO to "🔺", ScaleKind.CHROMATIC to "🌈", ScaleKind.SEVENTH to "🔻")
-
-/** The rows of the tray (or of the corner) as drawn ([ScalePickDrawnKey]): the one node that carries them. */
-internal fun SemanticsNodeInteractionsProvider.scalePickDrawn(): ScalePickDrawn =
-    onNode(SemanticsMatcher.keyIsDefined(ScalePickDrawnKey), useUnmergedTree = true).fetchSemanticsNode().config[ScalePickDrawnKey]
-
-/** The tray's button, its face (`scale_pick_tray`). */
-internal fun SemanticsNodeInteractionsProvider.trayFace(): DpRect = onNodeWithTag("scale_pick_tray").getBoundsInRoot()
-
-/**
- * The boxes of the tray's cells: every bead (`scale_pick_bead`) and every kind's mark (`scale_pick_kind`), in no order. Unclipped: a cell
- * pushed past its row's room or the face is cut to them in the clipped bounds, so it would never be seen standing past them.
- */
-internal fun SemanticsNodeInteractionsProvider.trayCells(): List<DpRect> =
-    listOf("scale_pick_bead", "scale_pick_kind").flatMap { tag ->
-        onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().indices.map { onAllNodesWithTag(tag, useUnmergedTree = true)[it].getUnclippedBoundsInRoot() }
-    }
-
-/**
- * The tray's corners' radius, as the tests hold it (their own figure, not the code's): half the name button's 60 dp face, whatever the
- * tray's height (2026-12-08).
- */
-private val trayCorner = 30.dp
-
-/** The air the tray keeps inside its outline at either end, as the tests hold it. */
-private val trayEnd = 14.dp
-
-/**
- * Each of [cells] (a bead or a kind's mark, or the backpack: round pictures, each taken as the circle its box holds, as wide as the
- * box's longer side) stands inside the tray's [face] and clear of its rounded corners ([trayCorner]), to the outline's inner edge. A
- * cell between the corners' centers need only be inside the outline; one beside a corner keeps its circle within the corner's inner
- * circle. A box's own corner would stand past the curve where the bead does not.
- */
-internal fun assertCellsClearOfTheEnds(case: String, face: DpRect, cells: List<DpRect>) {
-    // A corner is never more than half the face across, as a shape draws it (a 60 dp face laid out a pixel short has 29.98 dp ends).
-    val round = minOf(trayCorner, (face.bottom - face.top) / 2, (face.right - face.left) / 2)
-    val inner = round - OutlineWidth
-    cells.forEach { cell ->
-        val radius = maxOf(cell.right - cell.left, cell.bottom - cell.top) / 2
-        val cx = (cell.left + cell.right) / 2
-        val cy = (cell.top + cell.bottom) / 2
-        assertTrue("$case: $cell stands inside $face's outline", cy - radius >= face.top + OutlineWidth - 0.5.dp && cy + radius <= face.bottom - OutlineWidth + 0.5.dp)
-        val ax = cx.coerceIn(face.left + round, face.right - round)
-        val ay = cy.coerceIn(face.top + round, face.bottom - round)
-        val reach = Dp(hypot((cx - ax).value, (cy - ay).value)) + radius
-        assertTrue("$case: $cell reaches $reach from its corner's center, the outline's inside is $inner in ($face)", reach <= inner + 0.5.dp)
-    }
-}
-
-/** The tray's rows end [trayEnd] inside its outline: no cell's right edge passes it, give or take a pixel. */
-internal fun SemanticsNodeInteractionsProvider.assertRowsEndInsideTheTray(case: String) {
-    val face = trayFace()
-    val end = face.right - OutlineWidth - trayEnd
-    val last = trayCells().maxOf { it.right }
-    assertTrue("$case: the rows end at $last, past $end, the tray's end air inside its outline ($face)", last <= end + 0.5.dp)
-}
-
-/**
- * The tray's rows stand in the middle of its face, up and down: as much room over the first row as under the last, give or take a
- * pixel ([slack], a pixel in dp).
- */
-internal fun SemanticsNodeInteractionsProvider.assertRowsInTheMiddleOfTheTray(case: String, slack: Dp) {
-    val face = trayFace()
-    val cells = trayCells()
-    val over = cells.minOf { it.top } - face.top
-    val under = face.bottom - cells.maxOf { it.bottom }
-    assertTrue("$case: $over over the first row and $under under the last ($face)", abs((over - under).value) <= slack.value + 0.01f)
-}
-
-/**
- * Pick's two beads for G major (learned) and D major (not yet), by pixels: the tray's or the corner's, [case] names which. The first is G's
- * solid color and the second D's pale tint, each read as the commonest color of the bead's inside, at [density] pixels to the dp. A
- * device's: the JVM draws no such picture. The round's own thing is ringed, and the ring is drawn over its neighbors (`zIndex`), so its bead
- * stands last in the semantics tree whatever its place: the beads are taken left to right, as the layout puts them.
- */
-internal fun SemanticsNodeInteractionsProvider.assertGMajorIsSolidAndDMajorItsTint(case: String, density: Float) {
-    val beads = onAllNodesWithTag("scale_pick_bead", useUnmergedTree = true)
-    val leftToRight = beads.fetchSemanticsNodes().indices.sortedBy { beads[it].getBoundsInRoot().left }
-    fun commonest(place: Int): Color {
-        val image = beads[leftToRight[place]].captureToImage().toPixelMap()
-        val c = image.width / 2f
-        val r = image.width / 2f - 2 * density
-        val counts = mutableMapOf<Int, Int>()
-        for (x in (c - r).toInt()..(c + r).toInt()) for (y in (c - r).toInt()..(c + r).toInt()) {
-            if ((x - c) * (x - c) + (y - c) * (y - c) <= r * r) image[x, y].toArgb().let { counts[it] = (counts[it] ?: 0) + 1 }
-        }
-        return Color(counts.maxBy { it.value }.key)
-    }
-    assertEquals("$case: G major is learned: its bead is G's color", noteColor(Pitch(Letter.G, 0, 4)).toArgb(), commonest(0).toArgb())
-    assertEquals("$case: D major is not: its bead is D's tint", LightFluteColors.noteTints[Letter.D.ordinal].toArgb(), commonest(1).toArgb())
-}
-
-// ---- Pick in the column's corner on a phone's side (2026-12-08, spec `2026-12-08-scales-bigger-staff-and-pick-tray-design.md`,
-// "A phone on its side") ----
-
-/** The corner button's face (`scale_pick_corner`), where nothing clips it: a cell or the shadow past a room is not cut to it. */
-internal fun SemanticsNodeInteractionsProvider.cornerFace(): DpRect = onNodeWithTag("scale_pick_corner").getUnclippedBoundsInRoot()
-
 /**
  * Runs [check] once for each of the app's languages ([APP_LOCALES], or [locales]), after [speak] has put the screen up in it (a test holds
  * its language in state and changes it on the one composition), and fails at the end with every language that missed, its words in the
@@ -354,32 +227,5 @@ internal fun scaleLineIn(resources: Resources, scales: ScaleUiState): String {
         words.replace($$"%1$s", noteLabel(resources, checkNotNull(scales.round.wanted)))
     } else {
         words
-    }
-}
-
-/**
- * What the tray or the corner draws for [choice] in English, cell by cell, as [ScalePickDrawn] names them: every kind that has something
- * chosen, its emoji and then its things' labels in Pick's order.
- */
-internal fun drawnFor(choice: ScaleChoice): List<String> {
-    val resources = resourcesIn(Locale.ENGLISH)
-    return ScaleKind.entries.flatMap { kind ->
-        val things = choice.of(kind)
-        if (things.isEmpty()) emptyList() else listOf(kindMarks.getValue(kind)) + things.map { scaleItemLabel(resources, it) }
-    }
-}
-
-/**
- * Each corner of [box] (a word's box, say) stands inside [face]'s outline and clear of its rounded corners ([trayCorner]), to the outline's
- * inner edge, give or take the half dp a pixel grid allows, and [clearBy] more: [assertCellsClearOfTheEnds] for a box that is not a circle.
- */
-internal fun assertBoxClearOfTheCorners(case: String, face: DpRect, box: DpRect, clearBy: Dp = 0.dp) {
-    val round = minOf(trayCorner, (face.bottom - face.top) / 2, (face.right - face.left) / 2)
-    val inner = round - OutlineWidth
-    listOf(box.left to box.top, box.right to box.top, box.left to box.bottom, box.right to box.bottom).forEach { (x, y) ->
-        val ax = x.coerceIn(face.left + round, face.right - round)
-        val ay = y.coerceIn(face.top + round, face.bottom - round)
-        val reach = Dp(hypot((x - ax).value, (y - ay).value))
-        assertTrue("$case: the corner $x x $y of $box reaches $reach from its corner's center, the outline's inside is $inner in ($face), and $clearBy more is asked", reach <= inner + 0.5.dp - clearBy)
     }
 }

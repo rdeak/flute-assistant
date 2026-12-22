@@ -16,7 +16,7 @@ What must not be broken:
   nothing is written wrong. Grades 6 to 8 will need the strict spellings first.
 
 The website's scale files are written from it (`LibraryScales` in the JVM tests), and the notes tab's scales game uses it since
-2026-12-03: `domain/notes/ScaleGame` waits for each note of `ScaleNotes.of` for the `Scale` its turn names, and the staff's key
+2026-12-03: `domain/notes/ScaleGame` waits for each note of `ScaleNotes.of` for the `Scale` of the sticker she tapped, and the staff's key
 signature is `ScaleNotes.keyFor`. Since 2026-12-04 the game asks every shape (spec
 `docs/superpowers/specs/2026-12-04-scales-lighter-pick-design.md`): a key's scale and arpeggio (`ScaleKey.tonicFor(span)` the tonic),
 the chromatic scales from G4, D4, C♯4 and F4, the dominant sevenths in G4, A4 and B♭4 and the diminished seventh on E♭4, each a

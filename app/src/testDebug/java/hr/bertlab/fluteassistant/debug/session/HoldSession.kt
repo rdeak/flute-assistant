@@ -44,7 +44,7 @@ class HoldSession(
             return HoldSession(
                 dir = dir,
                 notes = log.start.getValue("notes").split(' ').map(String::toInt).toSet(),
-                seed = log.start.getValue("seed").toLong(),
+                seed = requireNotNull(log.known("seed")) { "${dir.name}: a Hold round is drawn from a seed, and it has none" }.toLong(),
                 previous = log.known("previous")?.toInt(),
                 floor = log.known("floor")?.toFloat(),
                 rules = rules.game,

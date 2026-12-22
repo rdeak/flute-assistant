@@ -28,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -39,7 +38,6 @@ import androidx.compose.ui.unit.sp
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.notes.NoteProgress
 import hr.bertlab.fluteassistant.domain.notes.NotesRound
-import hr.bertlab.fluteassistant.domain.notes.ScaleKind
 import hr.bertlab.fluteassistant.ui.common.AppIcons
 import hr.bertlab.fluteassistant.ui.common.ChunkyButton
 import hr.bertlab.fluteassistant.ui.common.Emoji
@@ -104,10 +102,8 @@ private val StaffCardPadding = 10.dp
 /**
  * The whole game sideways: the picker, the summary or the question, as [view] says (`NotesContent` keeps
  * that, so the picker stays open when the phone turns). The round ⬅️ heads the right column of all of them, the same
- * key as upright's, and does what `OpenGame` says once for both layouts ([onBack]): on the picker it closes the picker as OK
- * does, elsewhere it goes back to the grid. The scales game's Pick has the page open on it ([scalePage], null for its four
- * pictures, since 2026-12-04), which a tile opens ([onOpenScalePage]); on a page the ⬅️ goes back to the four pictures and says
- * so, as upright, and OK ([onChosen]) is `OpenGame`'s for the level that is up.
+ * key as upright's, and is `OpenGame`'s, said once for both layouts ([back]). The scales game's pictures and stickers stand in the picker's place
+ * (`ScalesSideways.kt`); its steps and its round's card hold [guard], the wait for a double tap that is `OpenGame`'s too.
  */
 @Composable
 internal fun NotesSideways(
@@ -115,31 +111,29 @@ internal fun NotesSideways(
     view: NotesView,
     onChoose: () -> Unit,
     onChosen: () -> Unit,
-    onBack: () -> Unit,
+    back: @Composable () -> Unit,
     actions: NotesActions,
     modifier: Modifier = Modifier,
     summary: SummaryOf = state.summary(emptySet()),
     flown: Set<Int> = emptySet(),
     hold: HoldUiState? = null,
     scales: ScaleUiState? = null,
-    scalePage: ScaleKind? = null,
-    onOpenScalePage: (ScaleKind) -> Unit = {},
+    guard: Modifier = Modifier,
 ) {
-    val back: @Composable () -> Unit = { GameBackKey(picker = view == NotesView.PICKER, onBack = onBack, page = scalePage != null) }
     Box(modifier.fillMaxSize()) {
         when (view) {
             NotesView.PICKER -> if (scales != null) {
-                ScalesPickerSideways(scales, scalePage, onOpenScalePage, back, actions, onChosen)
+                ScalesChoosingSideways(scales, back, actions, guard = guard)
             } else {
                 PickerSideways(state, back, actions.onTogglePracticeNote, actions.onToggleSound, onChosen, flown)
             }
             NotesView.SUMMARY -> if (scales != null) {
-                ScalesSummarySideways(scales, back, onChoose, actions.onPlayAgain)
+                ScalesSummarySideways(scales, back, actions.onPlayAgain)
             } else {
                 SummarySideways(state, summary, back, onChoose, actions.onPlayAgain)
             }
             NotesView.QUESTION -> if (scales != null) {
-                ScalesSideways(scales, back, onChoose, actions.onScaleFurther)
+                ScalesSideways(scales, back, actions.onScaleFurther, guard = guard)
             } else if (hold != null) {
                 HoldSideways(
                     hold = hold,
@@ -245,8 +239,7 @@ private fun SidewaysPickButton(
 
 /**
  * The Pick button in the column, whatever the game puts under its word: the backpack and "Pick" over [beads] beads, which the
- * game draws in [content] at the size the button gives them (the notes' [SidewaysPickButton]; a screen reader hears [name]; the scales
- * game's button grows with what is chosen and has its own, [SidewaysScaleCorner], since 2026-12-08). The backpack is sized in dp
+ * game draws in [content] at the size the button gives them (the notes' [SidewaysPickButton]; a screen reader hears [name]). The backpack is sized in dp
  * so large text leaves the word its room. The beads are 12 dp (11 until 2026-12-01), or fewer dp where seven of them would
  * come within [SidewaysGeometry.pickDotSize]'s 9 dp of the outline (all fifteen notes on the 100 dp
  * column), sized from the button's own width, which is the column's. The word keeps 6 dp from the
@@ -288,21 +281,18 @@ internal fun SidewaysPickShell(
 
 /**
  * The backpack and the word of the Pick button in the column, in a row: the backpack a picture of 24 dp, the word 22 sp that shrinks to
- * the room, to [ColumnWordFloor] at the least, 4 dp from it. The notes games' button ([SidewaysPickShell]) and the scales game's
- * ([SidewaysScaleCorner]) have this row. [modifier] is the row's: the scales game's holds it to its own height
- * ([ScalePickTrayGeometry.CORNER_WORD], the backpack's text box), so larger text takes none of its rows' room. With [hidden] the word is hidden
- * from a screen reader, which hears the button's name. The backpack is tagged "pick_word_backpack", for the tests that read both buttons' rows.
+ * the room, to [ColumnWordFloor] at the least, 4 dp from it. The backpack is tagged "pick_word_backpack", for the tests.
  */
 @Composable
-internal fun SidewaysPickWord(modifier: Modifier = Modifier, hidden: Boolean = false) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = modifier) {
+private fun SidewaysPickWord() {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Emoji(BACKPACK_EMOJI, size = 24.dp, modifier = Modifier.testTag("pick_word_backpack"))
         Text(
             text = stringResource(R.string.pick_notes),
             style = MaterialTheme.typography.titleMedium.copy(fontSize = 22.sp, lineHeight = 1.25.em),
             maxLines = 1,
             autoSize = shrinkTo(ColumnWordFloor, 22.sp),
-            modifier = Modifier.weight(1f, fill = false).then(if (hidden) Modifier.semantics { hideFromAccessibility() } else Modifier),
+            modifier = Modifier.weight(1f, fill = false),
         )
     }
 }
@@ -335,7 +325,7 @@ private fun PickerSideways(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    SidewaysPickerTitle(stringResource(R.string.choose_notes_title), BACKPACK_EMOJI)
+                    PickerTitle(stringResource(R.string.choose_notes_title), BACKPACK_EMOJI)
                     NoteRows(
                         selected = state.practiceNotes,
                         onToggle = onTogglePracticeNote,
@@ -431,12 +421,11 @@ internal fun SidewaysSummary(
 }
 
 /**
- * OK low in a picker's column ([onChosen]): it closes the notes' picker, and on the scales game's Pick goes from a page to the four
- * pictures and from them out of Pick. The scales game's hands it the [modifier] that holds its level's touches back for a double tap's time.
+ * OK low in a picker's column ([onChosen]): it closes the notes' picker.
  */
 @Composable
-internal fun SidewaysOk(onChosen: () -> Unit, modifier: Modifier = Modifier) =
-    SidewaysActionButton(icon = AppIcons.Done, text = stringResource(R.string.choose_notes_done), color = ActionGo, onClick = onChosen, modifier = modifier)
+private fun SidewaysOk(onChosen: () -> Unit) =
+    SidewaysActionButton(icon = AppIcons.Done, text = stringResource(R.string.choose_notes_done), color = ActionGo, onClick = onChosen)
 
 /** Again low in a summary's column, the notes games' and the scales game's. */
 @Composable
@@ -444,13 +433,13 @@ internal fun SidewaysAgain(onPlayAgain: () -> Unit) =
     SidewaysActionButton(icon = AppIcons.Again, text = stringResource(R.string.play_again), color = ActionGo, onClick = onPlayAgain)
 
 /**
- * A picker's title in its card on a phone on its side, the notes' and the scales' alike (one look since 2026-12-19: the notes'
- * backpack was 32 sp and its words' floor `WordFloor` until then): its [emoji], a picture of [PickerTitleEmoji] in dp, so large
+ * A picker's title in one line: the notes' and the scales game's steps' on a phone on its side (one look since 2026-12-19: the notes'
+ * backpack was 32 sp and its words' floor `WordFloor` until then) and, since 2026-12-22, the four pictures' upright, beside the ⬅️: its [emoji], a picture of [PickerTitleEmoji] in dp, so large
  * text does not grow it, and the [title]'s words in one line that shrinks to the room the picture leaves, to [PickerTitleFloor]
  * at the least, so that at the largest text it does not wrap and take the rows' height.
  */
 @Composable
-internal fun SidewaysPickerTitle(title: String, emoji: String, modifier: Modifier = Modifier) {
+internal fun PickerTitle(title: String, emoji: String, modifier: Modifier = Modifier) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
         Emoji(emoji, size = PickerTitleEmoji, modifier = Modifier.testTag(PICKER_TITLE_EMOJI_TAG))
         Text(
@@ -463,7 +452,7 @@ internal fun SidewaysPickerTitle(title: String, emoji: String, modifier: Modifie
     }
 }
 
-/** The picture before a picker's title on its side (the notes' 🎒, the scales' 🎒 or a page's own), and its tag for the tests. */
+/** The picture before a [PickerTitle] (the notes' 🎒, the scales game's 🎒 or a kind's own), and its tag for the tests. */
 private val PickerTitleEmoji = 30.dp
 internal const val PICKER_TITLE_EMOJI_TAG = "picker_title_emoji"
 

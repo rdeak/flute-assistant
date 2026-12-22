@@ -19,8 +19,9 @@ interface RoundRecorder<Round, Before, Rules, State> {
     /**
      * A round's listening opened for the first time: what it asks ([round]), the rules in force, the tracker's [floor], and
      * what drew it: the [seed] of its random and what was on screen before it ([previous]), which the draw keeps away from.
+     * Both null where nothing drew it (the scales game since 2026-12-22, whose sticker says what is played); Hold's seed never is.
      */
-    fun start(round: Round, rules: Rules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long, previous: Before?)
+    fun start(round: Round, rules: Rules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long?, previous: Before?)
 
     /** One frame, what the tracker made of it ([result], the note [sounding], the room's [floor]) and the state after it. */
     fun frame(frame: PitchFrame, result: NoteOnsetTracker.Result, sounding: Int?, floor: Float?, state: State)
@@ -31,7 +32,7 @@ interface RoundRecorder<Round, Before, Rules, State> {
 
 /** Keeps nothing: the release build's recorder, under each game's own name (`HoldRecorder.None`, `ScaleRecorder.None`). */
 open class NoRounds<Round, Before, Rules, State> : RoundRecorder<Round, Before, Rules, State> {
-    override fun start(round: Round, rules: Rules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long, previous: Before?) = Unit
+    override fun start(round: Round, rules: Rules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long?, previous: Before?) = Unit
     override fun frame(frame: PitchFrame, result: NoteOnsetTracker.Result, sounding: Int?, floor: Float?, state: State) = Unit
     override fun end(state: State) = Unit
 }

@@ -176,7 +176,7 @@ class FileSessionRecorder(
      * [HoldRules]'s. The view model's [HoldRecorder] is this (one class cannot be two games' [hr.bertlab.fluteassistant.domain.notes.RoundRecorder]).
      */
     val hold: HoldRecorder = object : HoldRecorder {
-        override fun start(round: Set<Int>, rules: HoldRules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long, previous: Int?) =
+        override fun start(round: Set<Int>, rules: HoldRules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long?, previous: Int?) =
             guarded(LogTags.NOTES) {
                 openRound(
                     Kind.HOLD, "hold", floor, trackerRules.fields() + rules.fields(), HOLD_HEADER,
@@ -212,11 +212,11 @@ class FileSessionRecorder(
     /**
      * A scales round (since 2026-12-03): the start line says `kind=scale`, the scale (`tonic=<LETTER>,<alter>,<octave>`,
      * `mode`, `shape`, `span`), its `notes` as MIDI, the `seed` of the round's random and the scale before it (`previous`,
-     * spelled as [spell]: what draws the round again); the rules are the tracker's and [ScaleRules]'. The view model's
+     * spelled as [spell]: what draws the round again; both `none` since 2026-12-22, when nothing draws a round); the rules are the tracker's and [ScaleRules]'. The view model's
      * [ScaleRecorder] is this, as [hold] is Hold's.
      */
     val scales: ScaleRecorder = object : ScaleRecorder {
-        override fun start(round: Scale, rules: ScaleRules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long, previous: Scale?) =
+        override fun start(round: Scale, rules: ScaleRules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long?, previous: Scale?) =
             guarded(LogTags.NOTES) {
                 openRound(
                     Kind.SCALE, "scale", floor, trackerRules.fields() + rules.fields(), SCALE_HEADER,

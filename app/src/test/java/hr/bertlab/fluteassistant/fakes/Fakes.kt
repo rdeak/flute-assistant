@@ -352,13 +352,13 @@ class FakeListenRecorder : ListenRecorder {
  * ran under, its seed and what was before it; every frame's state; each end.
  */
 open class FakeRoundRecorder<Round, Before, Rules, State> : RoundRecorder<Round, Before, Rules, State> {
-    data class Started<Round, Before, Rules>(val round: Round, val rules: Rules, val trackerRules: NoteOnsetTracker.Rules, val seed: Long, val previous: Before?)
+    data class Started<Round, Before, Rules>(val round: Round, val rules: Rules, val trackerRules: NoteOnsetTracker.Rules, val seed: Long?, val previous: Before?)
 
     val started = mutableListOf<Started<Round, Before, Rules>>()
     val frames = mutableListOf<State>()
     val ended = mutableListOf<State>()
 
-    override fun start(round: Round, rules: Rules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long, previous: Before?) {
+    override fun start(round: Round, rules: Rules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long?, previous: Before?) {
         started += Started(round, rules, trackerRules, seed, previous)
     }
 

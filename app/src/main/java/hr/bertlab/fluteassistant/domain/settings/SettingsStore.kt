@@ -11,7 +11,7 @@ import hr.bertlab.fluteassistant.domain.tuner.TunerMode
 
 /**
  * Small key-value persistence for "where the user left off": the last metronome settings, the note the tuner tunes to
- * and its mode, the notes the reading game asks and how well each note is known, what the scales game practices and how
+ * and its mode, the notes the reading game asks and how well each note is known, how the scales game plays a scale and how
  * well each thing is known, which book of the flute tab's shelf is open (the books themselves are files since 2026-11-26,
  * `BookStore`), the day or night choice. Synchronous by design (tiny values, read once at ViewModel creation).
  */
@@ -43,8 +43,8 @@ interface SettingsStore {
     fun loadNoteProgress(): NoteProgress
     fun saveNoteProgress(progress: NoteProgress)
     /**
-     * What the scales game practices (since 2026-12-03; since 2026-12-04 the things of each kind, the minor's forms and each thing's
-     * range): decoded leniently, [ScaleChoice.DEFAULT] until one is stored, and a kind never stored is its default (see ScaleChoice.decode).
+     * How the scales game plays a tapped thing (since 2026-12-22 the minor's one form and each thing's range): decoded leniently,
+     * [ScaleChoice.DEFAULT] until one is stored (see ScaleChoice.decode).
      */
     fun loadScaleChoice(): ScaleChoice
     fun saveScaleChoice(choice: ScaleChoice)

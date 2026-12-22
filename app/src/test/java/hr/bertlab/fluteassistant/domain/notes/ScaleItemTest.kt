@@ -23,7 +23,7 @@ class ScaleItemTest {
 
     @Suppress("KotlinMisorderedAssertEqualsArguments")
     @Test
-    fun `forty-two things in Pick's order`() {
+    fun `forty-two things in their pages' order`() {
         assertEquals(42, ScaleItems.ALL.size)
         assertEquals(listOf(17, 17, 4, 4), ScaleKind.entries.map { ScaleItems.of(it).size })
         assertEquals(ScaleKind.entries.flatMap { ScaleItems.of(it) }, ScaleItems.ALL)

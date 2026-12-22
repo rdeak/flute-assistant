@@ -86,8 +86,8 @@ import java.util.Locale
 /**
  * The scales game's own pieces of the notes tab (2026-12-03, spec `docs/superpowers/specs/2026-12-03-notes-scales-game-design.md`,
  * "What she sees" and "The end"): its one line, its hero row, its summary and a thing's sticker. The tab's back row (whose room
- * the line fills, beside the ⬅️), Pick, the staff ([ScaleStaff]) and the dots ([ScaleDots]) are placed by `OpenGame`; on a phone on its
- * side `ScalesSideways.kt` places the same pieces ([ScalesSideways], [ScalesPickerSideways], [ScalesSummarySideways]) and `NotesSideways`
+ * the line fills, beside the ⬅️), the four pictures ([ScaleKindTiles]), the stickers ([ScaleStickers]), the staff ([ScaleStaff]) and the
+ * dots ([ScaleDots]) are placed by `OpenGame`; on a phone on its side `ScalesSideways.kt` places the same pieces and `NotesSideways`
  * hands the game over to it.
  */
 
@@ -125,8 +125,8 @@ private fun scaleLineWords(scales: ScaleUiState): ScaleLineWords {
  * short of room breaks it between words ([maxLines]). A screen reader hears each new line by itself, without its emoji
  * ([AnnouncedLine], since 2026-12-02), "Try again" again for each new miss ([hr.bertlab.fluteassistant.domain.notes.ScaleState.missCount]: the words are the same
  * for a miss on another note), and the line as it comes (`sayOnArrival`, as Hold's does): the staff's spoken name names no
- * note, so "Start on G4" is how a screen reader's user is told the tonic, and nothing else says it on the tile, on Yes at the
- * microphone card or on Again. The line is quiet for [hr.bertlab.fluteassistant.ui.common.SAY_ANEW_MS] first, so the words are
+ * note, so "Start on G4" is how a screen reader's user is told the tonic, and nothing else says it at a sticker's tap, on Yes at
+ * the microphone card or on Again. The line is quiet for [hr.bertlab.fluteassistant.ui.common.SAY_ANEW_MS] first, so the words are
  * a change to a line the screen reader knows.
  */
 @Composable
@@ -149,7 +149,7 @@ internal fun ScalesLine(
 /**
  * The title of [item], the hero row's name and a sticker's spoken name ([scaleTitle] with the phone's own resources). A key's
  * scale or arpeggio: "D major" / "D-dur", a minor "E minor" / "e-mol", and a minor scale with a [form] "E minor, harmonic" /
- * "e-mol, harmonijska" (a major takes no form, nor an arpeggio: a minor's is the natural minor's, whatever forms were chosen).
+ * "e-mol, harmonijska" (a major takes no form, nor an arpeggio: a minor's is the natural minor's, whatever form is chosen).
  * Since 2026-12-04 a chromatic scale, "Chromatic from G" / "Kromatska od g", a dominant seventh, "Seventh in G" / "Septakord u
  * G-duru", and the diminished one, "Seventh from E♭" / "Septakord od es" ([form] is read by a minor scale only). A key's own name
  * is [scaleKeyInTitle], a note's [scaleNoteInTitle] (the dominant's key is a major's, capital in both languages).
@@ -170,7 +170,7 @@ internal fun scaleTitle(resources: Resources, item: ScaleItem, form: Mode? = nul
 internal fun scaleTitle(item: ScaleItem, form: Mode? = null): String = scaleTitle(LocalResources.current, item, form)
 
 /**
- * What a screen reader calls [item] where it hears a thing by itself (a sticker's description, a Pick tile's, the name button's; never
+ * What a screen reader calls [item] where it hears a thing by itself (a sticker's description, the name button's; never
  * shown): its [scaleTitle], and for a key's arpeggio that title with the word, "G major arpeggio" / "G-dur, akord", since a key's scale
  * and its arpeggio have stickers of their own and the same title (2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`: with the
  * title alone a screen reader heard both stickers as "E minor", and both rounds' name buttons as "E minor, one octave").
@@ -210,7 +210,7 @@ private fun keyTitle(resources: Resources, key: ScaleKey, form: Mode?): String {
 }
 
 /**
- * A key's short name, a sticker's and a bead's label: its tonic as that note is written ([noteName]: B♭, F♯; Croatian B, Fis),
+ * A key's short name, its sticker's label: its tonic as that note is written ([noteName]: B♭, F♯; Croatian B, Fis),
  * a minor key's in small letters (a, f♯; h, fis), as musicians write a minor key. Worked out from the note names, so a key
  * needs no word of its own in any language and nothing is kept in step with [ScaleKey]'s order.
  */
@@ -218,7 +218,7 @@ internal fun scaleKeyLabel(resources: Resources, key: ScaleKey): String =
     noteName(resources, key.tonic).let { if (key.minor) it.lowercase(Locale.ROOT) else it }
 
 /**
- * A thing's short name, its sticker's and its bead's label (since 2026-12-04): a key's scale and arpeggio their key's
+ * A thing's short name, its sticker's label (since 2026-12-04): a key's scale and arpeggio their key's
  * ([scaleKeyLabel]), a chromatic scale and a seventh the note on their sticker, capital with its sign (G, C♯, B♭, E♭; Croatian
  * G, Cis, B, Es).
  */
@@ -242,8 +242,8 @@ internal fun scaleNoteInTitle(resources: Resources, note: Pitch): String =
     noteName(resources, note).let { if (resources.getBoolean(R.bool.scale_note_small_in_title)) it.lowercase(Locale.ROOT) else it }
 
 /**
- * The words of a minor's forms: the hero row's name says the round's ("F♯ minor, harmonic"), and the chips of Minor as on the scales
- * page of Pick say all three.
+ * The words of a minor's forms: the hero row's name says the round's ("F♯ minor, harmonic"), and the chips Minor as under the
+ * scales' stickers say all three.
  */
 @StringRes
 internal fun formRes(mode: Mode): Int = when (mode) {
@@ -252,7 +252,7 @@ internal fun formRes(mode: Mode): Int = when (mode) {
     Mode.MAJOR, Mode.NATURAL_MINOR -> R.string.scale_form_natural
 }
 
-/** The words of how far a scale climbs: the name button says them in its second line ([scaleRangeWords]), not the picker. */
+/** The words of how far a scale climbs: the name button says them in its second line ([scaleRangeWords]). */
 @StringRes
 internal fun spanRes(span: Span): Int = when (span) {
     Span.OCTAVE -> R.string.scale_span_octave
@@ -262,18 +262,18 @@ internal fun spanRes(span: Span): Int = when (span) {
 
 /**
  * The scales game's hero row, [HeroRowHeight] tall like the tab's other screens': the scale's name, a button since 2026-12-04
- * ([ScaleNameButton]: a tap takes the thing one step further, [onFurther]), the whole width since 2026-12-08 (spec
- * `2026-12-08-scales-bigger-staff-and-pick-tray-design.md`, "The hero row upright": Pick, which stood at its end, is the tray under it,
- * [ScaleRowAndTray]). After a second miss the name gives its place to the wanted note's fingering ([FingeringDiagram], lit in the
- * note's color, named as the note is written), in the middle of the row, until she plays it.
+ * ([ScaleNameButton]: a tap takes the thing one step further, [onFurther]), the whole width since 2026-12-08.
+ * After a second miss the name gives its place to the wanted note's fingering ([FingeringDiagram], lit in the
+ * note's color, named as the note is written), in the middle of the row, until she plays it. [modifier] is the wait for a double tap
+ * (`OpenGame`).
  */
 @Composable
-internal fun ScalesHeroRow(scales: ScaleUiState, onFurther: () -> Unit) {
+internal fun ScalesHeroRow(scales: ScaleUiState, onFurther: () -> Unit, modifier: Modifier = Modifier) {
     // The fingering is no wider than the row's height lets it be at its shape, so on a row wider than that (a tablet's) it stands in
     // the middle: held to a wider box it would be drawn from the box's start.
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .height(HeroRowHeight),
     ) {
@@ -288,7 +288,7 @@ internal fun ScalesHeroRow(scales: ScaleUiState, onFurther: () -> Unit) {
 /**
  * What the hero row says of the scale, in [modifier]'s width: the name's button ([ScaleNameButton], whose tap is [onFurther]) or,
  * after a second miss, the wanted note's fingering in its place until she plays it, and no button then. A phone on its side puts it
- * under the line, in the card, with Pick in the column.
+ * under the line, in the card.
  */
 @Composable
 internal fun ScaleName(scales: ScaleUiState, onFurther: () -> Unit, modifier: Modifier = Modifier) {
@@ -303,8 +303,8 @@ internal fun ScaleName(scales: ScaleUiState, onFurther: () -> Unit, modifier: Mo
 /**
  * The scale's name as a button (2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`, "How far"; it was a white pill from
  * 2026-12-03): a tap takes the round's thing one step further ([onFurther]: one octave, a twelfth, two octaves and round again; a
- * seventh's two steps). The app's button look as Pick has it ([ChunkyButton]: the ink outline, the shadow under it, the press),
- * its face Pick's 60 dp and its shadow's 4 under it, so it stands where the pill stood.
+ * seventh's two steps). The app's button look as the notes games' Pick has it ([ChunkyButton]: the ink outline, the shadow under it, the press),
+ * its face that button's 60 dp and its shadow's 4 under it, so it stands where the pill stood.
  *
  * Inside, two lines, each a picture and its words: the kind's emoji at 22 dp (🪜 a scale, 🔺 an arpeggio, 🌈 a chromatic scale,
  * 🔻 a seventh; 26 until 2026-12-07, [NamePicture]) and the title; under them the bars of how far ([RangeBars]) and the range in
@@ -317,7 +317,7 @@ internal fun ScaleName(scales: ScaleUiState, onFurther: () -> Unit, modifier: Mo
  * A screen reader hears one button named by the thing's spoken name and the second line ("Seventh in G, dominant, two octaves", a key's
  * arpeggio "G major arpeggio, one octave": [scaleSpokenName], as a sticker is named, since the 🔺 that tells it from its key's scale says
  * nothing), its click "Go further" / "Idi dalje" (`scale_further`). The pictures say nothing, and the two lines' words are hidden from it,
- * as a Pick tile's word is, so the button does not carry them beside its name.
+ * as a picture tile's word is, so the button does not carry them beside its name.
  */
 @Composable
 internal fun ScaleNameButton(scales: ScaleUiState, onFurther: () -> Unit, modifier: Modifier = Modifier) {
@@ -382,10 +382,9 @@ internal fun ScaleNameButton(scales: ScaleUiState, onFurther: () -> Unit, modifi
 }
 
 /**
- * The kind's emoji on the name button and its tag in the tests: the ladder, the triangle, the rainbow, the triangle pointed down. The
- * tray's kinds are marked by the same emoji (2026-12-08, [ScalePickRows]), without the name button's tags.
+ * The kind's emoji on the name button and its tag in the tests: the ladder, the triangle, the rainbow, the triangle pointed down.
  */
-internal fun kindEmoji(kind: ScaleKind): Pair<String, String> = when (kind) {
+private fun kindEmoji(kind: ScaleKind): Pair<String, String> = when (kind) {
     ScaleKind.SCALE -> SCALE_EMOJI to "scale_hero_scale"
     ScaleKind.ARPEGGIO -> ARPEGGIO_EMOJI to "scale_hero_arpeggio"
     ScaleKind.CHROMATIC -> CHROMATIC_EMOJI to "scale_hero_chromatic"
@@ -401,10 +400,10 @@ private fun barsFor(span: Span): Int = when (span) {
 
 private const val SCALE_EMOJI = "🪜" // ladder
 private const val ARPEGGIO_EMOJI = "🔺" // red triangle, pointed up
-private const val CHROMATIC_EMOJI = "🌈" // rainbow, the chromatic page's tile
-private const val SEVENTH_EMOJI = "🔻" // red triangle, pointed down, the sevenths' page's tile
+private const val CHROMATIC_EMOJI = "🌈" // rainbow, the chromatic scales' picture
+private const val SEVENTH_EMOJI = "🔻" // red triangle, pointed down, the sevenths' picture
 
-/** The button's face, Pick's height, and its shadow's room under it: 64 dp in all, the pill's height before it. */
+/** The button's face, the notes games' Pick's height, and its shadow's room under it: 64 dp in all, the pill's height before it. */
 private val NameFace = 60.dp
 private val NameDepth = 4.dp
 
@@ -424,7 +423,7 @@ private val NameStart = 16.5.dp
 /**
  * Between the pictures' column and the words (6 dp until 2026-12-07, with a 26 dp column and 11 at the start): narrower, with the
  * column the emoji's own width, so the words have the room "dominantni, jedna oktava" needs at [WordFloor] on a 360 dp phone (138.3 dp;
- * it lost "oktava" in 137.2). Upright the button has the hero row's whole width since 2026-12-08 (it shared the row with Pick), so
+ * it lost "oktava" in 137.2). Upright the button has the hero row's whole width since 2026-12-08 (it shared the row with a button before), so
  * the words have 265.5 dp there; on its side the button keeps its own width.
  */
 private val NameGap = 3.dp
@@ -553,13 +552,13 @@ private var SemanticsPropertyReceiver.scaleStickerDrawn by ScaleStickerDrawnKey
  * for each, [ScaleProgress.fifthsOf]), a star over the corner once it is learned ([ScaleProgress.isLearned]), and its label
  * ([scaleItemLabel]) in ink on a light ground and the theme's text on a dark one (both where the fill's edge crosses the name, as a
  * note's key draws it). The progress is a picture, so no number is on it; a screen reader hears its spoken name ("F♯ minor", an
- * arpeggio's "F♯ minor arpeggio": [scaleSpokenName]), and "learned" after it once the star is there. With [onClick] it is the picker's button, to switch it off; without, a plain sticker in
- * the same look, for the summary. With [from], the progress a round began with, the color starts as high as the thing was then and
+ * arpeggio's "F♯ minor arpeggio": [scaleSpokenName]), and "learned" after it once the star is there. With [onClick] it is a button,
+ * its page's ([ScaleStickers]: a tap plays it); without, a plain sticker in the same look, for the summary. With [from], the progress a round began with, the color starts as high as the thing was then and
  * rises (or sinks, after a miss) to where [progress] has it, a little after the sticker appears. The star hangs outside the outline:
  * whatever holds a sticker must not clip it.
  *
  * [modifier] is the first optional parameter, as Compose has it, so [from], [onClick] and [button] are passed by name. [button] goes on
- * the node a screen reader hears and a tap switches (Pick's pages tag it with the thing, since 2026-12-04), [modifier] on the sticker's room.
+ * the node a screen reader hears and a tap presses (its page tags it with the thing), [modifier] on the sticker's room.
  */
 @Composable
 internal fun ScaleSticker(

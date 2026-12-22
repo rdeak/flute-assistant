@@ -22,7 +22,6 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -34,8 +33,8 @@ import hr.bertlab.fluteassistant.domain.listen.MicAccess
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.notes.NotesGame
 import hr.bertlab.fluteassistant.domain.notes.NotesRound
-import hr.bertlab.fluteassistant.domain.notes.ScaleChoice
 import hr.bertlab.fluteassistant.domain.notes.ScaleItems
+import hr.bertlab.fluteassistant.domain.notes.ScaleKind
 import hr.bertlab.fluteassistant.domain.notes.ScaleKey
 import hr.bertlab.fluteassistant.domain.notes.ScaleProgress
 import hr.bertlab.fluteassistant.domain.scales.Mode
@@ -62,6 +61,7 @@ import hr.bertlab.fluteassistant.ui.notes.NotesContent
 import hr.bertlab.fluteassistant.ui.notes.ScaleUiState
 import hr.bertlab.fluteassistant.ui.notes.asking
 import hr.bertlab.fluteassistant.ui.notes.grid
+import hr.bertlab.fluteassistant.ui.notes.scalesStep
 import hr.bertlab.fluteassistant.ui.notes.scalesUiState
 import hr.bertlab.fluteassistant.ui.tuner.GuideCard
 import hr.bertlab.fluteassistant.ui.tuner.TunerActions
@@ -277,67 +277,25 @@ class TabletFitTest {
     @Test
     fun the_scales_question_fits() = assertFitsEverywhere { Scales(scalesRound) }
 
-    /** Every thing chosen and learned: the fullest Pick, its tiles' beads and its pages' stars. */
-    private val scalesPicking = scalesUiState(
-        key = ScaleKey.F_SHARP_MINOR, mode = Mode.HARMONIC_MINOR, span = Span.TWO_OCTAVES, played = 9,
-        choice = ScaleChoice(ScaleItems.ALL.toSet(), ScaleChoice.FORMS.toSet()),
-        progress = ScaleProgress(ScaleItems.ALL.associateWith { ScaleProgress.LEARNED_AT }),
-    )
+    /** Every thing learned: the stickers' pages with all their stars. */
+    private val allLearned = ScaleProgress(ScaleItems.ALL.associateWith { ScaleProgress.LEARNED_AT })
 
-    /**
-     * Pick's four pictures (since 2026-12-04): two by two upright, one row of four on its side. OK is the level's own word on every size,
-     * at the foot of the card upright and low in the column on its side.
-     */
+    /** The four pictures: two by two upright, one row of four on its side. */
     @Test
-    fun the_scales_picker_fits() = assertFitsEverywhere(
-        opens = { compose.onNodeWithContentDescription("Choose scales").performClick() },
-        stays = R.string.choose_notes_done,
-    ) { Scales(scalesPicking) }
+    fun the_scales_pictures_fit() = assertFitsEverywhere { Scales(scalesStep()) }
 
-    /** The scales' page of Pick, the fullest: seventeen stickers and the row Minor as. */
+    /** The scales' stickers, the fullest page: seventeen stickers and the chips Minor as. */
     @Test
-    fun the_scales_picker_page_fits() = assertFitsEverywhere(
-        opens = {
-            compose.onNodeWithContentDescription("Choose scales").performClick()
-            // The four pictures take no touch for a double tap's time after they come up.
-            compose.mainClock.advanceTimeBy(1_000)
-            compose.onNodeWithTag("scale_tile_SCALE").performClick()
-        },
-        stays = R.string.scale_row_forms,
-    ) { Scales(scalesPicking) }
+    fun the_scales_stickers_fit() = assertFitsEverywhere(stays = R.string.scale_row_forms) { Scales(scalesStep(ScaleKind.SCALE, progress = allLearned)) }
 
-    /** The Sevenths' page of Pick, the taller of the two short pages: a line of three under its label and one under the other. */
+    /** The sevenths' stickers: a line of three under its label and one under the other. */
     @Test
-    fun the_scales_picker_sevenths_page_fits() = assertFitsEverywhere(
-        opens = {
-            compose.onNodeWithContentDescription("Choose scales").performClick()
-            compose.mainClock.advanceTimeBy(1_000)
-            compose.onNodeWithTag("scale_tile_SEVENTH").performClick()
-        },
-        stays = R.string.scale_row_diminished_on,
-    ) { Scales(scalesPicking) }
+    fun the_sevenths_stickers_fit() =
+        assertFitsEverywhere(stays = R.string.scale_row_diminished_on) { Scales(scalesStep(ScaleKind.SEVENTH, progress = allLearned)) }
 
     @Test
     fun the_scales_summary_fits() = assertFitsEverywhere {
         Scales(scalesUiState(key = ScaleKey.F_SHARP_MINOR, mode = Mode.HARMONIC_MINOR, span = Span.TWO_OCTAVES, over = true, summaryUp = true, firstTries = 12))
-    }
-
-    /**
-     * The fullest tray (2026-12-08, spec `2026-12-08-scales-bigger-staff-and-pick-tray-design.md`, "The tray"): every thing chosen and
-     * learned, under the question and the summary. Upright a tablet's tab is 560 dp wide, where the forty-two take three rows of 16 dp
-     * beads, the tray 13 dp taller than its own height, inside the room without a scroll.
-     */
-    @Test
-    fun the_scales_question_with_everything_chosen_fits() = assertFitsEverywhere { Scales(scalesPicking) }
-
-    @Test
-    fun the_scales_summary_with_everything_chosen_fits() = assertFitsEverywhere {
-        Scales(
-            scalesUiState(
-                key = ScaleKey.F_SHARP_MINOR, mode = Mode.HARMONIC_MINOR, span = Span.TWO_OCTAVES, over = true, summaryUp = true, firstTries = 12,
-                choice = scalesPicking.choice, progress = scalesPicking.progress,
-            ),
-        )
     }
 
     private companion object {

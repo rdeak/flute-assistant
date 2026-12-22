@@ -83,17 +83,12 @@ class SharedPreferencesSettingsStore @Inject constructor(
     override fun saveNoteProgress(progress: NoteProgress) =
         prefs.edit { putStringSet(KEY_NOTE_PROGRESS, progress.encode()) }
 
-    // The scales game's pick (since 2026-12-04): a string set for each kind's chosen things, the forms and the ranges, decoded
-    // leniently; the sets are only read, never touched. A save writes every set, an empty one too, in one edit: a page stored
-    // empty stays empty, where one never stored is its default.
-    override fun loadScaleChoice(): ScaleChoice = ScaleChoice.decode(
-        SCALE_CHOSEN.mapValues { (_, key) -> prefs.getStringSet(key, null) },
-        prefs.getStringSet(KEY_SCALE_FORMS, null),
-        prefs.getStringSet(KEY_SCALE_RANGES, null),
-    )
+    // How the scales game plays a tapped thing: the minor's form and each thing's range, string sets decoded leniently; the sets are
+    // only read, never touched. The chosen things of builds before 2026-12-22 stay on the phone as they are (the note at the keys).
+    override fun loadScaleChoice(): ScaleChoice =
+        ScaleChoice.decode(prefs.getStringSet(KEY_SCALE_FORMS, null), prefs.getStringSet(KEY_SCALE_RANGES, null))
 
     override fun saveScaleChoice(choice: ScaleChoice) = prefs.edit {
-        SCALE_CHOSEN.forEach { (kind, key) -> putStringSet(key, choice.encode(kind)) }
         putStringSet(KEY_SCALE_FORMS, choice.encodeForms())
         putStringSet(KEY_SCALE_RANGES, choice.encodeRanges())
     }
@@ -139,12 +134,8 @@ class SharedPreferencesSettingsStore @Inject constructor(
         const val KEY_TICK_LAG = "tick_lag_ms"
         const val KEY_NOTE_PROGRESS = "note_progress"
         const val KEY_HOLD_FLOWN = "hold_flown"
-        // The scales game's (2026-12-03; since 2026-12-04 a set of chosen things and of progress for each kind). `scale_keys` and
-        // `scale_progress` keep their meaning, the scales'.
-        const val KEY_SCALE_KEYS = "scale_keys"
-        const val KEY_SCALE_ARPEGGIOS = "scale_arpeggios"
-        const val KEY_SCALE_CHROMATIC = "scale_chromatic"
-        const val KEY_SCALE_SEVENTHS = "scale_sevenths"
+        // The scales game's (2026-12-03; since 2026-12-04 a set of progress for each kind). `scale_progress` keeps its meaning, the scales'.
+        // `scale_forms` is a set that holds one name since 2026-12-22.
         const val KEY_SCALE_FORMS = "scale_forms"
         const val KEY_SCALE_RANGES = "scale_ranges"
         const val KEY_SCALE_PROGRESS = "scale_progress"
@@ -159,19 +150,11 @@ class SharedPreferencesSettingsStore @Inject constructor(
         //   "hold_beats": Hold's climb of beats, until 2026-11-28.
         //   "scale_play" and "scale_span": the scales game's scale and/or arpeggio and its one range for all, until 2026-12-04,
         //   when each thing became a sticker of its own with its own range (`scale_ranges`).
+        //   "scale_keys", "scale_arpeggios", "scale_chromatic" and "scale_sevenths": the scales game's chosen things, a set a kind, until
+        //   2026-12-22, when a tap on a sticker began to play it.
 
         /** The single tune of builds before the shelf; read once to migrate it into book 0, then removed. */
         const val KEY_TUNE = "tune"
-
-        /** Where each kind's chosen things are stored: one key a kind, so a new kind has to name its own. */
-        val SCALE_CHOSEN: Map<ScaleKind, String> = ScaleKind.entries.associateWith { kind ->
-            when (kind) {
-                ScaleKind.SCALE -> KEY_SCALE_KEYS
-                ScaleKind.ARPEGGIO -> KEY_SCALE_ARPEGGIOS
-                ScaleKind.CHROMATIC -> KEY_SCALE_CHROMATIC
-                ScaleKind.SEVENTH -> KEY_SCALE_SEVENTHS
-            }
-        }
 
         /** Where each kind's stickers are stored. */
         val SCALE_PROGRESS: Map<ScaleKind, String> = ScaleKind.entries.associateWith { kind ->

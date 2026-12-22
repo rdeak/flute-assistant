@@ -172,7 +172,8 @@ tab's CLAUDE.md; these rules hold on all of them:
   pictures, no word; the 🪈 | 🎹 toggle until 2026-12-11; the piano's writing stage under them) and the sticker key (since 2026-12-09: pictures only, its second face on the pills and the letter keys,
   no key moving); on the notes tab (`ui/notes/CLAUDE.md`) the grid of games
   (no pills in a game, no game remembered), Hold (a dropped balloon never pops, loudness is never judged) and the scales
-  game (judges only which note: no timing, tick, sound or number; a range is words; no "More" chip, no fifth tile); both
+  game (since 2026-12-22 a tap on a scale's sticker plays it: no list, no OK, no draw; judges only which note: no timing, tick, sound or
+  number; a range is words; no "More" chip, no fifth tile); both
   listen only while their balloon or staff is on screen.
 - Turned down, do not add: tempo −/+ buttons (again on 2026-10-24), a volume control (the phone's
   buttons set loudness), a visible About or credits entry (2026-11-05: the credits stay behind a long

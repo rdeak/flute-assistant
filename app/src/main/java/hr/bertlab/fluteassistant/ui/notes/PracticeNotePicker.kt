@@ -197,15 +197,16 @@ private fun NoteRowKeys(
 internal fun keyShape(height: Dp) = RoundedCornerShape(height * 0.4f)
 
 /**
- * A key that is off, the look of every picker of the tab (a note, a scales sticker, a chip): dashed and plain in its [shape],
- * with no fill and no shadow, and a tap chooses it ([onClick]). It is a box to tick (the scales picker's one group of which
- * exactly one was on, How far, went on 2026-12-04, and with it the radio button this had for it).
+ * A key that is off, a note of the picker: dashed and plain in its [shape],
+ * with no fill and no shadow, and a tap chooses it ([onClick]). It is a box to tick.
  */
 @Composable
 internal fun Modifier.offKey(shape: Shape, onClick: () -> Unit): Modifier =
-    dashedBorder(OutlineWidth / 2, FluteTheme.colors.border, shape)
-        .clip(shape)
-        .toggleable(value = false, role = Role.Checkbox) { onClick() }
+    offLook(shape).toggleable(value = false, role = Role.Checkbox) { onClick() }
+
+/** [offKey]'s look alone, for a thing that is off and no box to tick: the scales game's chips, one choice of three (since 2026-12-22). */
+@Composable
+internal fun Modifier.offLook(shape: Shape): Modifier = dashedBorder(OutlineWidth / 2, FluteTheme.colors.border, shape).clip(shape)
 
 /**
  * A chosen note as a sticker of the sticker book: the pale tint of its letter's color, which the
@@ -256,6 +257,7 @@ internal fun NoteKey(
         // A key that grew, or got its balloon this round, hops.
         inner = if (grew || flew) Modifier.trophyHop() else Modifier,
         onClick = onClick,
+        switches = true,
     ) { corner ->
         // The balloon of a note flown for a full bar in Hold (since 2026-11-28) keeps the top-left corner: the key's ✨
         // is not drawn under it (the spec's default, shown to the user at Gate 1), and the key still hops.
@@ -270,8 +272,8 @@ internal fun NoteKey(
 /**
  * A sticker's face, the look the sticker book's keys ([NoteKey]) and the scales game's ([ScaleSticker]) share: the pale
  * [tint] of a letter's color, which the [letter]'s color itself fills from the bottom as far as [share] says (0 to 1), its
- * [name] ([StickerLabel]) and a star over the corner once it is [learned]. With [onClick] it is the picker's button, to
- * switch it off; without, a plain key in the same look, for the summary.
+ * [name] ([StickerLabel]) and a star over the corner once it is [learned]. With [onClick] it is a button: a scales
+ * sticker, which plays, or with [switches] the notes picker's, to switch it off; without, a plain key in the same look, for the summary.
  *
  * The name and the star are the face's own (since 2026-12-19; each caller built its own until then, and the two had come
  * apart): pictures, in dp, so large text does not grow them out of the key, [LABEL_SHARE] of the height the face is [sized]
@@ -285,7 +287,7 @@ internal fun NoteKey(
  * The star, and whatever [extra] draws at a corner (it is handed the star's size), hang outside the outline, so they are drawn beside the key and not in
  * it ([chunky] clips what it holds to the key's shape): whatever holds a sticker must not clip it. [modifier] is the
  * caller's, before the size; [inner] comes after it (a hop, or what a test reads); [button] is on the key itself, the node a tap
- * switches and a screen reader hears (a scales sticker's tag on Pick's pages, since 2026-12-04).
+ * presses and a screen reader hears (a scales sticker's tag).
  */
 @Composable
 internal fun StickerFace(
@@ -301,6 +303,7 @@ internal fun StickerFace(
     sized: Dp = height,
     inner: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    switches: Boolean = false,
     button: Modifier = Modifier,
     extra: @Composable BoxScope.(corner: Dp) -> Unit = {},
 ) {
@@ -341,7 +344,7 @@ internal fun StickerFace(
         if (onClick != null) {
             ChunkyButton(
                 onClick = onClick,
-                checked = true,
+                checked = if (switches) true else null,
                 shape = shape,
                 color = tint,
                 depth = NoteKeyDepth,

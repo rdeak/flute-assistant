@@ -31,7 +31,10 @@ import hr.bertlab.fluteassistant.domain.notes.NotesRound
 import hr.bertlab.fluteassistant.domain.notes.PlayedNote
 import hr.bertlab.fluteassistant.domain.notes.ScaleChoice
 import hr.bertlab.fluteassistant.domain.notes.ScaleGame
+import hr.bertlab.fluteassistant.domain.notes.KeyScale
 import hr.bertlab.fluteassistant.domain.notes.ScaleItem
+import hr.bertlab.fluteassistant.domain.notes.ScaleKey
+import hr.bertlab.fluteassistant.domain.notes.ScaleKind
 import hr.bertlab.fluteassistant.domain.notes.ScaleMark
 import hr.bertlab.fluteassistant.domain.notes.ScaleProgress
 import hr.bertlab.fluteassistant.domain.notes.ScaleRecorder
@@ -39,7 +42,6 @@ import hr.bertlab.fluteassistant.domain.notes.ScaleState
 import hr.bertlab.fluteassistant.domain.notes.ScaleTurn
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
 import hr.bertlab.fluteassistant.domain.scales.Mode
-import hr.bertlab.fluteassistant.domain.scales.Scale
 import hr.bertlab.fluteassistant.domain.scales.ScaleNotes
 import hr.bertlab.fluteassistant.domain.settings.SettingsStore
 import hr.bertlab.fluteassistant.domain.tuner.NoteMath
@@ -73,8 +75,8 @@ import kotlin.time.Duration.Companion.milliseconds
  * [MetronomePlayer.Owner.RUN] from the note's start until the click after its last beat has sounded), the storage (the
  * length, the notes that keep their balloon) and the log.
  *
- * Since 2026-12-03 it keeps the scales game's round too ([scales], the rules [ScaleGame]'s own): the turn drawn from what
- * Pick chose ([ScaleChoice]), the microphone as Hold's (only while the scales staff is on screen, with the phone's one word
+ * Since 2026-12-03 it keeps the scales game's round too ([scales], the rules [ScaleGame]'s own): the step she is on (the four
+ * pictures, the stickers, a round), the round of the sticker she taps ([ScaleChoice.turnOf]), the microphone as Hold's (only while the scales staff is on screen, with the phone's one word
  * on the microphone for both games), a tracker of its own, the recording, the stickers ([ScaleProgress]) and the log.
  */
 @HiltViewModel
@@ -290,11 +292,15 @@ class NotesViewModel internal constructor(
     /**
      * Throws the round away: score, streak and any feedback in progress go, the chosen notes, the game and its being
      * open stay, and a new note or phrase is drawn. Called by Again on the summary; the new round does not open with
-     * the note just answered. Leaving the tab is [leaveTab], which closes the game as well.
+     * the note just answered, but for the scales game, which plays the same thing again in the same form and range (since
+     * 2026-12-22) and does nothing where none is up (the ⬅️ and Again in one frame). Leaving the tab is [leaveTab], which closes the
+     * game as well.
      */
     fun resetRound() {
         val current = _state.value
-        startRound(current.practiceNotes, current.game, current.gameOpen)
+        if (scalesOpen && !_scales.value.playing) return
+        val again = _scales.value.turn.takeIf { scalesOpen }
+        startRound(current.practiceNotes, current.game, current.gameOpen, scaleTurn = again)
     }
 
     /**
@@ -312,9 +318,10 @@ class NotesViewModel internal constructor(
     /**
      * Adds or removes [midi] from the notes asked ([StaffNotes.toggled]: the last note stays), saved at once. Any
      * change starts a fresh round from the new set, so the score always belongs to one set
-     * of notes.
+     * of notes. The scales game asks none of them and has no picker, so it does nothing there.
      */
     fun togglePracticeNote(midi: Int) {
+        if (scalesOpen) return
         val current = _state.value
         val notes = StaffNotes.toggled(current.practiceNotes, midi)
         if (notes == current.practiceNotes) return
@@ -325,7 +332,9 @@ class NotesViewModel internal constructor(
     /**
      * A tile of the grid was tapped: [game] opens with a fresh round over the chosen notes, also when it is the game
      * that was open last (a tile always opens a new round). Nothing is remembered: the next visit opens on the grid.
-     * Hold is shown at once, its microphone card first if the phone has not allowed the microphone ([onHoldPermission]).
+     * Hold is shown at once, its microphone card first if the phone has not allowed the microphone ([onHoldPermission]). The
+     * scales game opens on its four pictures every time, with no round and its microphone closed (since 2026-12-22): a
+     * sticker starts one ([playScale]).
      */
     fun openGame(game: NotesGame) {
         // First, so the log reads in the order it happened: the tile, then the phrase a Hear round draws as it opens.
@@ -372,12 +381,12 @@ class NotesViewModel internal constructor(
     /**
      * A fresh round of [game] over [notes], not opening with what is on screen; any feedback or playback in progress is
      * cut, and Hold's and the scales game's microphones closed and their recordings ended (the screen opens a microphone
-     * again for a balloon or a scales staff on screen); the scales game draws its next turn ([newScaleRound]). [gameOpen] is the new
+     * again for a balloon or a scales staff on screen). [gameOpen] is the new
      * round's: every caller says it, so a round replaced never closes the game by default. Where the round replaced is the
      * grid, what is on screen is the game the grid replaced ([lastSeen]); only what the new round avoids comes from it, the
      * phrase counter, the sound and the book are the grid's, which has them as they were left. After the scales game the new
-     * round avoids nothing ([shown]). A summary still waiting to come up is dropped with the round. [scaleTurn] is the scales game's
-     * next turn where it is not drawn (the name button's, [scaleFurther]).
+     * round avoids nothing ([shown]). A summary still waiting to come up is dropped with the round. [scaleTurn] is the
+     * scales game's round (a tapped sticker's, Again's or the name button's); with none it is on its four pictures.
      */
     private fun startRound(notes: Set<Int>, game: NotesGame, gameOpen: Boolean, scaleTurn: ScaleTurn? = null) {
         endRound()
@@ -390,8 +399,7 @@ class NotesViewModel internal constructor(
             replaced.gameOpen -> lastSeen = seen
         }
         if (game == NotesGame.HOLD) newHoldRound(previous = seen?.currentMidi)
-        // The turn the scales game drew last, which is on its state from its first round on (before it, [idleScales]' is no turn played).
-        if (game == NotesGame.SCALES) newScaleRound(previous = _scales.value.turn.takeIf { scaleGame != null }, given = scaleTurn)
+        if (game == NotesGame.SCALES && scaleTurn != null) newScaleRound(scaleTurn) else dropScaleRound(page = null)
     }
 
     /**
@@ -511,8 +519,11 @@ class NotesViewModel internal constructor(
         _mic.value = MicAccess.answered(granted, canAskAgain)
     }
 
-    /** Not now on the microphone card, Hold's or the scales game's: back to the grid ([closeGame], `not_now`). */
-    fun onHoldNotNow() = closeGame("not_now")
+    /**
+     * Not now on the microphone card (`not_now`): Hold's goes back to the grid ([closeGame]); the scales game's, which comes up as a
+     * sticker is tapped, back to the stickers ([scaleBack], since 2026-12-22).
+     */
+    fun onHoldNotNow() = if (_state.value.game == NotesGame.SCALES) scaleBack("not_now") else closeGame("not_now")
 
     /**
      * Hold's balloon came on screen ([shown]), and the microphone opens for it when the phone allows it ([startHolding]),
@@ -741,15 +752,8 @@ class NotesViewModel internal constructor(
      */
     private val scaleTracker = ScaleGame.newTracker()
 
-    /** The scales round while the scales game is the game ([newScaleRound]); null before it was first opened. */
+    /** The scales round while one is played or its summary is up ([newScaleRound]); null on the four pictures, the stickers and the grid. */
     private var scaleGame: ScaleGame? = null
-
-    /**
-     * What drew the round ([ScaleRecorder.start]): the seed of its own random, drawn from the view model's, and the scale
-     * before it.
-     */
-    private var scaleSeed = 0L
-    private var scalePrevious: Scale? = null
 
     /** The scales game's microphone: its staff on screen, the frames reaching [scaleGame], the round's recording ([Ear]). */
     private val scaleEar = Ear()
@@ -761,65 +765,102 @@ class NotesViewModel internal constructor(
     val scales: StateFlow<ScaleUiState> = _scales.asStateFlow()
 
     /**
-     * What the scales game holds before it was first opened: the stored choice, its first turn and the stored stickers.
-     * Nothing is drawn from the view model's random and nothing is logged: a round is drawn when the tile opens the game.
+     * What the scales game holds before a sticker was tapped: the stored choice and stickers, and a turn nobody sees (the state always
+     * has one). Nothing is logged: a round begins when a sticker is tapped.
      */
     private fun idleScales(): ScaleUiState {
         val choice = settings.loadScaleChoice()
-        val turn = choice.turns().first()
+        val turn = choice.turnOf(KeyScale(ScaleKey.G_MAJOR))
         val progress = settings.loadScaleProgress()
         return ScaleUiState(turn, ScaleState(ScaleNotes.of(turn.scale)), choice, progress, startProgress = progress)
     }
 
-    /**
-     * A thing switched on or off in Pick ([ScaleChoice.toggled]: the last thing chosen, of any kind, stays on); a change is saved
-     * and starts a fresh round.
-     */
-    fun toggleScaleItem(item: ScaleItem) = choose(_scales.value.choice.toggled(item))
+    /** One of the four pictures was tapped (since 2026-12-22): the stickers of [kind] come up. Nothing starts and nothing is logged. */
+    fun openScalePage(kind: ScaleKind) {
+        if (!scalesOpen || _scales.value.playing) return
+        _scales.update { it.copy(page = kind) }
+    }
 
-    /** A form of the minor switched on or off in Pick (the last stays on); a change is saved and starts a fresh round. */
-    fun toggleScaleForm(mode: Mode) = choose(_scales.value.choice.toggledForm(mode))
+    /**
+     * A sticker was tapped (since 2026-12-22, spec `2026-12-22-scales-tap-to-play-design.md`: what she taps is what she plays): a round
+     * of [item] in the chosen form over its own range ([ScaleChoice.turnOf]). While a round is up a second sticker does nothing (two
+     * fingers on two stickers, or a tap let go as the round came).
+     */
+    fun playScale(item: ScaleItem) {
+        val scales = _scales.value
+        if (!scalesOpen || scales.playing) return
+        startRound(_state.value.practiceNotes, NotesGame.SCALES, gameOpen = true, scaleTurn = scales.choice.turnOf(item))
+    }
+
+    /** A chip of Minor as (one of three since 2026-12-22): every minor scale's form from now on, saved at once. It starts nothing, and is the stickers' alone. */
+    fun chooseScaleForm(mode: Mode) {
+        if (!scalesOpen || _scales.value.playing) return
+        saveChoice(_scales.value.choice.withForm(mode))
+    }
+
+    /**
+     * One step back in the scales game (since 2026-12-22), for the ⬅️ (`back_key`), the phone's Back (`back_button`) and the microphone
+     * card's Not now (`not_now`): from a round or its summary to the stickers of the kind she was in, logged as `notes.scale_list`; from
+     * the stickers to the four pictures; from them to the grid ([closeGame]). A round left ends as a replaced one does ([endRound]): its
+     * microphone closes, its recording ends as it stands, and a summary still waiting never comes up. A fifth already saved stays.
+     */
+    fun scaleBack(via: String) {
+        if (!scalesOpen) return
+        val scales = _scales.value
+        when {
+            scales.playing -> {
+                endRound()
+                dropScaleRound(page = scales.page)
+                logger.d(LogTags.NOTES, "notes.scale_list", "kind" to scales.turn.item.kind.name.lowercase(), "via" to via)
+            }
+            scales.page != null -> _scales.update { it.copy(page = null) }
+            else -> closeGame(via)
+        }
+    }
+
+    /** Whether the scales game is the open game, on any of its steps. */
+    private val scalesOpen: Boolean get() = _state.value.let { it.gameOpen && it.game == NotesGame.SCALES }
+
+    /** No scales round any more: the stickers of [page], or with none the four pictures. What the round had going has ended ([endRound]). */
+    private fun dropScaleRound(page: ScaleKind?) {
+        scaleGame = null
+        _scales.update { it.copy(page = page, playing = false, summaryUp = false) }
+    }
 
     /**
      * The name button (2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`, "How far"): the round's thing one range further,
      * round again after its furthest ([ScaleChoice.further]), saved, and the round afresh on the same thing in the same form at the
-     * new range, not drawn ([ScaleChoice.again]: a minor's harmonic round stays the harmonic). Only in the open scales game, also in the green second
+     * new range ([ScaleChoice.turnOf]: a minor's harmonic round stays the harmonic). Only while a round is up, also in the green second
      * after the last note. The round before is ended as any replaced round is ([startRound]: its recording, a summary still
      * waiting), and as the staff is still on screen the microphone opens again for the new round ([startScaleListening]): no
      * screen change reports it, as the summary's going does for Again. Logged as `notes.scale_far`, then the round's `notes.scale`.
      */
     fun scaleFurther() {
         val current = _state.value
-        if (current.game != NotesGame.SCALES || !current.gameOpen || scaleGame == null) return
+        if (!scalesOpen || !_scales.value.playing) return
         val turn = _scales.value.turn
         val choice = _scales.value.choice.further(turn.item)
-        settings.saveScaleChoice(choice)
-        _scales.update { it.copy(choice = choice) }
+        saveChoice(choice)
         logger.d(
             LogTags.NOTES, "notes.scale_far",
             "key" to turn.item.storedName,
             "shape" to turn.scale.shape.name,
             "span" to choice.rangeOf(turn.item).name,
         )
-        startRound(current.practiceNotes, NotesGame.SCALES, gameOpen = true, scaleTurn = choice.again(turn))
+        startRound(current.practiceNotes, NotesGame.SCALES, gameOpen = true, scaleTurn = choice.turnOf(turn.item, turn.scale.mode))
         startScaleListening()
     }
 
-    /**
-     * What Pick chose, saved at once; a change starts a fresh round of the scales game (as a note switched in the notes picker
-     * does), and one that changes nothing (the last thing, the last form) does nothing and logs nothing.
-     */
-    private fun choose(choice: ScaleChoice) {
+    /** [choice] saved and shown; one that changes nothing is not written. */
+    private fun saveChoice(choice: ScaleChoice) {
         if (choice == _scales.value.choice) return
         settings.saveScaleChoice(choice)
         _scales.update { it.copy(choice = choice) }
-        val current = _state.value
-        if (current.game == NotesGame.SCALES) startRound(current.practiceNotes, NotesGame.SCALES, current.gameOpen)
     }
 
     /**
      * The scales staff came on screen ([shown]), and the microphone opens for it when the phone allows it ([startScaleListening]),
-     * or it left the screen, for the picker, the summary or the grid, and the microphone closes. The screen's lifecycle
+     * or it left the screen, for the summary, the stickers or the grid, and the microphone closes. The screen's lifecycle
      * effect opens it too as the app comes back ([startScaleListening]); opening it twice opens one. Hold's balloon opens
      * its microphone the same way ([onHoldOnScreen]).
      */
@@ -840,7 +881,7 @@ class NotesViewModel internal constructor(
         if (!scaleEar.onScreen || !_mic.value.granted || scales.round.roundOver) return
         if (scaleEar.isOpen) return
         val game = scaleGame ?: return
-        scaleEar.record { scaleRecorder.start(scales.turn.scale, game.rules, scaleTracker.rules, scaleTracker.floor, scaleSeed, scalePrevious) }
+        scaleEar.record { scaleRecorder.start(scales.turn.scale, game.rules, scaleTracker.rules, scaleTracker.floor, seed = null, previous = null) }
         _scales.update { it.copy(listening = true, micFailed = false) }
         scaleEar.open(::onScaleFrame, onEnd = ::closeScales) { e ->
             logger.w(LogTags.NOTES, "notes.scale_error", "message" to e.message, error = e)
@@ -858,20 +899,16 @@ class NotesViewModel internal constructor(
     private fun endScaleRecording() = scaleEar.endRecording { scaleGame?.let { scaleRecorder.end(it.state) } }
 
     /**
-     * A fresh scales round: the next turn of the choice, drawn with a seed of its own (so a recorded round replays), not
-     * [previous] when there is a choice, or the [given] turn (the name button's: the same thing, further, not drawn; its seed is
-     * drawn and recorded all the same, and [previous] named as the round it replaced); its tracker forgets the note it heard last.
-     * [startRound], its one caller, has ended the round before it (its recording, and a summary still waiting to come up). Logged
-     * as `notes.scale`.
+     * A fresh scales round of [turn]; its tracker forgets the note it heard last. [startRound], its one caller, has ended the round before
+     * it (its recording, and a summary still waiting to come up). Logged as `notes.scale`.
      */
-    private fun newScaleRound(previous: ScaleTurn?, given: ScaleTurn? = null) {
+    private fun newScaleRound(turn: ScaleTurn) {
         scaleTracker.reset()
-        scaleSeed = random.nextLong()
-        scalePrevious = previous?.scale
-        val turn = given ?: _scales.value.choice.next(previous, Random(scaleSeed))
         val game = ScaleGame(ScaleNotes.of(turn.scale), tracker = scaleTracker)
         scaleGame = game
-        _scales.update { it.copy(turn = turn, round = game.state, startProgress = it.progress, summaryUp = false) }
+        _scales.update {
+            it.copy(turn = turn, round = game.state, startProgress = it.progress, page = turn.item.kind, playing = true, summaryUp = false)
+        }
         logger.d(
             LogTags.NOTES, "notes.scale",
             "key" to turn.item.storedName,

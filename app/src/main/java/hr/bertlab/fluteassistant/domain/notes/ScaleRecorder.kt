@@ -7,8 +7,8 @@ import hr.bertlab.fluteassistant.domain.scales.Scale
 
 /**
  * What a scales round tells whoever keeps it (since 2026-12-03), a [RoundRecorder] under a name of its own, as
- * [HoldRecorder] is: the round is its scale, and what was before it the scale played before, which it is not when there
- * is a choice.
+ * [HoldRecorder] is: the round is its scale. Since 2026-12-22 nothing draws it (a sticker's tap says the scale), so it has
+ * no seed and nothing before it.
  */
 interface ScaleRecorder : RoundRecorder<Scale, Scale, ScaleRules, ScaleState> {
     /** Keeps nothing: the release build's recorder. */

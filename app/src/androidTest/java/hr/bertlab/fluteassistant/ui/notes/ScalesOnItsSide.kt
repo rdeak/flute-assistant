@@ -20,18 +20,18 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
+import hr.bertlab.fluteassistant.domain.listen.MicAccess
 import hr.bertlab.fluteassistant.domain.notes.NotesGame
-import hr.bertlab.fluteassistant.domain.notes.ScaleChoice
 import hr.bertlab.fluteassistant.domain.notes.ScaleItem
 import hr.bertlab.fluteassistant.domain.notes.ScaleItems
 import hr.bertlab.fluteassistant.domain.notes.ScaleKey
 import hr.bertlab.fluteassistant.domain.notes.ScaleKind
 import hr.bertlab.fluteassistant.domain.notes.ScaleProgress
-import hr.bertlab.fluteassistant.domain.scales.Mode
 import hr.bertlab.fluteassistant.domain.scales.Span
 import hr.bertlab.fluteassistant.ui.common.BackKey
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.Phone
+import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.SidewaysHost
 import hr.bertlab.fluteassistant.ui.common.change
 import org.junit.Assert.assertEquals
@@ -41,9 +41,10 @@ import java.util.Locale
 internal val threePhones = listOf(Phone(915, 411), Phone(800, 360), Phone(640, 360))
 
 /**
- * Test helper: the notes tab on the scales game on a phone on its side, for the sideways screen tests (`NotesSidewaysTest`'s scales cases
- * and `ScalesPickSidewaysTest`, Pick on its side): what a test changes while the tab is up ([phone], a turn through [sideways], [language],
- * [textScale], the game's state [ui]), what the tab asked for, and the steps and lookups those tests share.
+ * Test helper: the notes tab on the scales game on a phone on its side, or upright ([stand]), for `NotesSidewaysTest`'s scales cases and
+ * `ScaleStepsTest`: what a test changes while the tab is up ([phone], a turn through [sideways], [language], [textScale], the game's state
+ * [ui]), what the tab asked for, and the lookups those tests share. The game's steps work as the view model has them: a picture opens its
+ * stickers, a sticker its round, a chip chooses, and a way back goes one step.
  */
 internal class ScalesOnItsSide(private val rule: ComposeContentTestRule) {
 
@@ -63,15 +64,21 @@ internal class ScalesOnItsSide(private val rule: ComposeContentTestRule) {
     lateinit var ui: MutableState<ScaleUiState>
         private set
 
-    /** What the tab asked for: Again, a practice note, a way back to the grid, the staff on screen or not, a thing or a form switched, the name button. */
+    /** What the phone says of the microphone. */
+    var microphone by mutableStateOf(MicAccess(granted = true))
+
+    /** What the tab asked for: Again, a practice note, a way back to the grid, the staff on screen or not, a sticker played, the name button. */
     var playAgainRequests = 0
         private set
     val toggled = mutableListOf<Int>()
     val closed = mutableListOf<String>()
     val onScreen = mutableListOf<Boolean>()
-    val itemsToggled = mutableListOf<ScaleItem>()
-    val formsToggled = mutableListOf<Mode>()
+    val itemsPlayed = mutableListOf<ScaleItem>()
     var furthers = 0
+        private set
+
+    /** The microphone card's Yes. */
+    var microphoneAsked = 0
         private set
 
     /** D major over two octaves (29 notes) with [played] of them played: what the gate's pictures show. */
@@ -79,24 +86,13 @@ internal class ScalesOnItsSide(private val rule: ComposeContentTestRule) {
 
     fun summary() = scalesUiState(key = ScaleKey.D_MAJOR, span = Span.TWO_OCTAVES, over = true, summaryUp = true, firstTries = 26)
 
-    /** Every key's scale chosen and learned: the fullest Scales page, and the most that hangs over a sticker. */
-    val everyScaleKey = scalesUiState(
-        key = ScaleKey.D_MAJOR, span = Span.TWO_OCTAVES, played = 9,
-        choice = ScaleChoice(ScaleItems.of(ScaleKind.SCALE).toSet(), ScaleChoice.FORMS.toSet()),
-        progress = ScaleProgress(ScaleItems.of(ScaleKind.SCALE).associateWith { ScaleProgress.LEARNED_AT }),
-    )
-
-    /** Something chosen of every kind, every thing learned: every tile has beads, every page its stickers with their stars. */
-    val everything = scalesUiState(
-        key = ScaleKey.D_MAJOR, span = Span.TWO_OCTAVES, played = 9,
-        choice = ScaleChoice(ScaleItems.ALL.toSet(), ScaleChoice.FORMS.toSet()),
-        progress = ScaleProgress(ScaleItems.ALL.associateWith { ScaleProgress.LEARNED_AT }),
-    )
+    /** Every thing learned: the stickers with all their stars, the most that hangs over one. */
+    val allLearned = ScaleProgress(ScaleItems.ALL.associateWith { ScaleProgress.LEARNED_AT })
 
     /**
      * The three phones the layout was drawn for and a 640 dp phone with a camera cutout. The window is called sideways at its full 640
      * dp and `MainFrame` takes the cutout off the tab's width afterwards (`EndCutout`, about 45 dp: the emulator's hole), so the app gives
-     * the tab what a 595 x 360 dp window gives, a card of 387 dp and 381 inside, and the words and Pick are held to that too.
+     * the tab what a 595 x 360 dp window gives, a card of 387 dp and 381 inside, and the words and the stickers are held to that too.
      */
     val phones = threePhones + Phone(595, 360)
 
@@ -120,14 +116,31 @@ internal class ScalesOnItsSide(private val rule: ComposeContentTestRule) {
                             onTogglePracticeNote = { toggled += it },
                             onCloseGame = { closed += it },
                             onScaleOnScreen = { onScreen += it },
-                            onToggleScaleItem = { itemsToggled += it },
-                            onToggleScaleForm = { formsToggled += it },
+                            onOpenScalePage = { ui.value = ui.value.copy(page = it) },
+                            onPlayScale = {
+                                itemsPlayed += it
+                                ui.value = scalesUiState(item = it, progress = ui.value.progress, choice = ui.value.choice)
+                            },
+                            onChooseScaleForm = { ui.value = ui.value.copy(choice = ui.value.choice.withForm(it)) },
+                            onScaleBack = ::stepBack,
+                            onMicrophoneNotNow = { stepBack("not_now") },
+                            onRequestMicrophone = { microphoneAsked++ },
                             onScaleFurther = { furthers++ },
                         ),
                         scales = ui.value,
+                        microphone = microphone,
                     )
                 }
             }
+        }
+    }
+
+    private fun stepBack(via: String) {
+        val now = ui.value
+        when {
+            now.playing -> ui.value = now.copy(playing = false)
+            now.page != null -> ui.value = now.copy(page = null)
+            else -> closed += via
         }
     }
 
@@ -136,7 +149,11 @@ internal class ScalesOnItsSide(private val rule: ComposeContentTestRule) {
         rule.change { phone = each }
     }
 
-    fun pick(): SemanticsNodeInteraction = rule.onNodeWithContentDescription("Choose scales")
+    /** The phone stands upright from now on (or when the tab comes up), its content [width] x [height] dp: the host takes a rail off. */
+    fun stand(width: Int, height: Int) {
+        sideways = false
+        phone = Phone(width + SidewaysGeometry.railWidth(height.toFloat()).toInt(), height)
+    }
 
     fun word(text: String): SemanticsNodeInteraction = rule.onNodeWithText(text)
 
@@ -146,35 +163,17 @@ internal class ScalesOnItsSide(private val rule: ComposeContentTestRule) {
 
     fun staffDrawn() = rule.onNodeWithContentDescription("Your scale").fetchSemanticsNode().config[ScaleStaffDrawnKey]
 
-    /** The ⬅️ on Pick's four pictures, which closes Pick. */
-    val backToGame = "Back to the game"
-
-    /** What a double tap lasts: a level of Pick takes no touch for that long after it comes up, on its side as upright. */
+    /** What a double tap lasts: the pictures, the stickers and a round from a sticker take no touch for that long after they come up. */
     val doubleTapMillis = ViewConfiguration.getDoubleTapTimeout().toLong()
 
-    /** A level of Pick that came up (the four pictures, a page) takes no touch for a double tap's time: a test that taps it lets that pass. */
-    fun letPickSettle() = rule.mainClock.advanceTimeBy(doubleTapMillis + 100)
+    /** Lets a double tap's time pass, for a test that taps what has just come up. */
+    fun letSettle() = rule.mainClock.advanceTimeBy(doubleTapMillis + 100)
 
-    /** Opens Pick, on its four pictures, and lets a double tap's time pass. */
-    fun openPicker() {
-        pick().performClick()
+    /** A tap on what [tag] names, once it takes touches. */
+    fun tap(tag: String) {
+        letSettle()
+        rule.onNodeWithTag(tag).performClick()
         rule.waitForIdle()
-        letPickSettle()
-    }
-
-    /** Opens Pick and then the page of [kind] from its tile, and lets the page stand a double tap's time. */
-    fun openPage(kind: ScaleKind) {
-        openPicker()
-        rule.onNodeWithTag(tileTag(kind)).performClick()
-        rule.waitForIdle()
-        letPickSettle()
-    }
-
-    /** OK in the column, [ok] in the screen's language, and the double tap's time after it, for the level that comes up. */
-    fun pressOk(ok: String = "OK") {
-        word(ok).performClick()
-        rule.waitForIdle()
-        letPickSettle()
     }
 
     fun tileTag(kind: ScaleKind) = "scale_tile_${kind.name}"
@@ -183,19 +182,21 @@ internal class ScalesOnItsSide(private val rule: ComposeContentTestRule) {
 
     fun stickerCount(): Int = rule.onAllNodes(SemanticsMatcher.keyIsDefined(ScaleStickerDrawnKey)).fetchSemanticsNodes().size
 
-    /** The four pictures' title in the card, its 🎒 drawn as a picture before it. */
+    /** The four pictures' title, its 🎒 drawn as a picture before it. */
     val picturesTitle = "What shall we play?"
 
-    /** On its side a tile's word stands under its emoji (2026-12-04), so it is the bare word: the page's title. */
-    val tileWords = listOf("Scales", "Arpeggios", "Chromatic", "Sevenths")
-    val tileWordsHr = listOf("Ljestvice", "Akordi", "Kromatske", "Septakordi")
-
-    /** Pick stands on its four pictures: its title, the four tiles and no sticker of any page. */
-    fun assertOnTheFourPictures(case: String) {
+    /** The four pictures stand: their title, the four tiles and no sticker. */
+    fun assertOnThePictures(case: String) {
         word(picturesTitle).assertIsDisplayed()
         ScaleKind.entries.forEach { rule.onNodeWithTag(tileTag(it)).assertIsDisplayed() }
-        assertEquals("$case: a sticker shows, so a page is open", 0, stickerCount())
-        ScaleItems.ALL.forEach { rule.onNodeWithTag(stickerTag(it)).assertDoesNotExist() }
+        assertEquals("$case: a sticker shows", 0, stickerCount())
+    }
+
+    /** [kind]'s stickers stand, every one of them and no other, and no tile. */
+    fun assertOnTheStickers(kind: ScaleKind, case: String) {
+        assertEquals("$case: $kind's stickers (page ${ui.value.page}, playing ${ui.value.playing})", ScaleItems.of(kind).size, stickerCount())
+        ScaleItems.of(kind).forEach { rule.onNodeWithTag(stickerTag(it)).assertIsDisplayed() }
+        ScaleKind.entries.forEach { rule.onNodeWithTag(tileTag(it)).assertDoesNotExist() }
     }
 
     /**
