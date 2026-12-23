@@ -4,11 +4,14 @@
 package hr.bertlab.fluteassistant.domain.flute
 
 import hr.bertlab.fluteassistant.data.musicxml.MusicXmlReader
+import hr.bertlab.fluteassistant.data.musicxml.MusicXmlWriter
 import hr.bertlab.fluteassistant.domain.flute.FirstTuneState.DUE
 import hr.bertlab.fluteassistant.domain.flute.FirstTuneState.SETTLED
 import hr.bertlab.fluteassistant.domain.flute.FirstTuneState.UNKNOWN
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.Hand
+import hr.bertlab.fluteassistant.domain.score.PianoTime
 import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.score.sum
 import org.junit.Assert.assertEquals
@@ -36,6 +39,23 @@ class FirstTuneTest {
         assertEquals(listOf(67, 67, 74, 74, 76, 76, 74), line.map { (it as Sounding).midi })
         assertEquals(Duration.WHOLE * 2, line.map { it.duration }.sum())
         assertEquals(2..4, FirstTune.TRICKY)
+    }
+
+    @Test
+    fun `its piano is as long as the tune, under the flute, and thin`() {
+        val piano = FirstTune.score.piano
+        assertEquals(PianoTime(48 * PianoTime.PER_QUARTER), piano.end)
+        val lowest = FirstTune.score.line.items.minOf { (it as Sounding).midi }
+        assertTrue(piano.notes.all { it.pitch.midi < lowest })
+        for ((at, struck) in piano.notes.groupBy { it.start }) {
+            assertTrue("$at", struck.count { it.hand == Hand.UPPER } <= 2 && struck.count { it.hand == Hand.LOWER } <= 1)
+        }
+        assertEquals(Hand.entries.toSet(), piano.notes.map { it.hand }.toSet())
+    }
+
+    @Test
+    fun `a book keeps it whole`() {
+        assertEquals(FirstTune.score.piano, MusicXmlReader.read(MusicXmlWriter.write(FirstTune.score)).piano)
     }
 
     @Test

@@ -98,4 +98,26 @@ class TourViewModelTest {
         assertEquals(TourStop.LISTEN, stop())
         assertTrue(vm.tour.value!!.first)
     }
+
+    @Test
+    fun `a view's help is logged by its view, and ends when the app is put away`() {
+        val names = mapOf(
+            TourKind.PLAY to "play", TourKind.WRITING to "writing", TourKind.LISTEN to "listen", TourKind.SLOTS to "slots",
+            TourKind.LOAD to "load", TourKind.SPEED to "speed",
+        )
+        for ((kind, name) in names) {
+            vm.start(kind)
+            assertEquals("tour.start tab=$name how=robot", lines()[lines().size - 2])
+            vm.interrupted()
+            assertNull(vm.tour.value)
+            assertEquals("tour.end how=away", lines().last())
+        }
+    }
+
+    @Test
+    fun `a stop left out never stands`() {
+        vm.start(TourKind.LISTEN, without = setOf(TourStop.MARKS))
+        vm.done(TourStop.LAND)
+        assertNull(vm.tour.value)
+    }
 }

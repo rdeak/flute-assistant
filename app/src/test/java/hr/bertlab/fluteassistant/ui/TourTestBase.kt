@@ -188,6 +188,12 @@ abstract class TourTestBase {
         assertTrue("$lit is much more than $part", lit.width <= part.width + most && lit.height <= part.height + most)
     }
 
+    /** The light is over the lines [part], give or take the room about them: they are lit clear of the strip under them. */
+    protected fun assertOver(part: Rect) {
+        val lit = placeOf(compose.onNodeWithTag(TOUR_LIT_TAG))
+        assertTrue("$lit is not over $part", lit.intersect(part).let { it.width >= part.width * 0.95f && it.height >= part.height * 0.95f })
+    }
+
     protected fun touch(gesture: TouchInjectionScope.(Rect) -> Unit) {
         val lit = placeOf(compose.onNodeWithTag(TOUR_LIT_TAG))
         compose.onNodeWithTag(TOUR_TAG).performTouchInput { gesture(lit) }

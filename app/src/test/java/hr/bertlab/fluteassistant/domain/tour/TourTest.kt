@@ -72,8 +72,39 @@ class TourTest {
 
     @Test
     fun `an app put away in the middle of Play stands at that Play again`() {
-        assertEquals(HEAR, at(LISTEN).interrupted().stop)
-        assertEquals(HEAR_PART, at(PART).interrupted().stop)
-        for (stop in tunes - LISTEN - PART + HELP) assertEquals(stop, at(stop).interrupted().stop)
+        assertEquals(HEAR, at(LISTEN).interrupted()?.stop)
+        assertEquals(HEAR_PART, at(PART).interrupted()?.stop)
+        for (stop in tunes - LISTEN - PART + HELP) assertEquals(stop, at(stop).interrupted()?.stop)
+    }
+
+    private val views = mapOf(
+        TourKind.PLAY to listOf(TourStop.FOLLOW, TourStop.PIANO_NAP, TourStop.PIANO_WAKE, TourStop.FLUTE_NAP),
+        TourKind.WRITING to listOf(TourStop.HOLD_KEY, TourStop.FIX_NOTE, TourStop.WRITE_OK),
+        TourKind.LISTEN to listOf(TourStop.LAND, TourStop.MARKS),
+        TourKind.SLOTS to listOf(TourStop.SIX_TUNES),
+        TourKind.LOAD to listOf(TourStop.NEW_TUNES),
+        TourKind.SPEED to listOf(TourStop.RING),
+    )
+
+    @Test
+    fun `an open view of Tunes has its own stops`() {
+        for ((kind, stops) in views) assertEquals("$kind", stops, walk(Tour(kind)))
+        assertEquals(views.keys, TourKind.entries.filter { it.ofView }.toSet())
+    }
+
+    @Test
+    fun `a stop with nothing to point at is left out`() {
+        val alone = Tour(TourKind.PLAY, without = setOf(TourStop.PIANO_NAP, TourStop.PIANO_WAKE, TourStop.FLUTE_NAP))
+        assertEquals(listOf(TourStop.FOLLOW), walk(alone))
+        assertEquals(listOf(TourStop.LAND), walk(Tour(TourKind.LISTEN, without = setOf(TourStop.MARKS))))
+        assertEquals("the first of them too", listOf(TourStop.FIX_NOTE, TourStop.WRITE_OK), walk(Tour(TourKind.WRITING, without = setOf(TourStop.HOLD_KEY))))
+    }
+
+    @Test
+    fun `a view's help is over when it is closed or the app put away`() {
+        for (kind in views.keys) for (tour in generateSequence(Tour(kind)) { it.done(it.stop) }) {
+            assertNull("$tour", tour.close())
+            assertNull("$tour", tour.interrupted())
+        }
     }
 }

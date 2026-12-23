@@ -383,6 +383,17 @@
     <string name="tour_pick_one">Ene, mene … tipp eine!</string>
     <string name="tour_letters">Finger ratlos? Tipp auf die Note.</string>
     <string name="tour_chart">Farbige drücken, leere dürfen ruhen.</string>
+    <string name="tour_follow">Folge dem Tier, es kennt den Weg!</string>
+    <string name="tour_piano_nap">Tipp aufs Klavier, dann schläft es ein!</string>
+    <string name="tour_piano_wake">Noch mal, und es wacht auf!</string>
+    <string name="tour_flute_nap">Flöte schläft? Dann spielst du!</string>
+    <string name="tour_hold_key">Halt länger, dann wächst die Note!</string>
+    <string name="tour_fix_note">Ups? Tipp zweimal auf die Note und ändere sie.</string>
+    <string name="tour_write_ok">Fertig? Tipp hier.</string>
+    <string name="tour_land">Spiel, wenn das Tier auf deiner Note landet.</string>
+    <string name="tour_marks">Stern? Geschafft. Pfeil? Fast.</string>
+    <string name="tour_slots">Sechs Lieder passen hier rein, ich merke mir alle.</string>
+    <string name="tour_new_tunes">Lust auf neue Lieder? Schau hier rein.</string>
     <string name="tour_open">Hilfe</string>
     <string name="tour_close">Tour schließen</string>
 </resources>

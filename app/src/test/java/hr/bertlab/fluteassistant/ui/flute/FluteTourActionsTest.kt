@@ -36,6 +36,9 @@ class FluteTourActionsTest : FluteVmTestBase() {
             TourStop.HEAR_PART to setOf("onTogglePlayback"),
             TourStop.CHOOSE to setOf("onPartMove", "onPartSettled"),
             TourStop.ADD_NOTE to setOf("onKeyPressed", "onKeyReleased", "onKeyActivated"),
+            TourStop.PIANO_NAP to setOf("onNap"),
+            TourStop.PIANO_WAKE to setOf("onNap"),
+            TourStop.FLUTE_NAP to setOf("onNap"),
         )
         for (stop in TourStop.entries) assertEquals("$stop", own[stop].orEmpty(), live(vm.tourActions(stop) { told += it }))
     }

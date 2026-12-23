@@ -3,7 +3,6 @@
 
 package hr.bertlab.fluteassistant.audio.flute
 
-import hr.bertlab.fluteassistant.audio.SoftLimiter
 import hr.bertlab.fluteassistant.audio.DUET_VOLUME
 import hr.bertlab.fluteassistant.audio.toneAmplitude
 import hr.bertlab.fluteassistant.data.musicxml.MusicXmlFile
@@ -17,7 +16,6 @@ import org.junit.Test
 import java.io.File
 import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.log10
 
 /**
  * The piano into files, for the ear (`build/reports/piano/`): Twinkle, Twinkle from the website's library as Play plays it
@@ -121,46 +119,13 @@ class PianoToFileTest {
             events += Triple(n.offMs, 0) { piano.noteOff(n.midi) }
         }
         events.sortWith(compareBy({ it.first }, { it.second }))
-        val out = FloatArray(((tuneMs + ROOM_MS) * (rate / 1000)).toInt())
-        var at = 0
-        var over = 0
-        var loudest = 0f
-        var signal = 0.0
-        var changed = 0.0
-        fun renderTo(ms: Long) {
-            val until = (ms * (rate / 1000)).toInt().coerceAtMost(out.size)
-            if (until <= at) return
-            val block = FloatArray(until - at)
-            fluteSynth.render(block)
-            piano.addTo(block)
-            for (i in block.indices) {
-                val v = block[i]
-                if (abs(v) > SoftLimiter.KNEE) over++
-                loudest = maxOf(loudest, abs(v))
-                out[at + i] = SoftLimiter.limit(v)
-                signal += v.toDouble() * v
-                changed += (out[at + i] - v).toDouble() * (out[at + i] - v)
-            }
-            at = until
-        }
-        for ((ms, _, action) in events) {
-            renderTo(ms)
-            action()
-        }
-        renderTo(tuneMs + ROOM_MS)
-        val cleanDb = if (changed == 0.0) Double.POSITIVE_INFINITY else 10 * log10(signal / changed)
-        report.append(String.format(Locale.ROOT, "%s (level %.2f): %.2f%% of samples over the knee, the loudest %.2f, what it changed %.1f dB under the sound%n", take.name, take.level, 100.0 * over / out.size, loudest, cleanDb))
-        return out to cleanDb
+        val mix = mixDuet(fluteSynth, piano, events.map { it.first to it.third }, tuneMs, rate)
+        report.append(String.format(Locale.ROOT, "%s (level %.2f): %.2f%% of samples over the knee, the loudest %.2f, what it changed %.1f dB under the sound%n", take.name, take.level, 100.0 * mix.overKnee / mix.samples.size, mix.loudest, mix.cleanDb))
+        return mix.samples to mix.cleanDb
     }
 
     private companion object {
         /** The piano's loudness against the flute, for the user to choose from by ear: [PIANO_LEVEL] is the one taken. */
         val LEVELS = listOf(0.35f, 0.5f, 0.7f)
-
-        /** What the limiter changes stays this far under the sound: under 40 dB a bent attack can be heard as a crackle. */
-        const val CLEAN_DB = 40.0
-
-        /** After the last note the piano and the flute's room ring out. */
-        const val ROOM_MS = 2500L
     }
 }

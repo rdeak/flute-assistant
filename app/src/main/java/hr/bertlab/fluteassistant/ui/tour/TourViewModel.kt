@@ -29,12 +29,12 @@ class TourViewModel @Inject constructor(private val settings: SettingsStore, pri
     /** How it was left before its last stop, for the log's last line. */
     private var left: String? = null
 
-    /** A tour begins, the [first] of a new install or one the robot was asked for; nothing while one stands. */
-    fun start(kind: TourKind, first: Boolean = false) {
+    /** A tour begins, the [first] of a new install or one the robot was asked for, its stops less [without]; nothing while one stands. */
+    fun start(kind: TourKind, first: Boolean = false, without: Set<TourStop> = emptySet()) {
         if (_tour.value != null) return
         left = null
         logger.i(LogTags.TOUR, "tour.start", "tab" to kind.name.lowercase(), "how" to if (first) "first" else "robot")
-        move(Tour(kind, first))
+        move(Tour(kind, first, without = without))
     }
 
     fun done(stop: TourStop) = move(_tour.value?.done(stop))
@@ -42,7 +42,11 @@ class TourViewModel @Inject constructor(private val settings: SettingsStore, pri
     fun quickTap() = move(_tour.value?.quickTap())
 
     /** The app was put away. */
-    fun interrupted() = move(_tour.value?.interrupted())
+    fun interrupted() {
+        val next = _tour.value?.interrupted()
+        if (next == null) left = left ?: "away"
+        move(next)
+    }
 
     /** ✕ or Back ([how], as the log says it): the first tour's robot, or out. */
     fun close(how: String) {

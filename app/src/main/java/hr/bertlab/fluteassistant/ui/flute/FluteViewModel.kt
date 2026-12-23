@@ -60,6 +60,7 @@ import hr.bertlab.fluteassistant.domain.score.PianoTime
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.Silence
 import hr.bertlab.fluteassistant.domain.score.Sounding
+import hr.bertlab.fluteassistant.domain.tour.TourKind
 import hr.bertlab.fluteassistant.domain.settings.MetronomeSettings
 import hr.bertlab.fluteassistant.domain.settings.SettingsStore
 import hr.bertlab.fluteassistant.domain.tuner.NoteMath
@@ -275,6 +276,9 @@ class FluteViewModel @Inject constructor(
 
     /** The microphone, while "Your turn" listens. */
     private var listenJob: Job? = null
+    /** The open view the robot helps with now ([beginHelp]); null for none. */
+    private var helping: TourKind? = null
+
     /** A tapped note sounding until its length is over ([soundStep]); null when none. */
     private var tapSoundJob: Job? = null
     /** A tapped piano step's notes sounding until each one's length is over ([soundPianoStep]); null when none. */
@@ -593,6 +597,21 @@ class FluteViewModel @Inject constructor(
         }
     }
 
+    /**
+     * The robot helps with the open view (since 2026-12-23, spec `2026-12-23-robot-help-per-view-design.md`): the child's tune
+     * stays and nothing is put aside. In Play both parts are woken and the tune starts again at its end while the help stands,
+     * so there is a piano to put to sleep.
+     */
+    fun beginHelp(kind: TourKind) {
+        helping = kind
+        if (kind == TourKind.PLAY) _state.update { it.copy(asleep = emptySet()) }
+    }
+
+    /** That help is over. [again]: what it made wait goes on. Nothing with none. */
+    fun endHelp(again: Boolean) {
+        helping = null
+    }
+
     /** The tour's first Play: the first line alone. A second tap while it plays changes nothing. */
     fun playFirstLine() = play(ChosenPart(FirstTune.FIRST_LINE.first, FirstTune.FIRST_LINE.last))
 
@@ -769,9 +788,12 @@ class FluteViewModel @Inject constructor(
         if (_state.value.isPlaying) stopPlayback(reason = "pill") else play(_state.value.chosenPart)
     }
 
-    /** Play, over [part] alone when there is one: the child's chosen one, or the tour's first line, which stands on no band. */
-    private fun play(part: ChosenPart?) {
-        if (_state.value.isPlaying || !_state.value.canPlay || _state.value.isListening) return
+    /**
+     * Play, over [part] alone when there is one: the child's chosen one, or the tour's first line, which stands on no band.
+     * [again]: the round that ends goes over into another, never "stopped" between, and what sleeps sleeps on ([helping]).
+     */
+    private fun play(part: ChosenPart?, again: Boolean = false) {
+        if ((_state.value.isPlaying && !again) || !_state.value.canPlay || _state.value.isListening) return
         hushTap(silence = true)
         endHeld()
         dropWaiting(reason = "play")
@@ -827,8 +849,8 @@ class FluteViewModel @Inject constructor(
             val rest = performance.lengthMs - start.elapsedNow().inWholeMilliseconds
             if (rest > 0) delay(rest.milliseconds)
             playbackJob = null
-            _state.update(::ended)
             logger.d(LogTags.FLUTE, "flute.play_done")
+            if (helping == TourKind.PLAY) play(part, again = true) else _state.update(::ended)
         }
     }
 
@@ -1395,6 +1417,7 @@ class FluteViewModel @Inject constructor(
      * or `book`); its beat hops end with it. Nothing playing: nothing happens.
      */
     private fun stopPlayback(reason: String) {
+        if (helping == TourKind.PLAY) helping = null
         if (!_state.value.isPlaying) return
         // Play first, then its count-in's tick, at once (whatever stops Play silences it). In that order: ending the
         // tick closes its clicks, which wakes a count-in waiting for one, and on a phone's main dispatcher it would

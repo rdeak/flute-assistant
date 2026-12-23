@@ -45,6 +45,8 @@ does not come back. `DUE` is stored first and `SETTLED` only once `BookStore.sav
 save the tune shows all the same and the next start asks again. When a file starts the app the slot waits for it
 (`TuneInbox.reading`): its tune takes the slot in Twinkle's stead, and a refusal, or a file let go, places Twinkle after all.
 `flute.first_tune` logs it.
+Since 2026-12-23 it has a piano (the user: "as default add piano part that accompany flute"), the app's own and thin: a root held low
+each half bar, two notes over it on the second beat, all under the flute (`FirstTune.piano`). The site's Twinkle file has none.
 
 **The slots' numbers** (since 2026-12-12; the user: "I don't like sweets as marks of save slots, convert them to numbers
 #1, #2... #6, in one of itteration you draw it", the drawing being the redesign's `flute-a-again.html`, "Numbers", of

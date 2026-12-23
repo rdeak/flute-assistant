@@ -44,6 +44,19 @@ enum class TourTarget {
     SCALE_CHOICES,
     LETTER_KEYS,
     FIRST_CHART,
+
+    /** Play's two pictures, the switches of the piano and the flute (since 2026-12-23, as all that follow). */
+    NAP_PIANO,
+    NAP_FLUTE,
+
+    /** Writing's seven letter keys, as one. */
+    FLUTE_KEYS,
+    WRITE_OK,
+
+    /** The row of Listen to me's stars and arrows. */
+    MARKS_ROW,
+    SLOT_COVERS,
+    LOAD_TILES,
 }
 
 /**

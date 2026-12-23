@@ -501,6 +501,18 @@
     <string name="tour_pick_one">Eeny, meeny… tap one!</string>
     <string name="tour_letters">Fingers forgot? Tap a letter.</string>
     <string name="tour_chart">Colored? Press. Empty? Let it rest.</string>
+    <!-- The robot in an open view of Tunes (spec 2026-12-23-robot-help-per-view-design.md): Play, writing, Listen to me, the slots, Load. -->
+    <string name="tour_follow">Follow the animal, it knows the way!</string>
+    <string name="tour_piano_nap">Tap the piano and it naps!</string>
+    <string name="tour_piano_wake">Tap again, wake it up!</string>
+    <string name="tour_flute_nap">Flute asleep? Then you play!</string>
+    <string name="tour_hold_key">Hold it longer, the note grows!</string>
+    <string name="tour_fix_note">Oops? Tap the note twice and fix it.</string>
+    <string name="tour_write_ok">All done? Tap here.</string>
+    <string name="tour_land">Play when the animal lands on your note.</string>
+    <string name="tour_marks">Star? Got it. Arrow? Nearly there.</string>
+    <string name="tour_slots">Six tunes fit here, and I save them all.</string>
+    <string name="tour_new_tunes">Hungry for new tunes? Look in here.</string>
     <string name="tour_open">Help</string>
     <string name="tour_close">Close the tour</string>
 </resources>

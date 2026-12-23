@@ -10,6 +10,11 @@ Since 2026-12-23 (spec `docs/superpowers/specs/2026-12-22-onboarding-tour-design
   copy, which is a moment behind when the app comes back.
 - **The child's tune is only put aside** (`FluteViewModel.beginTour`/`endTour`): nothing is saved meanwhile. The first tour of a
   new install writes into slot 1, where Twinkle is the child's.
+- **An open view of Tunes has its own help** (since 2026-12-23, spec `docs/superpowers/specs/2026-12-23-robot-help-per-view-design.md`;
+  the user: "that view should have own robot help lines"): `FluteUiState.helpKind()` says which, `helpWithout()` leaves out a stop
+  with nothing to point at. It is on the child's own tune with nothing put aside (`FluteViewModel.beginHelp`/`endHelp`, not
+  `beginTour`), has no end bubble, and is over when the app is put away (`TourKind.ofView`). In Play the tune goes on under it and
+  starts again at its end, both parts woken first, so there is a piano to put to sleep; it ends with the flute asleep.
 - **No place is held in numbers:** a lit part marks itself (`Modifier.tourTarget`, `ui/common/TourTargets.kt`).
 - **No stop may outlive its part:** what can go by itself (a round over, the microphone allowed in the phone's settings, a beat the
   phone cuts) says `onTourDone`, or the light stands over nothing.
@@ -19,7 +24,7 @@ Since 2026-12-23 (spec `docs/superpowers/specs/2026-12-22-onboarding-tour-design
 - **Back:** the frame's own handlers are off under a tour (`TourStage`), as writing opens under a standing one and would take it.
 - **The end bubble takes no tap for 600 ms:** a quick second tap on ✕ sent it away unread.
 - The robot beside the lit part, words in dp, no dots, no arrow, no tab opened, the end as dark as the rest: the user's picks.
-- Log (`FA.Tour`): `tour.start` (tab, how: first or robot), `tour.stop` (name), `tour.end` (how: done, x, back, file).
+- Log (`FA.Tour`): `tour.start` (tab, how: first or robot), `tour.stop` (name), `tour.end` (how: done, x, back, file, away).
 - A reinstall over the app is an update, so no tour starts: uninstall first to see the first one.
 - **The part is cleared by `AppTour.done`, only when its stop is really done** (2026-12-23): the tune also stops when the app is put
   away or the tour is left, and then the part is the next Play's, or the child's own come back.

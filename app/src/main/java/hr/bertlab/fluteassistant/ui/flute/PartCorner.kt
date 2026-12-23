@@ -25,8 +25,10 @@ import androidx.compose.ui.unit.dp
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.edit.Part
 import hr.bertlab.fluteassistant.ui.common.ChunkyButton
-import hr.bertlab.fluteassistant.ui.common.OFF_CONTENT_ALPHA
 import hr.bertlab.fluteassistant.ui.common.Emoji
+import hr.bertlab.fluteassistant.ui.common.OFF_CONTENT_ALPHA
+import hr.bertlab.fluteassistant.ui.common.TourTarget
+import hr.bertlab.fluteassistant.ui.common.tourTarget
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 
 /** The flute's corner picture or key on the first screen, for the tests. */
@@ -80,7 +82,7 @@ internal fun PartCorner(part: Part, modifier: Modifier = Modifier, awake: Boolea
     }
     val alpha = if (awake) 1f else OFF_CONTENT_ALPHA
     val name = stringResource(if (part == Part.FLUTE) R.string.flute_part_flute else R.string.flute_part_piano)
-    Box(modifier.size(CORNER_KEY.dp).testTag(tag)) {
+    Box(modifier.size(CORNER_KEY.dp).tourTarget(if (part == Part.FLUTE) TourTarget.NAP_FLUTE else TourTarget.NAP_PIANO).testTag(tag)) {
         ChunkyButton(
             onClick = { onNap(part) },
             shape = KeyShape,

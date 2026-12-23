@@ -399,6 +399,17 @@
     <string name="tour_pick_one">Am stram gram, touche !</string>
     <string name="tour_letters">Doigts étourdis ? Touche la note.</string>
     <string name="tour_chart">Appuie sur la couleur, le vide se repose.</string>
+    <string name="tour_follow">Suis l\'animal, il connaît le chemin !</string>
+    <string name="tour_piano_nap">Touche le piano et il s\'endort !</string>
+    <string name="tour_piano_wake">Encore une fois et il se réveille !</string>
+    <string name="tour_flute_nap">La flûte dort ? À toi de jouer !</string>
+    <string name="tour_hold_key">Tiens plus longtemps, la note grandit !</string>
+    <string name="tour_fix_note">Oups ? Touche la note deux fois et corrige-la.</string>
+    <string name="tour_write_ok">C\'est fini ? Touche ici.</string>
+    <string name="tour_land">Joue quand l\'animal se pose sur ta note.</string>
+    <string name="tour_marks">Étoile ? Réussi. Flèche ? Presque.</string>
+    <string name="tour_slots">Six chansons tiennent ici, je les garde toutes.</string>
+    <string name="tour_new_tunes">Envie de nouvelles chansons ? Regarde ici.</string>
     <string name="tour_open">Aide</string>
     <string name="tour_close">Fermer la visite</string>
 </resources>

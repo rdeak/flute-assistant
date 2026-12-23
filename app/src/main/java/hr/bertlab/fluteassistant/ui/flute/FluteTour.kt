@@ -7,7 +7,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import hr.bertlab.fluteassistant.domain.edit.Part
 import hr.bertlab.fluteassistant.domain.flute.FirstTune
+import hr.bertlab.fluteassistant.domain.tour.TourKind
 import hr.bertlab.fluteassistant.domain.tour.TourStop
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -17,6 +19,20 @@ internal const val TOUR_KEY = 4
 
 /** How long the new note is looked at before writing closes. */
 private const val NOTE_SEEN_MS = 1000L
+
+/** What the robot helps with now: the view that is open (since 2026-12-23), or with none the tab's own tour. */
+internal fun FluteUiState.helpKind(): TourKind = when {
+    isPlaying -> TourKind.PLAY
+    else -> TourKind.TUNES
+}
+
+/** The stops of [kind] with nothing to point at now: a part's switch in a tune where it plays nothing. */
+internal fun FluteUiState.helpWithout(kind: TourKind): Set<TourStop> = when {
+    kind != TourKind.PLAY -> emptySet()
+    !hasPiano -> setOf(TourStop.PIANO_NAP, TourStop.PIANO_WAKE, TourStop.FLUTE_NAP)
+    !hasNote -> setOf(TourStop.FLUTE_NAP)
+    else -> emptySet()
+}
 
 /**
  * What the flute tab does at a [stop] of the tour (since 2026-12-23): that stop's one thing, every other key and button nothing.
@@ -38,6 +54,8 @@ internal fun FluteViewModel.tourActions(stop: TourStop, done: (TourStop) -> Unit
         onKeyReleased = { if (it == TOUR_KEY) onKeyReleased(it) },
         onKeyActivated = { if (it == TOUR_KEY) onKeyActivated(it) },
     )
+    TourStop.PIANO_NAP, TourStop.PIANO_WAKE -> FluteActions(onNap = { if (it == Part.PIANO) onNap(it) })
+    TourStop.FLUTE_NAP -> FluteActions(onNap = { if (it == Part.FLUTE) onNap(it) })
     else -> FluteActions()
 }
 
@@ -52,13 +70,16 @@ internal fun FluteViewModel.actForTour(stop: TourStop, done: (TourStop) -> Unit)
         TourStop.HEAR_PART -> playPart()
         TourStop.CHANGE -> openWritingOnG()
         TourStop.ADD_NOTE -> onKeyActivated(TOUR_KEY)
+        TourStop.PIANO_NAP, TourStop.PIANO_WAKE -> onNap(Part.PIANO)
+        TourStop.FLUTE_NAP -> onNap(Part.FLUTE)
         else -> Unit
     }
 }
 
 /**
  * Tells the tour a [stop] is done, from what the flute does. Read from the view model and not from the screen's state: that one is
- * a moment behind when the app comes back, and a tune that stopped would count as playing.
+ * a moment behind when the app comes back, and a tune that stopped would count as playing. Play's help has nothing to show once
+ * nothing plays, so each of its stops is done then.
  */
 @Composable
 internal fun FluteTourSteps(stop: TourStop, viewModel: FluteViewModel, onDone: (TourStop) -> Unit) {
@@ -73,6 +94,10 @@ internal fun FluteTourSteps(stop: TourStop, viewModel: FluteViewModel, onDone: (
                 delay(NOTE_SEEN_MS)
                 viewModel.closeTourWriting()
             }
+            TourStop.FOLLOW -> viewModel.state.first { !it.isPlaying }
+            TourStop.PIANO_NAP -> viewModel.state.first { it.pianoAsleep || !it.isPlaying }
+            TourStop.PIANO_WAKE -> viewModel.state.first { !it.pianoAsleep }
+            TourStop.FLUTE_NAP -> viewModel.state.first { it.fluteAsleep || !it.isPlaying }
             else -> return@LaunchedEffect
         }
         done(stop)

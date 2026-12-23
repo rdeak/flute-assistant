@@ -415,6 +415,17 @@
     <string name="tour_pick_one">En ten tini… dodirni!</string>
     <string name="tour_letters">Prsti zaboravili? Dodirneš slovo.</string>
     <string name="tour_chart">Obojene pritisneš, prazne se odmaraju.</string>
+    <string name="tour_follow">Prati životinju, ona zna put!</string>
+    <string name="tour_piano_nap">Dodirneš klavir i on zaspi!</string>
+    <string name="tour_piano_wake">Još jednom i probudi se!</string>
+    <string name="tour_flute_nap">Flauta spava? Onda sviraš ti!</string>
+    <string name="tour_hold_key">Što duže držiš, nota je duža!</string>
+    <string name="tour_fix_note">Ups? Dodirneš notu dvaput i popraviš je.</string>
+    <string name="tour_write_ok">Gotovo? Dodirneš ovdje.</string>
+    <string name="tour_land">Sviraj kad životinja skoči na tvoju notu.</string>
+    <string name="tour_marks">Zvjezdica? Pogodak. Strelica? Još malo.</string>
+    <string name="tour_slots">Stane šest pjesmica, sve ih čuvam.</string>
+    <string name="tour_new_tunes">Želiš novu pjesmicu? Zaviri ovdje.</string>
     <string name="tour_open">Pomoć</string>
     <string name="tour_close">Zatvori obilazak</string>
 </resources>

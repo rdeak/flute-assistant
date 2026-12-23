@@ -348,7 +348,7 @@ internal fun FlutePage(
             val bandBottom = PartGeometry.duetFoot(maxHeight.value, padding = StagePadding.value, outline = OutlineWidth.value)
             partPlace?.let { PartBandLayer(it, top = fluteTop.dp, bottom = bandBottom.dp) }
             Column(Modifier.fillMaxSize()) {
-                Box(Modifier.fillMaxWidth().height(split.flute.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().height(split.flute.dp).tourTarget(TourTarget.LINES), contentAlignment = Alignment.Center) {
                     flute(Modifier)
                 }
                 DividerBand()

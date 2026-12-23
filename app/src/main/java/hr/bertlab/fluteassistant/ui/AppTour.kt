@@ -9,6 +9,8 @@ import hr.bertlab.fluteassistant.domain.tour.TourStop
 import hr.bertlab.fluteassistant.ui.fingers.FingersViewModel
 import hr.bertlab.fluteassistant.ui.flute.FluteViewModel
 import hr.bertlab.fluteassistant.ui.flute.actForTour
+import hr.bertlab.fluteassistant.ui.flute.helpKind
+import hr.bertlab.fluteassistant.ui.flute.helpWithout
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeViewModel
 import hr.bertlab.fluteassistant.ui.metronome.actForTour
 import hr.bertlab.fluteassistant.ui.notes.NotesViewModel
@@ -36,12 +38,12 @@ internal class AppTour(
     /** The first tour of a new install, on Tunes. */
     fun beginFirst() = begin(TourKind.TUNES, first = true)
 
-    /** The robot was tapped with [tab] open: its tour, the tab first brought to where the tour is of (a guide or a picker closed, a sound stopped). */
+    /** The robot was tapped with [tab] open: its tour, the tab first brought to where the tour is of (a guide or a picker closed, a sound stopped); with a view of Tunes open, that view's help. */
     fun begin(tab: AppTab) {
         if (tour.tour.value != null) return
         begin(
             when (tab) {
-                AppTab.FLUTE -> TourKind.TUNES
+                AppTab.FLUTE -> flute.state.value.helpKind()
                 AppTab.METRONOME -> TourKind.METRONOME
                 AppTab.TUNER -> {
                     tuner.closeGuide(GuideExit.CLOSE)
@@ -62,9 +64,9 @@ internal class AppTour(
         when (kind) {
             TourKind.TUNES -> if (!flute.beginTour(first)) return
             TourKind.METRONOME -> metronome.beginTour()
-            else -> Unit
+            else -> if (kind.ofView) flute.beginHelp(kind)
         }
-        tour.start(kind, first)
+        tour.start(kind, first, flute.state.value.helpWithout(kind))
     }
 
     /**
@@ -96,16 +98,18 @@ internal class AppTour(
 
     fun close(exit: TourExit) = step { tour.close(exit.name.lowercase()) }
 
-    fun fileCame() = step { tour.leave("file") }
+    fun fileCame() = step(again = false) { tour.leave("file") }
 
-    /** The app was put away. */
-    fun interrupted() = tour.interrupted()
+    /** The app was put away: what a view's help made wait does not go on by itself. */
+    fun interrupted() = step(again = false) { tour.interrupted() }
 
-    private fun step(move: () -> Unit) {
+    /** [again]: with a view's help over, what it made wait goes on ([FluteViewModel.endHelp]). */
+    private fun step(again: Boolean = true, move: () -> Unit) {
         move()
         val stop = tour.tour.value?.stop
         if (stop == null || stop == TourStop.HELP) {
             flute.endTour()
+            flute.endHelp(again)
             metronome.endTour()
         }
     }

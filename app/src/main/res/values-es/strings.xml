@@ -394,6 +394,17 @@
     <string name="tour_pick_one">Pinto, pinto… ¡pulsa!</string>
     <string name="tour_letters">¿Dedos despistados? Pulsa la nota.</string>
     <string name="tour_chart">Aprieta las de color. Las vacías descansan.</string>
+    <string name="tour_follow">¡Sigue al animal, sabe el camino!</string>
+    <string name="tour_piano_nap">¡Pulsa el piano y se duerme!</string>
+    <string name="tour_piano_wake">¡Otra vez y se despierta!</string>
+    <string name="tour_flute_nap">¿La flauta duerme? ¡Pues tocas tú!</string>
+    <string name="tour_hold_key">¡Mantén más y la nota crece!</string>
+    <string name="tour_fix_note">¿Ups? Pulsa la nota dos veces y arréglala.</string>
+    <string name="tour_write_ok">¿Ya está? Pulsa aquí.</string>
+    <string name="tour_land">Toca cuando el animal caiga en tu nota.</string>
+    <string name="tour_marks">¿Estrella? Lo lograste. ¿Flecha? Casi.</string>
+    <string name="tour_slots">Aquí caben seis canciones y las guardo todas.</string>
+    <string name="tour_new_tunes">¿Quieres canciones nuevas? Asómate aquí.</string>
     <string name="tour_open">Ayuda</string>
     <string name="tour_close">Cerrar la visita</string>
 </resources>

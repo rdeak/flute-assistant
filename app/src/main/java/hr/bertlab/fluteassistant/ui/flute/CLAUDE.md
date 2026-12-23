@@ -608,7 +608,8 @@ change that part). The songbook is in `SONGBOOK.md`.
   (`PianoLit`, `DESIGN.md`, "The piano in Play"; its room is the flute step's, never over a bar line or a breath between steps (a head flush right there can touch the
   line with its own reach), and the
   rests drawn while it lasts are held in it; a step whose heads the page leaves out lights nothing). A nap lasts while its Play runs: Stop or
-  the tune's end wakes both parts (`ended`), a tap with no Play naps nothing, and it is never stored (since 2026-12-12, the user's
+  the tune's end wakes both parts (`ended`), a tap with no Play naps nothing, and it is never stored (but under the robot's help the tune starts again
+  at its end and what sleeps sleeps on, `helping`, since 2026-12-23) (since 2026-12-12, the user's
   ok, "so the first screen tells the truth about the next Play"; it stayed through Stop until then and ended with another book or
   a placed file). The first screen at rest shows both awake (the user, the same day: "first view can't show disabled state"):
   `PartCorner`'s flat picture has no asleep look, and the piano's lines fade in Play alone. The nap keys stand on the page, under its swipe, which moves the row through a hold of its own
