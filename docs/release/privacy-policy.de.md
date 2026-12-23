@@ -1,6 +1,6 @@
 # Datenschutzerklärung für Flute Assistant
 
-Zuletzt aktualisiert: 18. Dezember 2026
+Zuletzt aktualisiert: 23. Dezember 2026
 
 Flute Assistant (die „App“) ist ein Metronom, ein Stimmgerät, Notenlesespiele, eine digitale Flöte
 und eine Grifftabelle für Android, gemacht für Kinder, die Flöte lernen, und herausgegeben von
@@ -91,3 +91,6 @@ veröffentlicht.
 ## Kontakt
 
 Fragen zu dieser Erklärung: robert.deak@bertlab.hr
+
+Wenn Sie uns eine E-Mail schreiben, verwenden wir Ihre Adresse und Ihre Nachricht nur, um Ihnen zu
+antworten und die App zu verbessern.

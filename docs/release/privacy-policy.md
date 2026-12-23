@@ -1,6 +1,6 @@
 # Privacy Policy for Flute Assistant
 
-Last updated: 18 December 2026
+Last updated: 23 December 2026
 
 Flute Assistant (the "app") is a metronome, tuner, note reading games, digital flute and
 fingering chart for Android made for children learning the flute, published by bertlab. This
@@ -82,3 +82,5 @@ date.
 ## Contact
 
 Questions about this policy: robert.deak@bertlab.hr
+
+If you email us, we use your address and your message only to answer you and to improve the app.

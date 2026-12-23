@@ -1,6 +1,6 @@
 # Pravila privatnosti za Flute Assistant
 
-Posljednja izmjena: 18. prosinca 2026.
+Posljednja izmjena: 23. prosinca 2026.
 
 Flute Assistant („aplikacija“) je metronom, štimer, igre čitanja nota, digitalna flauta i
 tablica grifova za Android, napravljena za djecu koja uče svirati flautu, a objavljuje je
@@ -83,3 +83,6 @@ Ako se ova pravila promijene, nova će verzija biti objavljena na istoj adresi s
 ## Kontakt
 
 Pitanja o ovim pravilima: robert.deak@bertlab.hr
+
+Ako nam pišete e-poštom, vašu adresu i poruku koristimo samo da vam odgovorimo i da poboljšamo
+aplikaciju.

@@ -1,6 +1,6 @@
 # Informativa sulla privacy di Flute Assistant
 
-Ultimo aggiornamento: 18 dicembre 2026
+Ultimo aggiornamento: 23 dicembre 2026
 
 Flute Assistant (l’«app») è un metronomo, un accordatore, giochi di lettura delle note, un flauto
 digitale e una tabella delle posizioni per Android, pensata per bambini e bambine che imparano il
@@ -91,3 +91,6 @@ aggiornata.
 ## Contatti
 
 Domande su questa informativa: robert.deak@bertlab.hr
+
+Se ci scrive un’e-mail, usiamo il Suo indirizzo e il Suo messaggio solo per risponderLe e per
+migliorare l’app.

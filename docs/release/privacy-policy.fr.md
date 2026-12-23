@@ -1,6 +1,6 @@
 # Politique de confidentialité de Flute Assistant
 
-Dernière mise à jour : 18 décembre 2026
+Dernière mise à jour : 23 décembre 2026
 
 Flute Assistant (l’« appli ») réunit un métronome, un accordeur, des jeux de lecture de notes, une
 flûte numérique et un tableau de doigtés pour Android. Elle est conçue pour les enfants qui
@@ -91,3 +91,6 @@ jour.
 ## Contact
 
 Questions sur cette politique : robert.deak@bertlab.hr
+
+Si vous nous écrivez un e-mail, nous utilisons votre adresse et votre message uniquement pour vous
+répondre et pour améliorer l’appli.
