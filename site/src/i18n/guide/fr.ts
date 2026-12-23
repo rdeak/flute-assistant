@@ -50,7 +50,7 @@ export const guideFr: Guide = {
   chapters: {
     flute: {
       title: 'Le morceau : sur le papier, à l’oreille, à la flûte',
-      lead: 'L’écran Chansons est la maison d’un morceau. On l’écrit, on l’écoute, puis on le joue sur la vraie flûte pendant que le téléphone écoute.',
+      lead: 'L’écran Chansons est la maison d’un morceau. On l’écrit, on l’écoute, puis on le joue sur la vraie flûte pendant que le téléphone écoute. À l’installation, Twinkle, Twinkle attend déjà avec un piano qui l’accompagne, et un appui sur le robot donne de l’aide sur la vue ouverte.',
     },
     metronome: {
       title: 'Une pulsation qui porte un nom d’animal',

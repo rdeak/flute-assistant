@@ -50,7 +50,7 @@ export const guideIt: Guide = {
   chapters: {
     flute: {
       title: 'Il brano: sulla carta, nell’orecchio, sul flauto',
-      lead: 'La schermata Canzoni è la casa di un brano. Si scrive, si ascolta e poi si suona sul flauto vero mentre il telefono ascolta.',
+      lead: 'La schermata Canzoni è la casa di un brano. Si scrive, si ascolta e poi si suona sul flauto vero mentre il telefono ascolta. Appena installata l’app c’è già Twinkle, Twinkle con un pianoforte che accompagna, e un tocco sul robot dà aiuto sulla vista aperta in quel momento.',
     },
     metronome: {
       title: 'Un tempo con il nome di un animale',

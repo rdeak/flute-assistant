@@ -48,7 +48,7 @@ export const guideEn: Guide = {
   chapters: {
     flute: {
       title: 'The piece: on the page, in the ear, on the flute',
-      lead: 'The Tunes screen is where a piece lives. Your child writes it down, listens to it, then plays it on the real flute while the phone listens.',
+      lead: 'The Tunes screen is where a piece lives. Your child writes it down, listens to it, then plays it on the real flute while the phone listens. A new install starts with Twinkle, Twinkle and a piano that plays along, and a tap on the robot brings help for whichever view is open.',
     },
     metronome: {
       title: 'A beat a child can name',

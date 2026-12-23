@@ -49,7 +49,7 @@ export const guideHr: Guide = {
   chapters: {
     flute: {
       title: 'Skladba: na papiru, u uhu, na flauti',
-      lead: 'Ekran Pjesmice mjesto je gdje skladba živi. Dijete je zapiše, posluša, a zatim odsvira na pravoj flauti dok mobitel sluša.',
+      lead: 'Ekran Pjesmice mjesto je gdje skladba živi. Dijete je zapiše, posluša, a zatim odsvira na pravoj flauti dok mobitel sluša. Nova instalacija počinje pjesmicom Twinkle, Twinkle uz pratnju klavira, a dodir na robota donosi pomoć za ono što je upravo otvoreno.',
     },
     metronome: {
       title: 'Tempo koji dijete zna imenovati',

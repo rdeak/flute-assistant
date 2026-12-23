@@ -50,7 +50,7 @@ export const guideEs: Guide = {
   chapters: {
     flute: {
       title: 'La pieza: en el papel, en el oído, en la flauta',
-      lead: 'En la pantalla Canciones vive una pieza. Primero se escribe, luego se escucha y después se toca con la flauta de verdad mientras el teléfono escucha.',
+      lead: 'En la pantalla Canciones vive una pieza. Primero se escribe, luego se escucha y después se toca con la flauta de verdad mientras el teléfono escucha. Al instalar la app ya espera Twinkle, Twinkle con un piano que acompaña, y un toque en el robot da ayuda sobre la vista que esté abierta.',
     },
     metronome: {
       title: 'Un pulso con nombre de animal',

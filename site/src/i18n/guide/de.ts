@@ -48,7 +48,7 @@ export const guideDe: Guide = {
   chapters: {
     flute: {
       title: 'Das Stück: auf dem Papier, im Ohr, auf der Flöte',
-      lead: 'Auf dem Bildschirm Lieder wohnt ein Stück. Ihr Kind schreibt es auf, hört es an und spielt es dann auf der echten Flöte, während das Handy zuhört.',
+      lead: 'Auf dem Bildschirm Lieder wohnt ein Stück. Ihr Kind schreibt es auf, hört es an und spielt es dann auf der echten Flöte, während das Handy zuhört. Nach einer Neuinstallation wartet dort Twinkle, Twinkle mit Klavierbegleitung, und ein Tipp auf den Roboter bringt Hilfe zur gerade geöffneten Ansicht.',
     },
     metronome: {
       title: 'Ein Takt, den ein Kind benennen kann',
