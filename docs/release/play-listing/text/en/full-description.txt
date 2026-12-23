@@ -1,41 +1,46 @@
 Flute practice that listens! 🎶
 
-Flute Assistant is a cheerful practice buddy for children learning the flute. Your child presses "Listen to me" and plays a tune on their own flute while the app listens on the beat: a star for every right note, a sign for the others. Writing and playing back tunes, the Find and Hear games, the metronome and the fingering chart work without a flute too.
+Press "Listen to me", play a tune on your own flute, and the app listens on the beat: a star for every right note, a sign for the others. Flute Assistant is a cheerful practice buddy for children learning the flute. Tunes, the metronome, the fingering chart and the games Find and Hear work without a flute too.
+
+🤖 MEET THE ROBOT
+New here? The robot walks you through your first tune, Twinkle, Twinkle, one tap at a time. Stuck later? Tap it on any screen and it helps: "Too fast? Slow it down here."
 
 🎤 LISTEN TO ME: PLAY IT ON YOUR FLUTE
-Stepping stones count you in, then the tune goes on at your speed, mistakes or not. An arrow says a note came early or late, too high or too low, and one line says what to fix. When many notes were off, a hint such as "Try a slower speed" ends the run. Once the beat is steady, the bell in the speed panel turns the tick off.
+Stepping stones count you in, then the tune goes on at your speed, mistakes or not. An arrow says a note came early or late, too high or too low, and one line says what to fix. Lots of notes off? The run ends with a hint such as "Try a slower speed". Once the beat is steady, the bell in the speed panel turns the tick off.
 
 🎼 TUNES: WRITE YOUR OWN
-Hold a colourful key for a long note, tap it for a short one, and your tune appears on a real staff. Pills choose the octave, and keys add sharps and flats, joined notes, a rest or a breath. A long note held past a bar line is tied over it. A blue line shows where the next note goes, so a forgotten note can be added anywhere and a written one changed or erased. One key adds loud and soft (pp to ff), staccato and accents. The same keys write a piano part on its own tab, and Play sounds the two together. Hold a note to pick a part of the tune, and Play or Listen to me takes only that part. Six numbered little books keep your tunes.
+Hold a colourful key and the note grows, tap it for a short one, and your tune appears on a real staff. Pills choose the octave, and keys add sharps and flats, joined notes, a rest or a breath. A long note held past a bar line is tied over it. A blue line shows where the next note goes, so a forgotten note slips in anywhere, and a written one can be changed or erased. One key adds loud and soft (pp to ff), staccato and accents. The same keys write a piano part, and Play sounds the two together. Tap the piano and it naps! Tricky bit? Hold a note to pick a part of the tune and practise only that. Six numbered little books keep your tunes.
 
 🎶 MORE TUNES TO PLAY
-Tunes wait in the tune library on our website, from nursery rhymes to Christmas carols, and a teacher can send a piece as a MusicXML file, with its key signature, pickup bar and repeats. The folder on the Tunes screen brings one in, from the tune library or a file on the phone.
+Hungry for new tunes? The tune library on our website goes from nursery rhymes to Christmas carols, and a teacher can send a piece as a MusicXML file, with its key signature, pickup bar and repeats. The folder on the Tunes screen brings them in.
 
 🥁 METRONOME: FROM SNAIL TO CHEETAH
-Drag the animal round the ring to pick a speed, choose two to six beats in a bar, and watch it hop on every beat; the first beat sounds higher. The tick goes on while your sheet music is open in another app, and stops from the notification.
+Drag the animal round the ring and a snail turns into a cheetah. Choose two to six beats in a bar and watch it hop; the first beat sounds higher. The tick goes on while your sheet music is open in another app, and stops from the notification.
 
 🎯 TUNER: BRING THE NOTE HOME
-The tuner names any note you play. Or pick a note, tap it to hear it, then play it and steer the bubble into its ring: one line says what to change, like "Roll the flute in a little", and "Perfect!" tells you it's home. Four picture cards show how to tune the flute.
+Play a secret note: the tuner names any note you play. Or pick one, tap it to hear it, then play it and steer the bubble into its ring: one line says what to change, like "Roll the flute in a little", and "Perfect!" tells you it's home.
 
 🎵 NOTES: FOUR GAMES
 Find: a note's name pops up; slide to its place on the staff.
 Hear: the app plays a few notes; write them down by ear.
 Hold: play one long note and a balloon grows until it pops!
 Scales: play a scale or an arpeggio from memory; the app waits for each note.
-Collect flames for notes in a row and a trophy for a round, and pick the notes and scales to practise.
+Collect flames for notes in a row and a trophy for a round.
 
 🖐️ FINGERS: WHICH FINGERS FOR THIS NOTE?
-Pick a note and see it in every octave, drawn the way a teacher draws fingerings, with the keys to press filled in. Every key of the concert flute is there, the trill keys too, for both hands. Tap a flute to tune that note.
+Fingers forgot? Pick a note and see it in every octave, the way a teacher draws it, with the keys to press filled in: every key of the concert flute, the trill keys too, for both hands. Tap a flute to tune that note.
 
 ✨ MADE FOR SMALL HANDS
 • The screen stays awake on the music stand while you play
 • Phones and tablets, upright or sideways, with a day look and a night look
-• Friendly for colour-blind children: every note shows its name, so colour is never the only clue
-• Partly ready for TalkBack: every button has a name, and the lines on the Tunes, Tuner and Notes screens are set to be read out (the staff and fingering pictures still need sight)
+• Friendly for colour-blind children: every note shows its name
+• Partly ready for TalkBack: buttons have names, and the lines on Tunes, Tuner and Notes are set to be read out (the pictures still need sight)
 • English, Croatian, German, Spanish, Italian and French, each with its own note names
 • Works offline, with no ads, no account and no in-app purchases
 • Nothing is collected: what the microphone hears is never saved or sent
 
-For parents and teachers, our practice guide shows how each screen helps: flute-assistant.bertlab.hr/guide/
+Our practice guide for parents and teachers: flute-assistant.bertlab.hr/guide/
 
 The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the Creative Commons 3.0 Attribution License.
+
+Parents, how is practice going at your house? Write to us, or leave a review here on Google Play.

@@ -1,41 +1,46 @@
 Vježbanje flaute koje te sluša! 🎶
 
-Flute Assistant je veseli pomoćnik za djecu koja uče svirati flautu. Dijete pritisne „Poslušaj me“ i svira pjesmicu na svojoj flauti, a aplikacija ga sluša u ritmu: zvjezdica za svaku dobru notu, znak za ostale. Pisanje i slušanje pjesmica, igre Nađi i Slušaj, metronom i grifovi rade i bez flaute.
+Pritisni „Poslušaj me“ i zasviraj pjesmicu na svojoj flauti, a aplikacija te sluša u ritmu: zvjezdica za svaku dobru notu, znak za ostale. Flute Assistant je veseli pomoćnik za djecu koja uče svirati flautu. Pjesmice, metronom, grifovi i igre Nađi i Slušaj rade i bez flaute.
+
+🤖 UPOZNAJ ROBOTA
+Tek počinješ? Robot te vodi kroz prvu pjesmicu, „Twinkle, Twinkle“, dodir po dodir. Zapneš kasnije? Dodirni ga na bilo kojem ekranu i pomoći će ti: „Prebrzo? Ovdje usporiš.“
 
 🎤 POSLUŠAJ ME: ODSVIRAJ NA SVOJOJ FLAUTI
-Kamenje odbroji takt, a onda pjesmica ide tvojom brzinom i ne staje zbog pogreške. Strelica kaže da je nota došla prerano ili prekasno, previsoka ili preniska, a jedan redak kaže što popraviti. Kad je mnogo nota promašeno, sviranje završi savjetom poput „Probaj sporije“. Zvonce na ploči za brzinu isključuje otkucaje kad je ritam siguran.
+Kamenje odbroji takt, a onda pjesmica ide tvojom brzinom i ne staje zbog pogreške. Strelica kaže da je nota došla prerano ili prekasno, previsoka ili preniska, a jedan redak kaže što popraviti. Puno promašaja? Sviranje završi savjetom poput „Probaj sporije“. Zvonce na ploči za brzinu isključuje otkucaje kad je ritam siguran.
 
 🎼 PJESMICE: SMISLI SVOJU
-Drži šarenu tipku za dugu notu, dodirni je za kratku i tvoja se pjesmica zapisuje na pravo crtovlje. Četiri tipke biraju oktavu, a druge dodaju povisilice i snizilice, povezane note, stanke i udahe. Duga nota koja prijeđe taktnu crtu veže se preko nje. Plava crta pokazuje kamo ide sljedeća nota, pa zaboravljenu notu možeš dodati bilo gdje, a zapisanu promijeniti ili obrisati. Jedna tipka dodaje glasno i tiho (od pp do ff), staccato i naglaske. Istim tipkama na kartici klavira pišeš dionicu za klavir, a „Odsviraj“ svira oboje. Drži notu da odabereš dio pjesmice, a „Odsviraj“ i „Poslušaj me“ uzmu samo taj dio. Spremljene pjesmice čekaju na šest mjesta s brojevima.
+Drži šarenu tipku i nota raste, dodirni je za kratku, a tvoja se pjesmica zapisuje na pravo crtovlje. Četiri tipke biraju oktavu, a druge dodaju povisilice i snizilice, povezane note, stanke i udahe. Duga nota koja prijeđe taktnu crtu veže se preko nje. Plava crta pokazuje kamo ide sljedeća nota, pa zaboravljenu notu možeš dodati bilo gdje, a zapisanu promijeniti ili obrisati. Jedna tipka dodaje glasno i tiho (od pp do ff), staccato i naglaske. Istim tipkama pišeš dionicu za klavir, a „Odsviraj“ svira oboje. Dodirneš klavir i on zaspi! Težak dio? Drži notu, odaberi dio pjesmice i vježbaj samo njega. Spremljene pjesmice čekaju na šest mjesta s brojevima.
 
 🎶 JOŠ PJESAMA ZA SVIRANJE
-U knjižnici pjesama na našoj stranici čekaju pjesme od dječjih do božićnih, a nastavnik može poslati skladbu kao MusicXML datoteku, s ključnim predznacima, predtaktom i ponavljanjima. Donosi ih mapa na ekranu Pjesmice: iz knjižnice pjesama ili s mobitela.
+Želiš novu pjesmicu? U knjižnici pjesama na našoj stranici čekaju pjesme od dječjih do božićnih, a nastavnik može poslati skladbu kao MusicXML datoteku, s ključnim predznacima, predtaktom i ponavljanjima. Donosi ih mapa na ekranu Pjesmice.
 
 🥁 METRONOM: OD PUŽA DO GEPARDA
-Povuci životinju po krugu da odabereš brzinu, odaberi od dvije do šest doba u taktu i gledaj kako skakuće na svaku dobu; prva doba zvuči više. Metronom kuca i dok su ti note otvorene u drugoj aplikaciji, a zaustavljaš ga iz obavijesti.
+Povuci životinju po krugu i puž postane gepard. Odaberi od dvije do šest doba u taktu i gledaj kako skakuće; prva doba zvuči više. Metronom kuca i dok su ti note otvorene u drugoj aplikaciji, a zaustavljaš ga iz obavijesti.
 
 🎯 ŠTIMER: VRATI NOTU KUĆI
-Štimer imenuje svaki ton koji odsviraš. Ili odaberi ton, dodirni ga da ga čuješ, zatim ga odsviraj i dovedi mjehurić u njegovu kućicu: jedan redak kaže što promijeniti, poput „Zakreni flautu malo k sebi“, a „Savršeno!“ javi da je ton kod kuće. Četiri slike pokazuju kako ugoditi flautu.
+Odsviraj tajnu notu: štimer imenuje svaki ton. Ili odaberi ton, dodirni ga da ga čuješ, zatim ga odsviraj i dovedi mjehurić u njegovu kućicu: jedan redak kaže što promijeniti, poput „Zakreni flautu malo k sebi“, a „Savršeno!“ javi da je ton kod kuće.
 
 🎵 NOTE: ČETIRI IGRE
 Nađi: pojavi se ime note, a ti povuci prst do njezina mjesta na crtovlju.
 Slušaj: aplikacija odsvira nekoliko nota, a ti ih zapiši po sluhu.
 Drži: odsviraj jednu dugu notu i balon raste dok ne pukne!
 Ljestvice: odsviraj napamet ljestvicu ili akord, a aplikacija čeka svaku notu.
-Skupljaj plamičke za pogotke zaredom i pehar na kraju kruga, a sam biraš note i ljestvice koje vježbaš.
+Skupljaj plamičke za pogotke zaredom i pehar na kraju kruga.
 
 🖐️ GRIFOVI: KOJI PRSTI ZA OVU NOTU?
-Odaberi notu i vidi je u svakoj oktavi, nacrtanu kako nastavnik crta grifove, s ispunjenim tipkama koje pritišćeš: sve tipke koncertne flaute, i one za trilere, za lijevu i za desnu ruku. Dodirni flautu da ugodiš tu notu.
+Prsti zaboravili? Odaberi notu i vidi je u svakoj oktavi, kako je crta nastavnik, s ispunjenim tipkama koje pritišćeš: sve tipke koncertne flaute, i one za trilere, za lijevu i za desnu ruku. Dodirni flautu da ugodiš tu notu.
 
 ✨ PO MJERI MALIH RUKU
 • Zaslon se ne gasi na stalku za note dok sviraš
 • Mobitel i tablet, uspravno ili položeno, s dnevnim i noćnim izgledom
-• Prilagođen djeci s daltonizmom: svaka nota ima svoje ime, pa boja nikad nije jedini znak
-• Djelomično prilagođen TalkBacku: svaka tipka ima ime, a retci na ekranima Pjesmice, Štimer i Note postavljeni su da se pročitaju naglas (za crtovlje i slike grifova još treba vid)
+• Prilagođen djeci s daltonizmom: svaka nota ima svoje ime
+• Djelomično prilagođen TalkBacku: svaka tipka ima ime, a retci na ekranima Pjesmice, Štimer i Note postavljeni su za čitanje naglas (za slike još treba vid)
 • Hrvatski, engleski, njemački, španjolski, talijanski i francuski, svaki sa svojim imenima nota
 • Radi bez interneta, bez oglasa, bez računa i bez kupnji u aplikaciji
 • Ništa se ne prikuplja: ono što mikrofon čuje ne sprema se i ne šalje
 
-Roditeljima i nastavnicima naš vodič za vježbanje pokazuje kako pomaže svaki ekran: flute-assistant.bertlab.hr/hr/guide/
+Naš vodič za vježbanje, za roditelje i nastavnike: flute-assistant.bertlab.hr/hr/guide/
 
 Android robot preuzet je ili izmijenjen iz djela koje je stvorio i podijelio Google te se koristi u skladu s uvjetima licencije Creative Commons 3.0 Attribution.
+
+Roditelji, kako ide vježbanje kod vas? Pišite nam ili ostavite recenziju ovdje na Google Playu.

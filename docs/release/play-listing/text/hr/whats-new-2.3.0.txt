@@ -1,5 +1,5 @@
-Robot ti pokazuje aplikaciju! 🤖
-👆 Dodirni robota na bilo kojem ekranu i pokazat će ti što se tu radi
-👋 Tek počinješ? Vodi te kroz prvu pjesmicu, dodir po dodir
-⭐ U novoj instalaciji čeka te „Twinkle, Twinkle“, spremna za sviranje
+Upoznaj robota, svog vodiča! 🤖
+👋 Tek počinješ? Robot te vodi kroz prvu pjesmicu, dodir po dodir
+👆 Zapneš? Dodirni robota na bilo kojem ekranu: „Prebrzo? Ovdje usporiš.“
+⭐ U novoj instalaciji čeka te „Twinkle, Twinkle“, a prati je klavir
 🪜 Ljestvice su jednostavnije: dodirni naljepnicu i sviraj

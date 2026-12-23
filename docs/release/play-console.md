@@ -34,7 +34,8 @@ pictures and the feature graphic, which `npm run store-shots` reads (no Play fie
 what the store shows; `site/test/listing.test.ts` checks Play's limits. Since 2.0.0 (2026-11-11) the copy is written for parents and children choosing
 an app: playful, short sentences, one emoji per section, the app's own words ("Listen to me", "Hear",
 the animals and the numbered books). Keep it true to the build (every feature named must be in it), keep the
-Android robot attribution as the description's last paragraph, and avoid emoji newer than 2021
+Android robot attribution near the end, close with the line inviting parents to write or leave a review (the user,
+2026-12-23; it offers nothing in return), and avoid emoji newer than 2021
 (🪈 shows as an empty box on older phones).
 
 ### Six listings

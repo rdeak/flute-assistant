@@ -1,41 +1,46 @@
 ¿Tocas la flauta? ¡Te escucho! 🎶
 
-Flute Assistant es un compañero de práctica alegre para niños y niñas que aprenden flauta transversal. Pulsa «Escúchame» y toca una canción con tu flauta: la app escucha al compás, con una estrella por cada nota correcta y una señal para las demás. Escribir y escuchar canciones, los juegos Buscar y Escuchar, el metrónomo y las posiciones funcionan también sin flauta.
+Pulsa «Escúchame» y toca una canción con tu flauta: la app escucha al compás, con una estrella por cada nota correcta y una señal para las demás. Flute Assistant es un compañero de práctica alegre para niños y niñas que aprenden flauta transversal. Las canciones, el metrónomo, las posiciones y los juegos Buscar y Escuchar funcionan también sin flauta.
+
+🤖 EL ROBOT TE AYUDA
+¿Es tu primera vez? El robot te guía por tu primera canción, «Twinkle, Twinkle», paso a paso. ¿Te atascas después? Púlsalo en cualquier pantalla: «¿Muy rápido? Aquí vas más lento.»
 
 🎤 ESCÚCHAME
-Unas piedras marcan la entrada y la canción sigue a tu velocidad, con errores o sin ellos. Una flecha indica que una nota llegó antes de tiempo o tarde, o que sonó demasiado aguda o grave, y una línea dice qué corregir. Si fallaron muchas notas, la vuelta termina con un consejo como «Prueba más despacio». Cuando el compás es firme, la campana del panel de velocidad apaga el clic.
+Unas piedras marcan la entrada y la canción sigue a tu velocidad, con errores o sin ellos. Una flecha indica que una nota llegó antes de tiempo o tarde, o que sonó demasiado aguda o grave, y una línea dice qué corregir. ¿Muchos fallos? La vuelta termina con un consejo como «Prueba más despacio». Cuando el compás es firme, la campana del panel de velocidad apaga el clic.
 
 🎼 CANCIONES
-Mantén pulsada una tecla de color para una nota larga o púlsala para una corta, y tu canción aparece en un pentagrama de verdad. Unos botones eligen la octava, y otras teclas añaden sostenidos y bemoles, ligaduras, silencios y respiraciones. Una nota larga que cruza la barra de compás queda ligada. Una línea azul marca dónde va la siguiente nota, también en medio de la canción, y puedes cambiar o borrar una nota escrita. Una tecla añade fuerte y suave (de pp a ff), staccato y acentos. Con las mismas teclas escribes una parte de piano en su propia pestaña, y «Tocar» hace sonar las dos juntas. Mantén pulsada una nota para elegir una parte de la canción: «Tocar» y «Escúchame» toman solo esa parte. Guardas hasta seis canciones, cada una con su número.
+Mantén pulsada una tecla de color y la nota crece, o púlsala para una corta, y tu canción aparece en un pentagrama de verdad. Unos botones eligen la octava, y otras teclas añaden sostenidos y bemoles, ligaduras, silencios y respiraciones. Una nota larga que cruza la barra de compás queda ligada. Una línea azul marca dónde va la siguiente nota, y puedes cambiar o borrar una nota escrita. Una tecla añade fuerte y suave (de pp a ff), staccato y acentos. Con las mismas teclas escribes una parte de piano, y «Tocar» hace sonar las dos juntas. ¡Pulsa el piano y se duerme! ¿Se resiste? Mantén pulsada una nota, elige una parte de la canción y practica solo esa. Guardas hasta seis canciones.
 
 🎶 MÁS CANCIONES PARA TOCAR
-Nuestra web tiene una biblioteca de canciones, y tu profe puede enviarte una obra en un archivo MusicXML, con su armadura, anacrusa y repeticiones. La carpeta de la pantalla Canciones la carga, de la biblioteca o de un archivo del teléfono.
+¿Quieres canciones nuevas? Nuestra web tiene una biblioteca de canciones, y tu profe puede enviarte una obra en un archivo MusicXML, con su armadura, anacrusa y repeticiones. La carpeta de la pantalla Canciones las carga.
 
 🥁 METRÓNOMO: DEL CARACOL AL GUEPARDO
-Arrastra el animal por el anillo para cambiar la velocidad y elige de dos a seis tiempos por compás; el primer tiempo suena más agudo. El clic sigue con tu partitura abierta en otra app y se detiene desde la notificación.
+Arrastra el animal por el anillo y el caracol será guepardo. Elige de dos a seis tiempos por compás; el primer tiempo suena más agudo. El clic sigue con tu partitura abierta en otra app y se detiene desde la notificación.
 
 🎯 AFINADOR
-El afinador nombra cualquier nota que toques. O elige una nota, púlsala para oírla, tócala y lleva la burbuja a su anillo: una línea dice qué cambiar, y «¡Perfecto!» aparece cuando está afinada.
+Toca una nota secreta: el afinador nombra cualquier nota. O elige una nota, púlsala para oírla, tócala y lleva la burbuja a su anillo: una línea dice qué cambiar, y «¡Perfecto!» aparece cuando está afinada.
 
 🎵 NOTAS: CUATRO JUEGOS
 Buscar: sale el nombre de una nota; deslízala a su lugar en el pentagrama.
 Escuchar: la app toca unas notas; escríbelas de oído.
 Sostener: toca una nota larga y un globo crece ¡hasta explotar!
 Escalas: toca de memoria una escala o un arpegio; la app espera cada nota.
-Gana llamas por aciertos seguidos y un trofeo por ronda, y elige las notas y escalas que practicas.
+Gana llamas por aciertos seguidos y un trofeo por ronda.
 
 🖐️ POSICIONES
-Elige una nota y mira su posición en cada octava, con las llaves que hay que pulsar rellenas: todas las de la flauta transversal, también las de trino, para la mano izquierda y la derecha.
+¿Dedos despistados? Elige una nota y mira su posición en cada octava, con las llaves que hay que pulsar rellenas: todas las de la flauta transversal, también las de trino, para la mano izquierda y la derecha.
 
 ✨ PENSADA PARA MANOS PEQUEÑAS
 • La pantalla no se apaga en el atril mientras tocas
 • Teléfonos y tabletas, en vertical u horizontal
-• Apta para niños con daltonismo: cada nota muestra su nombre, así que el color nunca es la única pista
-• En parte lista para TalkBack: cada botón tiene nombre, y las líneas de Canciones, Afinador y Notas están preparadas para leerse en voz alta (el pentagrama y los dibujos de posiciones aún necesitan la vista)
-• Español, inglés, croata, alemán, italiano y francés, cada idioma con sus nombres de notas
+• Apta para niños con daltonismo: cada nota muestra su nombre
+• En parte lista para TalkBack: los botones tienen nombre, y las líneas de Canciones, Afinador y Notas están listas para leerse en voz alta (los dibujos aún necesitan la vista)
+• Español, inglés, croata, alemán, italiano y francés
 • Funciona sin conexión, sin anuncios, sin cuenta y sin compras en la app
 • El micrófono solo escucha: no se recopila, guarda ni envía nada
 
-Para familias y docentes, nuestra guía de práctica muestra cómo ayuda cada pantalla: flute-assistant.bertlab.hr/es/guide/
+Nuestra guía de práctica para familias y docentes: flute-assistant.bertlab.hr/es/guide/
 
 El robot de Android se reproduce o modifica a partir de un trabajo creado y compartido por Google y se utiliza según los términos descritos en la licencia Creative Commons 3.0 Attribution.
+
+Familias, ¿qué tal va la práctica en casa? Escríbannos o dejen una reseña aquí en Google Play.
