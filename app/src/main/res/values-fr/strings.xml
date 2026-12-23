@@ -377,28 +377,28 @@
 
     <!-- The tour (spec 2026-12-22-onboarding-tour-design.md, "The words"): the robot's lines, then what a screen reader
          hears on the robot in its corner and on the ✕. The star is Twinkle as a child knows it. -->
-    <string name="tour_hear">Touche et écoute l\'étoile !</string>
-    <string name="tour_listen">Écoute…</string>
-    <string name="tour_choose">Difficile ? Maintiens et glisse !</string>
+    <string name="tour_hear">Touche et réveille l\'étoile !</string>
+    <string name="tour_listen">Chut… la voilà !</string>
+    <string name="tour_choose">Ça coince ? Maintiens et glisse !</string>
     <string name="tour_hear_part">Et là, juste ce passage. Touche !</string>
-    <string name="tour_part">Juste ton passage !</string>
-    <string name="tour_change">Touche ici pour la changer !</string>
-    <string name="tour_add_note">Touche, et voilà ta note !</string>
-    <string name="tour_your_turn">Tu as ta flûte ? Je t\'écoute !</string>
-    <string name="tour_more_tabs">Il y en a plus ici, en bas !</string>
-    <string name="tour_more_tabs_side">Il y en a plus ici !</string>
-    <string name="tour_help">Besoin d\'aide ? Touche-moi !</string>
-    <string name="tour_speed">Glisse de l\'escargot au guépard !</string>
+    <string name="tour_part">Les autres notes dorment.</string>
+    <string name="tour_change">Touche ici, change-la à ton goût !</string>
+    <string name="tour_add_note">Touche, et hop, une nouvelle note !</string>
+    <string name="tour_your_turn">Tu as ta flûte ? Je suis tout ouïe !</string>
+    <string name="tour_more_tabs">Regarde en bas, il y en a encore.</string>
+    <string name="tour_more_tabs_side">Regarde ici, il y en a encore.</string>
+    <string name="tour_help">Besoin de moi ? Touche-moi !</string>
+    <string name="tour_speed">Glisse, et l\'escargot devient guépard !</string>
     <string name="tour_beat">Appuie et ça fait tic-tac !</string>
-    <string name="tour_name_note">Joue quelque chose, je devine la note !</string>
+    <string name="tour_name_note">Joue une note secrète, je la devine !</string>
     <string name="tour_in_tune">Ça sonne faux ? Accorde-toi ici.</string>
-    <string name="tour_let_me_hear">Je ne t\'entends pas encore. Touche ici !</string>
-    <string name="tour_by_finger">Pour ceux-ci, un doigt suffit.</string>
-    <string name="tour_by_flute">Et pour ceux-ci, prends ta flûte !</string>
-    <string name="tour_game_line">Tu bloques ? Regarde ici.</string>
-    <string name="tour_pick_one">Laquelle ? Touche-la !</string>
-    <string name="tour_letters">Doigté oublié ? Touche la note.</string>
-    <string name="tour_chart">Appuie sur la couleur, pas sur le vide.</string>
+    <string name="tour_let_me_hear">J\'ai les oreilles bouchées. Touche ici !</string>
+    <string name="tour_by_finger">Pas de flûte ? Ici, un doigt suffit.</string>
+    <string name="tour_by_flute">Et ceux-ci veulent entendre ta flûte.</string>
+    <string name="tour_game_line">Tu bloques ? Voici un indice.</string>
+    <string name="tour_pick_one">Am stram gram, touche !</string>
+    <string name="tour_letters">Doigts étourdis ? Touche la note.</string>
+    <string name="tour_chart">Appuie sur la couleur, le vide se repose.</string>
     <string name="tour_open">Aide</string>
     <string name="tour_close">Fermer la visite</string>
 </resources>

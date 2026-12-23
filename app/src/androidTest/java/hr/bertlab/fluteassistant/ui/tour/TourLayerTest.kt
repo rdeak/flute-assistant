@@ -167,7 +167,7 @@ class TourLayerTest {
     fun a_part_not_there_yet_leaves_the_words_and_the_way_out() {
         litPlaced = false
         show(TourStop.HEAR)
-        compose.onNodeWithText("Tap to hear the star!", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Tap and wake up the star!", useUnmergedTree = true).assertIsDisplayed()
         touchLayer(120, 340)
         assertEquals(emptyList<String>(), events)
         compose.onNodeWithContentDescription("Close the tour").performClick()

@@ -361,28 +361,28 @@
 
     <!-- The tour (spec 2026-12-22-onboarding-tour-design.md, "The words"): the robot's lines, then what a screen reader
          hears on the robot in its corner and on the ✕. The star is Twinkle as a child knows it. -->
-    <string name="tour_hear">Tipp und hör den Stern!</string>
-    <string name="tour_listen">Hör zu …</string>
-    <string name="tour_choose">Schwer? Halten und ziehen!</string>
+    <string name="tour_hear">Tipp und weck den Stern!</string>
+    <string name="tour_listen">Psst … da kommt er!</string>
+    <string name="tour_choose">Knifflig? Halten und ziehen!</string>
     <string name="tour_hear_part">Jetzt nur der Teil. Tipp drauf!</string>
-    <string name="tour_part">Nur dein Teil!</string>
-    <string name="tour_change">Tipp hier und ändere es!</string>
-    <string name="tour_add_note">Tipp, und schon ist die Note da!</string>
-    <string name="tour_your_turn">Hast du deine Flöte? Ich hör zu!</string>
-    <string name="tour_more_tabs">Hier unten gibt\'s noch mehr!</string>
-    <string name="tour_more_tabs_side">Hier gibt\'s noch mehr!</string>
-    <string name="tour_help">Brauchst du Hilfe? Tipp mich an!</string>
-    <string name="tour_speed">Zieh von der Schnecke zum Geparden!</string>
+    <string name="tour_part">Die anderen Noten schlafen.</string>
+    <string name="tour_change">Tipp hier und ändere, was du willst!</string>
+    <string name="tour_add_note">Tipp, und schwupp, eine neue Note!</string>
+    <string name="tour_your_turn">Hast du deine Flöte? Ich bin ganz Ohr!</string>
+    <string name="tour_more_tabs">Guck mal hier unten, da ist noch mehr.</string>
+    <string name="tour_more_tabs_side">Guck mal hier, da ist noch mehr.</string>
+    <string name="tour_help">Brauchst du mich? Tipp mich an!</string>
+    <string name="tour_speed">Zieh, und die Schnecke wird zum Geparden!</string>
     <string name="tour_beat">Drück drauf, dann macht es tick-tack!</string>
-    <string name="tour_name_note">Spiel was, ich errate den Ton!</string>
+    <string name="tour_name_note">Spiel einen geheimen Ton, ich errate ihn!</string>
     <string name="tour_in_tune">Klingt schief? Hier stimmst du.</string>
-    <string name="tour_let_me_hear">Ich hör dich noch nicht. Tipp hier!</string>
-    <string name="tour_by_finger">Dafür reicht ein Finger.</string>
-    <string name="tour_by_flute">Und dafür nimm deine Flöte!</string>
-    <string name="tour_game_line">Hängst du fest? Schau hier.</string>
-    <string name="tour_pick_one">Welche? Tipp sie an!</string>
-    <string name="tour_letters">Griff vergessen? Tipp auf die Note.</string>
-    <string name="tour_chart">Farbige drücken, leere loslassen.</string>
+    <string name="tour_let_me_hear">Meine Ohren sind noch zu. Tipp hier!</string>
+    <string name="tour_by_finger">Keine Flöte? Hier reicht ein Finger.</string>
+    <string name="tour_by_flute">Und die hier wollen deine Flöte hören.</string>
+    <string name="tour_game_line">Hängst du fest? Hier steht\'s.</string>
+    <string name="tour_pick_one">Ene, mene … tipp eine!</string>
+    <string name="tour_letters">Finger ratlos? Tipp auf die Note.</string>
+    <string name="tour_chart">Farbige drücken, leere dürfen ruhen.</string>
     <string name="tour_open">Hilfe</string>
     <string name="tour_close">Tour schließen</string>
 </resources>

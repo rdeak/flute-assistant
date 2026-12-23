@@ -479,28 +479,28 @@
 
     <!-- The tour (spec 2026-12-22-onboarding-tour-design.md, "The words"): the robot's lines, then what a screen reader
          hears on the robot in its corner and on the ✕. The star is Twinkle as a child knows it. -->
-    <string name="tour_hear">Tap to hear the star!</string>
-    <string name="tour_listen">Listen…</string>
-    <string name="tour_choose">Tricky? Hold and slide!</string>
+    <string name="tour_hear">Tap and wake up the star!</string>
+    <string name="tour_listen">Shh… here it comes!</string>
+    <string name="tour_choose">Tricky bit? Hold and slide!</string>
     <string name="tour_hear_part">Now just that bit. Tap!</string>
-    <string name="tour_part">Only your bit!</string>
-    <string name="tour_change">Tap here to change it!</string>
-    <string name="tour_add_note">Tap, and there\'s your note!</string>
-    <string name="tour_your_turn">Got your flute? I\'ll listen!</string>
-    <string name="tour_more_tabs">More to play down here!</string>
-    <string name="tour_more_tabs_side">More to play over here!</string>
-    <string name="tour_help">Need help? Tap me!</string>
-    <string name="tour_speed">Slide from snail to cheetah!</string>
+    <string name="tour_part">The other notes are napping.</string>
+    <string name="tour_change">Tap here, change it your way!</string>
+    <string name="tour_add_note">Tap, and plop! A new note!</string>
+    <string name="tour_your_turn">Got your flute? I\'m all ears!</string>
+    <string name="tour_more_tabs">Peek down here, there\'s more.</string>
+    <string name="tour_more_tabs_side">Peek over here, there\'s more.</string>
+    <string name="tour_help">Need me? Tap me any time!</string>
+    <string name="tour_speed">Slide and turn a snail into a cheetah!</string>
     <string name="tour_beat">Press and it goes tick-tock!</string>
-    <string name="tour_name_note">Play something. I\'ll guess the note!</string>
-    <string name="tour_in_tune">Sounds off? Tune it here.</string>
-    <string name="tour_let_me_hear">I can\'t hear you yet. Tap here!</string>
-    <string name="tour_by_finger">These just need a finger.</string>
-    <string name="tour_by_flute">Grab your flute for these!</string>
-    <string name="tour_game_line">Stuck? Look here.</string>
-    <string name="tour_pick_one">Which one? Tap it!</string>
-    <string name="tour_letters">Forgot a fingering? Tap a letter.</string>
-    <string name="tour_chart">Color means press, empty means don\'t.</string>
+    <string name="tour_name_note">Play me a secret note. I\'ll guess it!</string>
+    <string name="tour_in_tune">Sounds sour? Tune it here.</string>
+    <string name="tour_let_me_hear">My ears are blocked. Tap here!</string>
+    <string name="tour_by_finger">No flute? These just need a finger.</string>
+    <string name="tour_by_flute">These want to hear your flute.</string>
+    <string name="tour_game_line">Stuck? Here\'s a clue.</string>
+    <string name="tour_pick_one">Eeny, meeny… tap one!</string>
+    <string name="tour_letters">Fingers forgot? Tap a letter.</string>
+    <string name="tour_chart">Colored? Press. Empty? Let it rest.</string>
     <string name="tour_open">Help</string>
     <string name="tour_close">Close the tour</string>
 </resources>

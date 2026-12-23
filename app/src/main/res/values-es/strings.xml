@@ -372,28 +372,28 @@
 
     <!-- The tour (spec 2026-12-22-onboarding-tour-design.md, "The words"): the robot's lines, then what a screen reader
          hears on the robot in its corner and on the ✕. The star is Twinkle as a child knows it. -->
-    <string name="tour_hear">¡Pulsa y oye la estrellita!</string>
-    <string name="tour_listen">Escucha…</string>
-    <string name="tour_choose">¿Difícil? ¡Mantén y desliza!</string>
+    <string name="tour_hear">¡Pulsa y despierta a la estrellita!</string>
+    <string name="tour_listen">Shhh… ¡ahí viene!</string>
+    <string name="tour_choose">¿Se resiste? ¡Mantén y desliza!</string>
     <string name="tour_hear_part">Ahora solo esa parte. ¡Pulsa!</string>
-    <string name="tour_part">¡Solo tu parte!</string>
-    <string name="tour_change">¡Pulsa aquí y cámbiala!</string>
-    <string name="tour_add_note">¡Pulsa y ahí está tu nota!</string>
-    <string name="tour_your_turn">¿Tienes tu flauta? ¡Te escucho!</string>
-    <string name="tour_more_tabs">¡Aquí abajo hay más!</string>
-    <string name="tour_more_tabs_side">¡Aquí hay más!</string>
-    <string name="tour_help">¿Necesitas ayuda? ¡Púlsame!</string>
-    <string name="tour_speed">¡Desliza del caracol al guepardo!</string>
+    <string name="tour_part">Las otras notas duermen.</string>
+    <string name="tour_change">¡Pulsa aquí y cámbiala a tu gusto!</string>
+    <string name="tour_add_note">¡Pulsa y, zas, nota nueva!</string>
+    <string name="tour_your_turn">¿Tienes tu flauta? ¡Soy todo oídos!</string>
+    <string name="tour_more_tabs">Asómate aquí abajo, hay más.</string>
+    <string name="tour_more_tabs_side">Asómate aquí, hay más.</string>
+    <string name="tour_help">¿Me necesitas? ¡Púlsame!</string>
+    <string name="tour_speed">¡Desliza y el caracol será guepardo!</string>
     <string name="tour_beat">¡Pulsa y empieza el tictac!</string>
-    <string name="tour_name_note">Toca algo. ¡Adivino la nota!</string>
+    <string name="tour_name_note">Toca una nota secreta. ¡La adivino!</string>
     <string name="tour_in_tune">¿Suena raro? Aquí se afina.</string>
-    <string name="tour_let_me_hear">Aún no te oigo. ¡Pulsa aquí!</string>
-    <string name="tour_by_finger">Para estos basta un dedo.</string>
-    <string name="tour_by_flute">¡Y para estos, saca tu flauta!</string>
-    <string name="tour_game_line">¿Te atascas? Mira aquí.</string>
-    <string name="tour_pick_one">¿Cuál quieres? ¡Púlsala!</string>
-    <string name="tour_letters">¿Olvidaste la posición? Pulsa la nota.</string>
-    <string name="tour_chart">Aprieta las de color, las vacías no.</string>
+    <string name="tour_let_me_hear">Tengo los oídos tapados. ¡Pulsa aquí!</string>
+    <string name="tour_by_finger">¿Sin flauta? Para estos basta un dedo.</string>
+    <string name="tour_by_flute">Y estos quieren oír tu flauta.</string>
+    <string name="tour_game_line">¿Te atascas? Aquí tienes una pista.</string>
+    <string name="tour_pick_one">Pinto, pinto… ¡pulsa!</string>
+    <string name="tour_letters">¿Dedos despistados? Pulsa la nota.</string>
+    <string name="tour_chart">Aprieta las de color. Las vacías descansan.</string>
     <string name="tour_open">Ayuda</string>
     <string name="tour_close">Cerrar la visita</string>
 </resources>

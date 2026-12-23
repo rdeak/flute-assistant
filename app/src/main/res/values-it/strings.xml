@@ -373,28 +373,28 @@
 
     <!-- The tour (spec 2026-12-22-onboarding-tour-design.md, "The words"): the robot's lines, then what a screen reader
          hears on the robot in its corner and on the ✕. The star is Twinkle as a child knows it. -->
-    <string name="tour_hear">Tocca e senti la stellina!</string>
-    <string name="tour_listen">Ascolta…</string>
-    <string name="tour_choose">Difficile? Tieni e trascina!</string>
+    <string name="tour_hear">Tocca e sveglia la stellina!</string>
+    <string name="tour_listen">Shhh… eccola!</string>
+    <string name="tour_choose">Fa i capricci? Tieni e trascina!</string>
     <string name="tour_hear_part">Ora solo quella parte. Tocca!</string>
-    <string name="tour_part">Solo la tua parte!</string>
-    <string name="tour_change">Tocca qui e cambiala!</string>
-    <string name="tour_add_note">Tocca, ed ecco la tua nota!</string>
-    <string name="tour_your_turn">Hai il flauto? Ti ascolto!</string>
-    <string name="tour_more_tabs">Quaggiù c\'è altro!</string>
-    <string name="tour_more_tabs_side">Qui c\'è altro!</string>
-    <string name="tour_help">Serve aiuto? Toccami!</string>
-    <string name="tour_speed">Trascina dalla lumaca al ghepardo!</string>
+    <string name="tour_part">Le altre note dormono.</string>
+    <string name="tour_change">Tocca qui e cambiala come vuoi!</string>
+    <string name="tour_add_note">Tocca e, op là, nota nuova!</string>
+    <string name="tour_your_turn">Hai il flauto? Sono tutto orecchi!</string>
+    <string name="tour_more_tabs">Sbircia quaggiù, c\'è altro.</string>
+    <string name="tour_more_tabs_side">Sbircia qui, c\'è altro.</string>
+    <string name="tour_help">Ti servo? Toccami!</string>
+    <string name="tour_speed">Trascina e la lumaca diventa ghepardo!</string>
     <string name="tour_beat">Premi e parte il tic tac!</string>
-    <string name="tour_name_note">Suona qualcosa. Indovino la nota!</string>
+    <string name="tour_name_note">Suona una nota segreta. La indovino!</string>
     <string name="tour_in_tune">Suona strano? Qui lo accordi.</string>
-    <string name="tour_let_me_hear">Non ti sento ancora. Tocca qui!</string>
-    <string name="tour_by_finger">Per questi basta un dito.</string>
-    <string name="tour_by_flute">E per questi prendi il flauto!</string>
-    <string name="tour_game_line">Non sai che fare? Guarda qui.</string>
-    <string name="tour_pick_one">Quale vuoi? Toccala!</string>
-    <string name="tour_letters">Scordata la posizione? Tocca la nota.</string>
-    <string name="tour_chart">Premi quelle colorate, non le vuote.</string>
+    <string name="tour_let_me_hear">Ho le orecchie tappate. Tocca qui!</string>
+    <string name="tour_by_finger">Niente flauto? Qui basta un dito.</string>
+    <string name="tour_by_flute">E questi vogliono sentire il tuo flauto.</string>
+    <string name="tour_game_line">Ti blocchi? Ecco un indizio.</string>
+    <string name="tour_pick_one">An ghin gò… tocca!</string>
+    <string name="tour_letters">Dita smemorate? Tocca la nota.</string>
+    <string name="tour_chart">Premi quelle colorate, le vuote riposano.</string>
     <string name="tour_open">Aiuto</string>
     <string name="tour_close">Chiudi il giro</string>
 </resources>

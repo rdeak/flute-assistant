@@ -26,4 +26,7 @@ Since 2026-12-23 (spec `docs/superpowers/specs/2026-12-22-onboarding-tour-design
 - **No tour of Tunes before the books are read** (`FluteViewModel.beginTour` says false): it would be played on the child's own tune.
 - **A line's words are never broken** (`shrinkToWholeWords`): in the narrow column beside a part, sideways, the words shrink instead.
 - **The lines name what is on the screen or the moment the child needs it** (the user, 2026-12-23: the first ones were "very
-  generic"): not every one opens with "Dodirneš i" or ends in "!". `tour_pick_one` stands in one short row: keep it near 20 letters.
+  generic"): not every one opens with "Dodirneš i" or ends in "!". Made playful the same day at the user's
+  ask: the robot has a voice of its own (its ears, the notes that nap), and each language its own sounds and counting rhyme, never
+  a translated joke. A line that waits still names the gesture. `tour_pick_one` stands in one short row or a narrow column: near
+  20 letters, short words, no hyphen (a line breaks at it).
