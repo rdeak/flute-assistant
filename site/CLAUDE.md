@@ -48,7 +48,8 @@ copied exactly. The site speaks to grown-ups in the polite address (Croatian vi,
 tells the child ti, du, tú, tu. Every policy but the English is a translation with one line naming the English text,
 `/privacy/`, as binding. After the chapters, the
 grown-ups' corner (since 2026-11-30): the credits behind the long press on the robot, a section of its own with one
-card of three parts and no skills, since a grown-up uses it and it practises nothing; keep it out of `cardIds`
+card of three parts and no skills, since a grown-up uses it and it practises nothing, and under it (since 2026-12-23)
+the box asking how it goes, a mail link that stays out of the app; keep the corner out of `cardIds`
 (`site/README.md`, "The practice guide"). Its pictures and how to renew them: `site/README.md`, "The guide's
 pictures".
 

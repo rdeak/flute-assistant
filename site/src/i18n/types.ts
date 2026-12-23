@@ -55,6 +55,8 @@ export interface Guide {
     why: string;
     how: string;
     shotAlt: string;
+    /** After the card, how it goes for the child: a heading, a line, and the link that opens an email to us. */
+    feedback: { title: string; text: string; link: string };
   };
   /** At the end of each chapter, the link back to the chapter list at the top. */
   toChapters: string;

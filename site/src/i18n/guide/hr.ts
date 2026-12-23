@@ -204,6 +204,11 @@ export const guideHr: Guide = {
     how: 'Ovdje provjerite verziju kad javljate problem, a dodirom na adresu otvorite ovu stranicu. Nove skladbe dolaze preko 📂 na ekranu Pjesmice.',
     shotAlt:
       'Zasluge iznad ekrana Pjesmice: ime i verzija aplikacije, adresa stranice, autorska prava, retci o robotu i zvukovima flaute i klavira te tipka U redu.',
+    feedback: {
+      title: 'Javite nam kako ide',
+      text: 'Gdje je vaše dijete zapelo, a što mu se svidjelo? Roditelji i nastavnici flaute, dovoljna je rečenica ili dvije.',
+      link: 'Pišite nam',
+    },
   },
   toChapters: 'Sva poglavlja',
   cta: {

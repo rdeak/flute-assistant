@@ -113,6 +113,9 @@ and not a fifteenth card: a grown-up uses it and it practises nothing, so its on
 in it, why it's hidden, how to use it) and no skills (`corner` in `src/i18n/guide/<lang>.ts`, `cornerShot` in
 `src/data/guide.ts`). Its facts come from `app/.../ui/CLAUDE.md` (the credits) and `data/musicxml/CLAUDE.md` ("Which
 senders work": a file manager may not offer the app, the Load drawer's 📂 is the way in).
+Under the card, since 2026-12-23 (the user's yes), a box asks parents and flute teachers how it goes, with a link that
+opens an email to `CONTACT_EMAIL` (`corner.feedback`). It is on the site and not in the app: the app's user is a child.
+The policy's Contact section says what an email to us is used for, in every language.
 
 - A view that changes takes its card and its picture with it. The guide describes the app as its pictures show
   it, the same rule as the home page's cards. After a change to a tab, read its chapter beside the app.

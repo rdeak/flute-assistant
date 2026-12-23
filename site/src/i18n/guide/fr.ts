@@ -204,6 +204,11 @@ export const guideFr: Guide = {
     how: 'Regardez-y la version quand vous signalez un problème, et touchez l’adresse pour ouvrir ce site. Les nouveaux morceaux entrent par 📂 sur l’écran Chansons.',
     shotAlt:
       'Les crédits au-dessus de l’écran Chansons : le nom et la version de l’appli, l’adresse du site, le copyright, les lignes sur le robot et sur les sons de la flûte et du piano, et un bouton OK.',
+    feedback: {
+      title: 'Dites-nous comment ça se passe',
+      text: 'Où votre enfant a-t-il bloqué, et qu’est-ce qui lui a plu ? Parents et enseignants de flûte, une ou deux phrases suffisent.',
+      link: 'Écrivez-nous',
+    },
   },
   toChapters: 'Tous les chapitres',
   cta: {

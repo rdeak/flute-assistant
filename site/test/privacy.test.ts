@@ -111,3 +111,19 @@ for (const [lang, l] of Object.entries(languages)) {
     assert.match(head, l.binding, `${lang}: the binding line`);
   });
 }
+
+// The guide's corner asks grown-ups to write (since 2026-12-23), so the policy says what happens to their email.
+test('every language says what an email to us is used for', () => {
+  const says = {
+    en: /If you email us/,
+    hr: /Ako nam pišete/,
+    de: /Wenn Sie uns eine E-Mail schreiben/,
+    es: /Si nos escribe/,
+    it: /Se ci scrive/,
+    fr: /Si vous nous écrivez/,
+  };
+  assert.deepEqual(Object.keys(says).sort(), Object.keys(languages).sort());
+  for (const [lang, pattern] of Object.entries(says)) {
+    assert.match(languages[lang as keyof typeof languages].text, pattern, lang);
+  }
+});

@@ -6,13 +6,13 @@
 // practise. A chapter per tab, a card per view: its picture and four parts, always in the same order (what your child
 // does, why it works this way, how to use it, what it practises). After the chapters, the grown-ups' corner (the
 // credits, behind a long press on the robot): no tab's view and not a child's, so one card with its own three parts
-// and no skills. The structure is src/data/guide.ts, the words src/i18n/guide/<lang>.ts. A view of the app that
+// and no skills, then a line asking parents and teachers to write how it goes. The structure is src/data/guide.ts, the words src/i18n/guide/<lang>.ts. A view of the app that
 // changes takes its card and its picture with it.
 import Base from '../../../layouts/Base.astro';
 import PhoneShot from '../../../components/PhoneShot.astro';
 import PlayBadge from '../../../components/PlayBadge.astro';
 import QrCode from '../../../components/QrCode.astro';
-import { language, langPaths, type FeatureId, type Lang } from '../../../i18n';
+import { language, langPaths, CONTACT_EMAIL, type FeatureId, type Lang } from '../../../i18n';
 import { guideShot, guideCornerShot } from '../../../i18n/media';
 import { chapters, cardSkills, routine } from '../../../data/guide';
 import { featureEmoji } from '../../../data/shots';
@@ -131,6 +131,11 @@ const tabName = (id: FeatureId) => t.tabs[id];
               <dd>{g.corner.how}</dd>
             </dl>
           </div>
+        </div>
+        <div class="guide-feedback" id="feedback">
+          <h3>{g.corner.feedback.title}</h3>
+          <p>{g.corner.feedback.text}</p>
+          <p><a href={`mailto:${CONTACT_EMAIL}`}>{g.corner.feedback.link}</a></p>
         </div>
       </div>
       <p class="guide-back">

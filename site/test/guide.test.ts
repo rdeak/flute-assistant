@@ -84,6 +84,12 @@ for (const [lang, guide] of Object.entries(languages)) {
     const file = join('src', 'assets', 'guide', lang, `${cornerShot}.jpg`);
     assert.ok(existsSync(file), `${lang} corner: no picture at ${file}`);
   });
+
+  test(`${lang}: the corner ends by asking how it goes, in a heading, a short line and a link`, () => {
+    const { title, text, link } = guide.corner.feedback;
+    for (const words of [title, link]) assert.ok(words.trim().length > 0 && words.length <= 40, `${lang} corner.feedback: “${words}”`);
+    assert.ok(text.trim().length >= 40 && text.length <= 200, `${lang} corner.feedback.text: ${text.length} characters`);
+  });
 }
 
 // Low cognitive load (2026-12-02): a card's part is a couple of short sentences, so a parent reads a card at a glance.

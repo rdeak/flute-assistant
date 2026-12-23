@@ -204,6 +204,11 @@ export const guideEs: Guide = {
     how: 'Consulte aquí la versión cuando informe de un problema, y pulse la dirección para abrir esta web. Las piezas nuevas entran con 📂 en la pantalla Canciones.',
     shotAlt:
       'Los créditos sobre la pantalla Canciones: el nombre y la versión de la app, la dirección de la web, el copyright, las líneas sobre el robot y los sonidos de la flauta y del piano, y un botón OK.',
+    feedback: {
+      title: 'Cuéntenos qué tal va',
+      text: '¿Dónde se atascó quien aprende y qué le gustó? Si es madre, padre o enseña flauta, con una o dos frases basta.',
+      link: 'Escríbanos',
+    },
   },
   toChapters: 'Todos los capítulos',
   cta: {

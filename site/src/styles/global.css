@@ -1573,6 +1573,31 @@ p.screen-card__more {
   scroll-margin-top: 88px;
 }
 
+/* After the grown-ups' card: a line asking how it goes, with the link that opens an email. */
+.guide-feedback {
+  max-width: 720px;
+  padding: clamp(20px, 4vw, 32px);
+  border: 3px solid var(--outline);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: 0 5px 0 var(--outline);
+  scroll-margin-top: 88px;
+}
+
+.guide-feedback h3 {
+  margin: 0 0 6px;
+}
+
+.guide-feedback p {
+  margin: 0;
+}
+
+.guide-feedback a {
+  display: inline-block;
+  margin-top: 10px;
+  font-weight: 800;
+}
+
 .guide-card__text {
   max-width: 36em;
 }

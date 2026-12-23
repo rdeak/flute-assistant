@@ -202,6 +202,11 @@ export const guideDe: Guide = {
     how: 'Sehen Sie hier die Version nach, wenn Sie ein Problem melden, und tippen Sie auf die Adresse, um diese Website zu öffnen. Neue Stücke kommen über 📂 auf dem Bildschirm Lieder herein.',
     shotAlt:
       'Die Mitwirkenden über dem Bildschirm Lieder: Name und Version der App, die Adresse der Website, das Copyright, die Zeilen zum Roboter und zu den Klängen von Flöte und Klavier, und ein OK-Knopf.',
+    feedback: {
+      title: 'Erzählen Sie uns, wie es läuft',
+      text: 'Wo kam Ihr Kind nicht weiter, und was hat ihm Spaß gemacht? Liebe Eltern und Flötenlehrkräfte, ein, zwei Sätze genügen.',
+      link: 'Schreiben Sie uns',
+    },
   },
   toChapters: 'Alle Kapitel',
   cta: {

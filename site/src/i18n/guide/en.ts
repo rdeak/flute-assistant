@@ -203,6 +203,11 @@ export const guideEn: Guide = {
     how: 'Check the version here when you report a problem, and tap the address to open this website. New pieces come in through 📂 on the Tunes screen.',
     shotAlt:
       'The credits over the Tunes screen: the app’s name and version, the website’s address, the copyright, the lines about the robot and the flute’s and the piano’s sounds, and an OK button.',
+    feedback: {
+      title: 'Tell us how it goes',
+      text: 'Where did your child get stuck, and what did they enjoy? Parents and flute teachers, a line or two is plenty.',
+      link: 'Write to us',
+    },
   },
   toChapters: 'All chapters',
   cta: {

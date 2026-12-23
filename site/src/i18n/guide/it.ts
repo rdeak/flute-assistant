@@ -204,6 +204,11 @@ export const guideIt: Guide = {
     how: 'Controlli qui la versione quando segnala un problema, e tocchi l’indirizzo per aprire questo sito. I brani nuovi entrano con 📂 nella schermata Canzoni.',
     shotAlt:
       'I crediti sopra la schermata Canzoni: il nome e la versione dell’app, l’indirizzo del sito, il copyright, le righe sul robot e sui suoni del flauto e del pianoforte, e un pulsante OK.',
+    feedback: {
+      title: 'Ci racconti come va',
+      text: 'Dove si è bloccato chi impara, e che cosa gli è piaciuto? Per genitori e insegnanti di flauto: bastano una o due frasi.',
+      link: 'Ci scriva',
+    },
   },
   toChapters: 'Tutti i capitoli',
   cta: {
