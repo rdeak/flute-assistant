@@ -16,7 +16,7 @@ export const guideFr: Guide = {
   },
   nav: 'Guide d’entraînement',
   title: 'Comment Flute Assistant aide à s’entraîner',
-  lead: 'Un tour de chaque écran : à quoi il sert, pourquoi il marche ainsi et comment en tirer le meilleur à la maison. Pour les parents et les enseignants de flûte.',
+  lead: 'Un tour de chaque écran : à quoi il sert, pourquoi il marche ainsi et comment en tirer le meilleur à la maison. Pour les parents et les enseignants de flûte. Vous ne savez pas quoi faire dans l’appli ? Touchez le robot en haut, et il fait visiter l’écran ouvert à votre enfant.',
   routine: {
     title: 'Un court entraînement, du début à la fin',
     lead: 'Voici une façon de faire, de l’échauffement au dernier jeu. L’écran reste allumé tant qu’on joue. Touchez une étape pour en lire plus.',
@@ -169,7 +169,7 @@ export const guideFr: Guide = {
       title: 'Gammes : de mémoire, note après note',
       does: 'On joue à la flûte une gamme ou un arpège, et seule la première note est donnée. Chaque note juste apparaît sur la portée, et le jeu attend la suivante. Si ce n’est pas la bonne, la ligne dit « Essaie encore ». Après la deuxième erreur, le jeu montre la note et son doigté, et la gamme reprend de là.',
       why: 'On n’entraîne qu’une chose, la mémoire : quelles notes viennent et dans quel ordre, en montant et en descendant. Rien ne clique donc, et le rythme, le volume et le son ne sont pas jugés. Pour une gamme en mesure, toutes les notes sous les yeux, ouvrez-en une de la bibliothèque de chansons et appuyez sur « Écoute-moi ».',
-      how: 'Commencer par la gamme donnée par l’enseignant, sur une octave. Ce jeu a son propre « Choisir », avec une page pour les gammes, une pour les arpèges, une pour les chromatiques et une pour les septièmes. Toucher le nom de la gamme l’allonge. Une manche sans aucune note montrée remplit une partie de son autocollant.',
+      how: 'Commencer par la gamme donnée par l’enseignant, sur une octave. Le jeu s’ouvre sur quatre images : gammes, arpèges, chromatiques et septièmes. On en touche une, puis l’autocollant à jouer. Toucher le nom de la gamme l’allonge. Une manche sans aucune note montrée remplit une partie de son autocollant.',
       shotAlt:
         'Le jeu Gammes : Sol majeur sur une octave, les premières notes sur la portée, une place avec un point d’interrogation pour la suivante et la ligne « Joue la note suivante ».',
     },
@@ -200,7 +200,7 @@ export const guideFr: Guide = {
       how: 'Comment s’en servir',
     },
     has: 'Appuyez longuement sur le robot en haut de l’appli et les crédits s’ouvrent, avec la version de l’appli, l’adresse de ce site en lien et les noms derrière l’appli et ses sons.',
-    why: 'L’appui long est la porte des grands : les crédits sont pour vous, et rien dedans n’est une commande pour votre enfant.',
+    why: 'L’appui long est la porte des grands. Un appui court sur le robot est pour votre enfant : il lance la visite de l’écran ouvert. Les crédits sont pour vous, et rien dedans n’est une commande pour votre enfant.',
     how: 'Regardez-y la version quand vous signalez un problème, et touchez l’adresse pour ouvrir ce site. Les nouveaux morceaux entrent par 📂 sur l’écran Chansons.',
     shotAlt:
       'Les crédits au-dessus de l’écran Chansons : le nom et la version de l’appli, l’adresse du site, le copyright, les lignes sur le robot et sur les sons de la flûte et du piano, et un bouton OK.',

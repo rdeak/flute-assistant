@@ -14,7 +14,7 @@ export const guideEn: Guide = {
   },
   nav: 'Practice guide',
   title: 'How Flute Assistant helps your child practise',
-  lead: 'A tour of every screen: what it’s for, why it works the way it does and how to get the most out of it at home. Written for parents and flute teachers.',
+  lead: 'A tour of every screen: what it’s for, why it works the way it does and how to get the most out of it at home. Written for parents and flute teachers. Not sure what to do in the app? Tap the robot at the top, and it shows your child round the screen that’s open.',
   routine: {
     title: 'A short practice, start to finish',
     lead: 'Here’s one way to use it, from warming up to a last game. The screen stays awake while your child plays. Tap a step to read more.',
@@ -168,7 +168,7 @@ export const guideEn: Guide = {
       title: 'Scales: from memory, note by note',
       does: 'Your child plays a scale or an arpeggio on the flute with only the first note given. Each right note appears on the staff, and the game waits for the next one. A wrong note gets “Try again”. After a second miss the game shows the note and its fingering, and the scale goes on from there.',
       why: 'It trains one thing, the memory: which notes come, in what order, up and back down. So nothing ticks, and timing, loudness and tone aren’t judged. To play a scale on the beat with every note in view, open one from the tune library and press “Listen to me”.',
-      how: 'Begin with the scale the teacher set, over one octave. Scales has a Pick of its own, with a page each for scales, arpeggios, chromatic scales and sevenths. Tap the scale’s name to make it longer. A round with no note shown fills part of that scale’s sticker.',
+      how: 'Begin with the scale the teacher set, over one octave. Scales opens on four pictures: scales, arpeggios, chromatic scales and sevenths. Tap one, then tap a sticker to play it. Tap the scale’s name to make it longer. A round with no note shown fills part of that scale’s sticker.',
       shotAlt:
         'The Scales game: G major over one octave, the first notes on the staff, a place with a question mark for the next one, and the line “Play the next note”.',
     },
@@ -199,7 +199,7 @@ export const guideEn: Guide = {
       how: 'How to use it',
     },
     has: 'Press and hold the robot at the top of the app and the credits open, with the app’s version, this website’s address as a link, and the names behind the app and its sounds.',
-    why: 'A long press is a grown-up’s way in: the credits are for you, and nothing in them is a control for your child.',
+    why: 'A long press is a grown-up’s way in. A short tap on the robot is for your child: it starts the tour of the screen that’s open. The credits are for you, and nothing in them is a control for your child.',
     how: 'Check the version here when you report a problem, and tap the address to open this website. New pieces come in through 📂 on the Tunes screen.',
     shotAlt:
       'The credits over the Tunes screen: the app’s name and version, the website’s address, the copyright, the lines about the robot and the flute’s and the piano’s sounds, and an OK button.',

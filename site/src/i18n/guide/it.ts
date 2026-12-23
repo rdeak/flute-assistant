@@ -16,7 +16,7 @@ export const guideIt: Guide = {
   },
   nav: 'Guida allo studio',
   title: 'Come Flute Assistant aiuta a studiare',
-  lead: 'Un giro di tutte le schermate: a cosa servono, perché funzionano così e come sfruttarle al meglio a casa. Scritto per genitori e insegnanti di flauto.',
+  lead: 'Un giro di tutte le schermate: a cosa servono, perché funzionano così e come sfruttarle al meglio a casa. Scritto per genitori e insegnanti di flauto. Non sa cosa fare nell’app? Tocchi il robot in alto, e mostrerà la schermata aperta passo per passo.',
   routine: {
     title: 'Uno studio breve, dall’inizio alla fine',
     lead: 'Ecco un modo di usarla, dal riscaldamento all’ultimo gioco. Lo schermo resta acceso mentre si suona. Tocchi un passo per saperne di più.',
@@ -169,7 +169,7 @@ export const guideIt: Guide = {
       title: 'Scale: a memoria, nota per nota',
       does: 'Si suona sul flauto una scala o un arpeggio, e solo la prima nota è data. Ogni nota giusta appare sul pentagramma, e il gioco aspetta la successiva. Se la nota non è quella, la riga dice «Riprova». Dopo il secondo errore il gioco mostra la nota e la sua posizione, e la scala riprende da lì.',
       why: 'Si allena una cosa sola, la memoria: quali note vengono e in che ordine, salendo e scendendo. Per questo non c’è nessun clic, e il ritmo, il volume e il suono non si giudicano. Per una scala a tempo, con tutte le note davanti, ne apra una dalla raccolta di canzoni e tocchi «Ascoltami».',
-      how: 'Cominciare dalla scala data dall’insegnante, su un’ottava. Questo gioco ha un suo «Scegli», con una pagina per le scale, una per gli arpeggi, una per le cromatiche e una per le settime. Un tocco sul nome della scala la allunga. Un giro senza nessuna nota mostrata riempie una parte dell’adesivo di quella scala.',
+      how: 'Cominciare dalla scala data dall’insegnante, su un’ottava. Il gioco si apre con quattro figure: scale, arpeggi, cromatiche e settime. Se ne tocca una, poi l’adesivo da suonare. Un tocco sul nome della scala la allunga. Un giro senza nessuna nota mostrata riempie una parte dell’adesivo di quella scala.',
       shotAlt:
         'Il gioco Scale: Sol maggiore su un’ottava, le prime note sul pentagramma, un posto con un punto interrogativo per la successiva e la riga «Suona la nota dopo».',
     },
@@ -200,7 +200,7 @@ export const guideIt: Guide = {
       how: 'Come usarlo',
     },
     has: 'Tenga premuto il robot in cima all’app e si aprono i crediti, con la versione dell’app, l’indirizzo di questo sito come link e i nomi dietro l’app e i suoi suoni.',
-    why: 'Una pressione lunga è la porta dei grandi: i crediti sono per Lei, e niente lì dentro è un comando per chi impara.',
+    why: 'Una pressione lunga è la porta dei grandi. Un tocco breve sul robot è per chi impara: fa partire il giro della schermata aperta. I crediti sono per Lei, e niente lì dentro è un comando per chi impara.',
     how: 'Controlli qui la versione quando segnala un problema, e tocchi l’indirizzo per aprire questo sito. I brani nuovi entrano con 📂 nella schermata Canzoni.',
     shotAlt:
       'I crediti sopra la schermata Canzoni: il nome e la versione dell’app, l’indirizzo del sito, il copyright, le righe sul robot e sui suoni del flauto e del pianoforte, e un pulsante OK.',

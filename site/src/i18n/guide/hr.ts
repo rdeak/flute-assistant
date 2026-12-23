@@ -15,7 +15,7 @@ export const guideHr: Guide = {
   },
   nav: 'Vodič za vježbanje',
   title: 'Kako Flute Assistant pomaže djetetu vježbati',
-  lead: 'Šetnja kroz sve ekrane: čemu koji služi, zašto radi baš tako i kako od njega dobiti najviše kod kuće. Za roditelje i nastavnike flaute.',
+  lead: 'Šetnja kroz sve ekrane: čemu koji služi, zašto radi baš tako i kako od njega dobiti najviše kod kuće. Za roditelje i nastavnike flaute. Niste sigurni što učiniti u aplikaciji? Dodirnite robota na vrhu i pokazat će djetetu otvoreni ekran.',
   routine: {
     title: 'Kratko vježbanje, od početka do kraja',
     lead: 'Evo jednog načina, od zagrijavanja do posljednje igre. Zaslon se ne gasi dok dijete svira. Dodirnite korak da pročitate više.',
@@ -169,7 +169,7 @@ export const guideHr: Guide = {
       title: 'Ljestvice: napamet, nota po nota',
       does: 'Dijete na flauti svira ljestvicu ili akord, a zadana je samo prva nota. Svaka točna nota pojavi se na crtovlju, a igra čeka sljedeću. Kad nota nije točna, redak kaže „Pokušaj ponovno“. Nakon drugog promašaja igra pokaže notu i njezin grif, a ljestvica se nastavlja odatle.',
       why: 'Vježba se samo jedno, pamćenje: koje note dolaze i kojim redom, prema gore i natrag. Zato nema otkucaja, a ritam, glasnoća i ton se ne ocjenjuju. Za ljestvicu uz otkucaje, sa svim notama pred očima, otvorite jednu iz knjižnice pjesama i pritisnite „Poslušaj me“.',
-      how: 'Počnite s ljestvicom koju je zadao nastavnik, u jednoj oktavi. Ova igra ima svoj Odaberi, sa stranicom za ljestvice, akorde, kromatske ljestvice i septakorde. Dodir na ime ljestvice produljuje je. Krug u kojem nijednu notu nije trebalo pokazati ispuni dio naljepnice te ljestvice.',
+      how: 'Počnite s ljestvicom koju je zadao nastavnik, u jednoj oktavi. Igra se otvara s četiri sličice: ljestvice, akordi, kromatske ljestvice i septakordi. Dodirnite jednu, a zatim naljepnicu koju dijete želi svirati. Dodir na ime ljestvice produljuje je. Krug u kojem nijednu notu nije trebalo pokazati ispuni dio njezine naljepnice.',
       shotAlt:
         'Igra Ljestvice: G-dur u jednoj oktavi, prve note na crtovlju, mjesto s upitnikom za sljedeću i redak „Odsviraj sljedeću notu“.',
     },
@@ -200,7 +200,7 @@ export const guideHr: Guide = {
       how: 'Kako ga koristiti',
     },
     has: 'Držite prst na robotu na vrhu aplikacije i otvorit će se zasluge, s verzijom aplikacije, adresom ove stranice kao poveznicom te imenima onih koji stoje iza aplikacije i njezinih zvukova.',
-    why: 'Dugi pritisak način je ulaska za roditelje: zasluge su za vas i u njima nema ničega čime bi se dijete igralo.',
+    why: 'Dugi pritisak način je ulaska za roditelje. Kratki dodir na robota je za dijete: pokreće obilazak otvorenog ekrana. Zasluge su za vas i u njima nema ničega čime bi se dijete igralo.',
     how: 'Ovdje provjerite verziju kad javljate problem, a dodirom na adresu otvorite ovu stranicu. Nove skladbe dolaze preko 📂 na ekranu Pjesmice.',
     shotAlt:
       'Zasluge iznad ekrana Pjesmice: ime i verzija aplikacije, adresa stranice, autorska prava, retci o robotu i zvukovima flaute i klavira te tipka U redu.',

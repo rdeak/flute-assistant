@@ -14,7 +14,7 @@ export const guideDe: Guide = {
   },
   nav: 'Übungsleitfaden',
   title: 'Wie Flute Assistant Ihrem Kind beim Üben hilft',
-  lead: 'Ein Rundgang durch jeden Bildschirm: wofür er da ist, warum er so funktioniert und wie Sie zu Hause das Beste daraus machen. Für Eltern und Flötenlehrkräfte.',
+  lead: 'Ein Rundgang durch jeden Bildschirm: wofür er da ist, warum er so funktioniert und wie Sie zu Hause das Beste daraus machen. Für Eltern und Flötenlehrkräfte. Sie wissen in der App nicht weiter? Tippen Sie oben auf den Roboter, und er zeigt Ihrem Kind den geöffneten Bildschirm.',
   routine: {
     title: 'Eine kurze Übungszeit, von Anfang bis Ende',
     lead: 'So kann es gehen, vom Anwärmen bis zum letzten Spiel. Der Bildschirm bleibt an, solange Ihr Kind spielt. Tippen Sie auf einen Schritt, um mehr zu lesen.',
@@ -167,7 +167,7 @@ export const guideDe: Guide = {
       title: 'Tonleitern: auswendig, Ton für Ton',
       does: 'Ihr Kind spielt auf der Flöte eine Tonleiter oder einen Dreiklang, und nur der erste Ton ist vorgegeben. Jeder richtige Ton erscheint auf den Notenlinien, und das Spiel wartet auf den nächsten. Bei einem falschen steht da „Versuch’s noch mal“. Nach dem zweiten Fehler zeigt das Spiel den Ton und seinen Griff, und es geht weiter.',
       why: 'Geübt wird nur eines, das Gedächtnis: welche Töne kommen und in welcher Reihenfolge, hinauf und zurück. Darum klickt nichts, und Rhythmus, Lautstärke und Klang werden nicht bewertet. Für eine Tonleiter im Takt, mit allen Noten vor Augen, öffnen Sie eine aus der Liedersammlung und tippen auf „Hör mir zu“.',
-      how: 'Mit der Tonleiter aus dem Unterricht anfangen, über eine Oktave. Das Spiel hat ein eigenes „Wählen“, mit je einer Seite für Tonleitern, Dreiklänge, chromatische Tonleitern und Septakkorde. Ein Tipp auf den Namen macht die Tonleiter länger. Eine Runde, in der kein Ton gezeigt wurde, füllt ein Stück ihres Stickers.',
+      how: 'Mit der Tonleiter aus dem Unterricht anfangen, über eine Oktave. Das Spiel öffnet sich mit vier Bildern: Tonleitern, Dreiklänge, chromatische Tonleitern und Septakkorde. Eines antippen, dann einen Sticker, und los geht’s. Ein Tipp auf den Namen macht die Tonleiter länger. Eine Runde ohne gezeigten Ton füllt ein Stück ihres Stickers.',
       shotAlt:
         'Das Spiel Tonleitern: G-Dur über eine Oktave, die ersten Töne auf den Notenlinien, ein Platz mit Fragezeichen für den nächsten und die Zeile „Spiel den nächsten Ton“.',
     },
@@ -198,7 +198,7 @@ export const guideDe: Guide = {
       how: 'Wie Sie es nutzen',
     },
     has: 'Halten Sie den Roboter oben in der App gedrückt, und die Mitwirkenden öffnen sich, mit der Version der App, der Adresse dieser Website als Link und den Namen hinter der App und ihren Klängen.',
-    why: 'Langes Drücken ist der Weg für Erwachsene: Die Mitwirkenden sind für Sie da, und nichts darin ist ein Bedienelement für Ihr Kind.',
+    why: 'Langes Drücken ist der Weg für Erwachsene. Ein kurzer Tipp auf den Roboter ist für Ihr Kind: Er startet die Tour durch den geöffneten Bildschirm. Die Mitwirkenden sind für Sie da, und nichts darin ist ein Bedienelement für Ihr Kind.',
     how: 'Sehen Sie hier die Version nach, wenn Sie ein Problem melden, und tippen Sie auf die Adresse, um diese Website zu öffnen. Neue Stücke kommen über 📂 auf dem Bildschirm Lieder herein.',
     shotAlt:
       'Die Mitwirkenden über dem Bildschirm Lieder: Name und Version der App, die Adresse der Website, das Copyright, die Zeilen zum Roboter und zu den Klängen von Flöte und Klavier, und ein OK-Knopf.',

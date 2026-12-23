@@ -42,7 +42,7 @@ export const storeShots: readonly StoreShot[] = [
   { id: 'tuner', colour: '#E06E00', input: { guide: 'which' }, lens: { x: 541, y: 1132, r: 260 } },
   { id: 'hold', colour: '#B08800', input: { guide: 'hold' }, lens: { x: 537, y: 1270, r: 260 } },
   // The knob and its animal, clear of the tempo figure: a cut figure ("20") would read as another tempo.
-  { id: 'metronome', colour: '#00A52C', input: { capture: '2-metronome' }, lens: { x: 790, y: 850, r: 130 } },
+  { id: 'metronome', colour: '#00A52C', input: { capture: '2-metronome' }, lens: { x: 655, y: 765, r: 130 } },
   // The game asks a random note, so the magnifier shows what every round has: “That's it!” over the note asked. Italian's
   // “Proprio così!” is the widest: its lens takes in more and enlarges no more than the phone.
   {

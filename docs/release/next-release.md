@@ -4,15 +4,15 @@ Work through it before a release (`README.md`), then empty it.
 
 - [ ] `docs/release/play-console.md` says "flute tab" / "The Flute tab" in the permission notes given to Play, where the
   tab is named "Tunes" since 2026-12-17: change them only when that form is sent again, as a change there goes to review.
-- [ ] The scales game plays the sticker she taps since 2026-12-22 (no Pick, no tray). The website guide's Scales card tells of
+- [x] Done 2026-12-23. The scales game plays the sticker she taps since 2026-12-22 (no Pick, no tray). The website guide's Scales card tells of
   a Pick: replace its `scales.how` in the six languages and draw its six pictures again (Task 8 of
   `docs/superpowers/plans/2026-12-22-scales-tap-to-play.md` has the English text and the steps).
-- [ ] "What's new" gets a line for it, in six languages: "Scales is simpler: tap a sticker and play it."
+- [x] Done 2026-12-23 (`whats-new-2.3.0.txt`). "What's new" gets a line for it, in six languages: "Scales is simpler: tap a sticker and play it."
 - [ ] The robot's tour and Twinkle in slot 1 (since 2026-12-23; spec `docs/superpowers/specs/2026-12-22-onboarding-tour-design.md`):
-  - [ ] Before the release, note Play Console's first opens, 2-day and 7-day retention and user loss; compare four weeks after it.
+  - [x] Noted 2026-12-23, kept outside the repository. After the release: Before the release, note Play Console's first opens, 2-day and 7-day retention and user loss; compare four weeks after it.
   - [ ] Watch two or three children open a fresh install, with no help, and note where they stall.
-  - [ ] Every store and website picture that shows the logo is retaken: it has a small ? now. `tools/play-screenshots.sh` closes the
+  - [x] Done 2026-12-23; uploading the store ones by hand is left. The credits pictures say 2.3.0: retake them (`tools/play-screenshots.sh guide credits`) if the release gets another number. Every store and website picture that shows the logo is retaken: it has a small ? now. `tools/play-screenshots.sh` closes the
     tour and erases Twinkle first (`past_the_tour`); `tools/guide-shots/draw.sh` draws the app's own screens.
-  - [ ] The website guide gets a line on the robot, in six languages: "Not sure what to do? Tap the robot."
-  - [ ] "What's new", in six languages: "New: the robot shows you around. Tap it any time for help. Twinkle, Twinkle is waiting in slot 1."
+  - [x] Done 2026-12-23 (the guide's opening, and the grown-ups' corner tells a tap from a long press). The website guide gets a line on the robot, in six languages: "Not sure what to do? Tap the robot."
+  - [x] Done 2026-12-23 (`whats-new-2.3.0.txt`). "What's new", in six languages: "New: the robot shows you around. Tap it any time for help. Twinkle, Twinkle is waiting in slot 1."
   - [ ] A native reader for the tour's German, Spanish, Italian and French words.

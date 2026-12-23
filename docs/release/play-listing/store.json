@@ -103,8 +103,8 @@
           "capture": "2-metronome"
         },
         "lens": {
-          "x": 790,
-          "y": 850,
+          "x": 655,
+          "y": 765,
           "r": 130
         }
       },
@@ -153,14 +153,14 @@
       }
     ],
     "inputs": {
-      "site/src/assets/guide/en/listen.jpg": "ae1fd63ed3a8f2ae",
-      "docs/release/play-listing/captures/en/1-flute.jpg": "7dedce6baabc3721",
-      "site/src/assets/guide/en/which.jpg": "9c9de2446ea66df2",
-      "site/src/assets/guide/en/hold.jpg": "afc7c0c043fff623",
-      "docs/release/play-listing/captures/en/2-metronome.jpg": "e9bcdf6a4cdb0b55",
-      "docs/release/play-listing/captures/en/4-notes.jpg": "206ed1497ac78c82",
-      "docs/release/play-listing/captures/en/5-fingers.jpg": "421fca10d9480b6c",
-      "docs/release/play-listing/captures/en/6-load.jpg": "d773e99438c3e39b",
+      "site/src/assets/guide/en/listen.jpg": "7ac4504658353bd3",
+      "docs/release/play-listing/captures/en/1-flute.jpg": "2bdc2d69abdee884",
+      "site/src/assets/guide/en/which.jpg": "83802ea4c96bc33a",
+      "site/src/assets/guide/en/hold.jpg": "15974dad46675c1f",
+      "docs/release/play-listing/captures/en/2-metronome.jpg": "2bdaddced3340cca",
+      "docs/release/play-listing/captures/en/4-notes.jpg": "613df92f178ce0e0",
+      "docs/release/play-listing/captures/en/5-fingers.jpg": "2377d4d04f159089",
+      "docs/release/play-listing/captures/en/6-load.jpg": "8d1cca7dc689c471",
       "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
     },
     "script": {
@@ -168,14 +168,14 @@
       "site/scripts/chrome.ts": "a48a0ca215e4d2eb"
     },
     "outputs": {
-      "docs/release/play-listing/screenshots/en/1-listen.jpg": "7636719ae5ea70ff",
-      "docs/release/play-listing/screenshots/en/2-write.jpg": "276d2230bb964936",
-      "docs/release/play-listing/screenshots/en/3-tuner.jpg": "db3aa6ab6a2ae84a",
-      "docs/release/play-listing/screenshots/en/4-hold.jpg": "154c7a7686c4c508",
-      "docs/release/play-listing/screenshots/en/5-metronome.jpg": "c257186829c19780",
-      "docs/release/play-listing/screenshots/en/6-find.jpg": "20a73b0bf9024a10",
-      "docs/release/play-listing/screenshots/en/7-fingers.jpg": "e79bebd5b11e381a",
-      "docs/release/play-listing/screenshots/en/8-tunes.jpg": "ace96714eadc7c8c",
+      "docs/release/play-listing/screenshots/en/1-listen.jpg": "78b38d21f84a665b",
+      "docs/release/play-listing/screenshots/en/2-write.jpg": "28fd924c298b42ba",
+      "docs/release/play-listing/screenshots/en/3-tuner.jpg": "31ae52fc5d7bc0a4",
+      "docs/release/play-listing/screenshots/en/4-hold.jpg": "213f0e9c6437e58e",
+      "docs/release/play-listing/screenshots/en/5-metronome.jpg": "4e40aee8768f0d01",
+      "docs/release/play-listing/screenshots/en/6-find.jpg": "039587035f9813ad",
+      "docs/release/play-listing/screenshots/en/7-fingers.jpg": "82ae7e8ff9886b92",
+      "docs/release/play-listing/screenshots/en/8-tunes.jpg": "4f896c6a5467da89",
       "docs/release/play-listing/feature-graphic/en.jpg": "b36d1ca160d656ea"
     }
   },
@@ -283,8 +283,8 @@
           "capture": "2-metronome"
         },
         "lens": {
-          "x": 790,
-          "y": 850,
+          "x": 655,
+          "y": 765,
           "r": 130
         }
       },
@@ -333,14 +333,14 @@
       }
     ],
     "inputs": {
-      "site/src/assets/guide/hr/listen.jpg": "07794a5052761357",
-      "docs/release/play-listing/captures/hr/1-flute.jpg": "b4128c29aa05c364",
-      "site/src/assets/guide/hr/which.jpg": "0800f4fa8cf45e90",
-      "site/src/assets/guide/hr/hold.jpg": "2d5a1afec1c6771d",
-      "docs/release/play-listing/captures/hr/2-metronome.jpg": "9fe3b9360157b636",
-      "docs/release/play-listing/captures/hr/4-notes.jpg": "25dde0468ea39d35",
-      "docs/release/play-listing/captures/hr/5-fingers.jpg": "26d5938e35b98c48",
-      "docs/release/play-listing/captures/hr/6-load.jpg": "c75ccbfe628d198e",
+      "site/src/assets/guide/hr/listen.jpg": "78fe7f5f2651c4c3",
+      "docs/release/play-listing/captures/hr/1-flute.jpg": "e822cb3fbaa37875",
+      "site/src/assets/guide/hr/which.jpg": "0599e269208c540f",
+      "site/src/assets/guide/hr/hold.jpg": "79a5d2d765fa9fca",
+      "docs/release/play-listing/captures/hr/2-metronome.jpg": "86a0956d08f5aa4e",
+      "docs/release/play-listing/captures/hr/4-notes.jpg": "244441a22030da88",
+      "docs/release/play-listing/captures/hr/5-fingers.jpg": "c4b9fc2d329923cf",
+      "docs/release/play-listing/captures/hr/6-load.jpg": "297b7811f03c71b9",
       "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
     },
     "script": {
@@ -348,14 +348,14 @@
       "site/scripts/chrome.ts": "a48a0ca215e4d2eb"
     },
     "outputs": {
-      "docs/release/play-listing/screenshots/hr/1-listen.jpg": "4c3dd08fc4ce8384",
-      "docs/release/play-listing/screenshots/hr/2-write.jpg": "016f02c9823eb115",
-      "docs/release/play-listing/screenshots/hr/3-tuner.jpg": "186ab38458eaba71",
-      "docs/release/play-listing/screenshots/hr/4-hold.jpg": "6a7895cbada1331f",
-      "docs/release/play-listing/screenshots/hr/5-metronome.jpg": "bfe12b4c735937e2",
-      "docs/release/play-listing/screenshots/hr/6-find.jpg": "172c673511b67c39",
-      "docs/release/play-listing/screenshots/hr/7-fingers.jpg": "f17fd3b9803a103d",
-      "docs/release/play-listing/screenshots/hr/8-tunes.jpg": "47ada53011fcb8a2",
+      "docs/release/play-listing/screenshots/hr/1-listen.jpg": "d9b2bafbf2b00e22",
+      "docs/release/play-listing/screenshots/hr/2-write.jpg": "952a6dc071956a48",
+      "docs/release/play-listing/screenshots/hr/3-tuner.jpg": "7cb8249dd0b481ed",
+      "docs/release/play-listing/screenshots/hr/4-hold.jpg": "cbf7eb98cbef25ce",
+      "docs/release/play-listing/screenshots/hr/5-metronome.jpg": "f4f6887a912e39fc",
+      "docs/release/play-listing/screenshots/hr/6-find.jpg": "9a24c9c753d7f523",
+      "docs/release/play-listing/screenshots/hr/7-fingers.jpg": "1033b9d84e368ce9",
+      "docs/release/play-listing/screenshots/hr/8-tunes.jpg": "103685dd481414b2",
       "docs/release/play-listing/feature-graphic/hr.jpg": "717ec6b70d6a3250"
     }
   },
@@ -463,8 +463,8 @@
           "capture": "2-metronome"
         },
         "lens": {
-          "x": 790,
-          "y": 850,
+          "x": 655,
+          "y": 765,
           "r": 130
         }
       },
@@ -513,14 +513,14 @@
       }
     ],
     "inputs": {
-      "site/src/assets/guide/de/listen.jpg": "e1d0714034612a70",
-      "docs/release/play-listing/captures/de/1-flute.jpg": "ba6b6a5b320be337",
-      "site/src/assets/guide/de/which.jpg": "eeb8959410db3cff",
-      "site/src/assets/guide/de/hold.jpg": "77c4f5737e69e6c7",
-      "docs/release/play-listing/captures/de/2-metronome.jpg": "03a2ab5be9fd368f",
-      "docs/release/play-listing/captures/de/4-notes.jpg": "fda619dd6430e353",
-      "docs/release/play-listing/captures/de/5-fingers.jpg": "2a1162fce2df321e",
-      "docs/release/play-listing/captures/de/6-load.jpg": "332c482f5c79fb27",
+      "site/src/assets/guide/de/listen.jpg": "7c7b00a9f4cf935e",
+      "docs/release/play-listing/captures/de/1-flute.jpg": "144da3557c3437d2",
+      "site/src/assets/guide/de/which.jpg": "415de2a2a0a6638e",
+      "site/src/assets/guide/de/hold.jpg": "b80db47e4f004dfd",
+      "docs/release/play-listing/captures/de/2-metronome.jpg": "7a07ad68bfc3e1c6",
+      "docs/release/play-listing/captures/de/4-notes.jpg": "6a069749f7769eae",
+      "docs/release/play-listing/captures/de/5-fingers.jpg": "8f45fe437fc0b5e0",
+      "docs/release/play-listing/captures/de/6-load.jpg": "0fb3c30ba2f478f1",
       "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
     },
     "script": {
@@ -528,14 +528,14 @@
       "site/scripts/chrome.ts": "a48a0ca215e4d2eb"
     },
     "outputs": {
-      "docs/release/play-listing/screenshots/de/1-listen.jpg": "c78ee419e24c5a5b",
-      "docs/release/play-listing/screenshots/de/2-write.jpg": "dcc86054590c945f",
-      "docs/release/play-listing/screenshots/de/3-tuner.jpg": "e53ad68a0fa7ae27",
-      "docs/release/play-listing/screenshots/de/4-hold.jpg": "e3bf47afdf1d55c7",
-      "docs/release/play-listing/screenshots/de/5-metronome.jpg": "e5f0628a48828393",
-      "docs/release/play-listing/screenshots/de/6-find.jpg": "45baeb0d573378c6",
-      "docs/release/play-listing/screenshots/de/7-fingers.jpg": "3e469d55bf3fcd24",
-      "docs/release/play-listing/screenshots/de/8-tunes.jpg": "4613f04c2828259b",
+      "docs/release/play-listing/screenshots/de/1-listen.jpg": "431ba92476cca63b",
+      "docs/release/play-listing/screenshots/de/2-write.jpg": "6d20d293fe92b8ab",
+      "docs/release/play-listing/screenshots/de/3-tuner.jpg": "a21641e6987308d6",
+      "docs/release/play-listing/screenshots/de/4-hold.jpg": "ed02232d53b328ac",
+      "docs/release/play-listing/screenshots/de/5-metronome.jpg": "978ce06b6a016396",
+      "docs/release/play-listing/screenshots/de/6-find.jpg": "e90c379eed37593b",
+      "docs/release/play-listing/screenshots/de/7-fingers.jpg": "a858a8014971f011",
+      "docs/release/play-listing/screenshots/de/8-tunes.jpg": "1e14f0f2de8fe94f",
       "docs/release/play-listing/feature-graphic/de.jpg": "f80ac3f64e0034a1"
     }
   },
@@ -643,8 +643,8 @@
           "capture": "2-metronome"
         },
         "lens": {
-          "x": 790,
-          "y": 850,
+          "x": 655,
+          "y": 765,
           "r": 130
         }
       },
@@ -693,14 +693,14 @@
       }
     ],
     "inputs": {
-      "site/src/assets/guide/es/listen.jpg": "eb1b77de599b52c8",
-      "docs/release/play-listing/captures/es/1-flute.jpg": "72c65badd46bc3c7",
-      "site/src/assets/guide/es/which.jpg": "78cc56210b05666e",
-      "site/src/assets/guide/es/hold.jpg": "90240a2566c142b7",
-      "docs/release/play-listing/captures/es/2-metronome.jpg": "4a86ac9193a6acc9",
-      "docs/release/play-listing/captures/es/4-notes.jpg": "436b60a62b9b1fc0",
-      "docs/release/play-listing/captures/es/5-fingers.jpg": "12fb020b8772f5ea",
-      "docs/release/play-listing/captures/es/6-load.jpg": "a588cc0e216324e5",
+      "site/src/assets/guide/es/listen.jpg": "1905b9e18620d40e",
+      "docs/release/play-listing/captures/es/1-flute.jpg": "9abad827e976095e",
+      "site/src/assets/guide/es/which.jpg": "58ad08d0bf3ae12c",
+      "site/src/assets/guide/es/hold.jpg": "f2ec60e94739e446",
+      "docs/release/play-listing/captures/es/2-metronome.jpg": "5c390adbb67293ee",
+      "docs/release/play-listing/captures/es/4-notes.jpg": "46cfc54428bc14f2",
+      "docs/release/play-listing/captures/es/5-fingers.jpg": "9985d208d54bb819",
+      "docs/release/play-listing/captures/es/6-load.jpg": "8b80b4c415e49fd1",
       "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
     },
     "script": {
@@ -708,14 +708,14 @@
       "site/scripts/chrome.ts": "a48a0ca215e4d2eb"
     },
     "outputs": {
-      "docs/release/play-listing/screenshots/es/1-listen.jpg": "a013656489a2570a",
-      "docs/release/play-listing/screenshots/es/2-write.jpg": "a613a4c5a8de4d72",
-      "docs/release/play-listing/screenshots/es/3-tuner.jpg": "7061679d2e7436c7",
-      "docs/release/play-listing/screenshots/es/4-hold.jpg": "ddc1fa54b0ae3359",
-      "docs/release/play-listing/screenshots/es/5-metronome.jpg": "a6238728c570a9e9",
-      "docs/release/play-listing/screenshots/es/6-find.jpg": "f36f544ab53da7f7",
-      "docs/release/play-listing/screenshots/es/7-fingers.jpg": "59030dc1027876e8",
-      "docs/release/play-listing/screenshots/es/8-tunes.jpg": "b1a1b53c06ed43fa",
+      "docs/release/play-listing/screenshots/es/1-listen.jpg": "b0254a0549c4e0c3",
+      "docs/release/play-listing/screenshots/es/2-write.jpg": "eff1ec537d51116f",
+      "docs/release/play-listing/screenshots/es/3-tuner.jpg": "05e2836a8c86dd80",
+      "docs/release/play-listing/screenshots/es/4-hold.jpg": "24744c47063628d8",
+      "docs/release/play-listing/screenshots/es/5-metronome.jpg": "187a0fbadc7b0b5b",
+      "docs/release/play-listing/screenshots/es/6-find.jpg": "394fbcd900df7793",
+      "docs/release/play-listing/screenshots/es/7-fingers.jpg": "33a99abcda21b373",
+      "docs/release/play-listing/screenshots/es/8-tunes.jpg": "4f54b0d6c5c23263",
       "docs/release/play-listing/feature-graphic/es.jpg": "abfe6e5daa3119e7"
     }
   },
@@ -823,8 +823,8 @@
           "capture": "2-metronome"
         },
         "lens": {
-          "x": 790,
-          "y": 850,
+          "x": 655,
+          "y": 765,
           "r": 130
         }
       },
@@ -873,14 +873,14 @@
       }
     ],
     "inputs": {
-      "site/src/assets/guide/it/listen.jpg": "bf4d247ac04e51bc",
-      "docs/release/play-listing/captures/it/1-flute.jpg": "5b1c08f06d834845",
-      "site/src/assets/guide/it/which.jpg": "1623611a7d69b92a",
-      "site/src/assets/guide/it/hold.jpg": "8f0448f4953d48fa",
-      "docs/release/play-listing/captures/it/2-metronome.jpg": "111405abfdb03c45",
-      "docs/release/play-listing/captures/it/4-notes.jpg": "793ed68ac7c840e9",
-      "docs/release/play-listing/captures/it/5-fingers.jpg": "2d92e1df74b386c5",
-      "docs/release/play-listing/captures/it/6-load.jpg": "1cc896032be6a896",
+      "site/src/assets/guide/it/listen.jpg": "7296f4049541c81d",
+      "docs/release/play-listing/captures/it/1-flute.jpg": "8e94b407cfb87eb4",
+      "site/src/assets/guide/it/which.jpg": "643d853adb21d73d",
+      "site/src/assets/guide/it/hold.jpg": "57a52c459cd8a3ac",
+      "docs/release/play-listing/captures/it/2-metronome.jpg": "a84c6af24fbc719f",
+      "docs/release/play-listing/captures/it/4-notes.jpg": "40b751d73490d759",
+      "docs/release/play-listing/captures/it/5-fingers.jpg": "0046c648afd19671",
+      "docs/release/play-listing/captures/it/6-load.jpg": "80f3f709d93693fd",
       "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
     },
     "script": {
@@ -888,14 +888,14 @@
       "site/scripts/chrome.ts": "a48a0ca215e4d2eb"
     },
     "outputs": {
-      "docs/release/play-listing/screenshots/it/1-listen.jpg": "0b37bd9e12da5f24",
-      "docs/release/play-listing/screenshots/it/2-write.jpg": "d692a2158bf31f23",
-      "docs/release/play-listing/screenshots/it/3-tuner.jpg": "1412817fb8e38414",
-      "docs/release/play-listing/screenshots/it/4-hold.jpg": "365c27984a983b01",
-      "docs/release/play-listing/screenshots/it/5-metronome.jpg": "859fc86cb70b6072",
-      "docs/release/play-listing/screenshots/it/6-find.jpg": "0857e60fe6b306aa",
-      "docs/release/play-listing/screenshots/it/7-fingers.jpg": "36a9ec8224f2643c",
-      "docs/release/play-listing/screenshots/it/8-tunes.jpg": "cf8b0f7a3e1b166c",
+      "docs/release/play-listing/screenshots/it/1-listen.jpg": "889701df6942d256",
+      "docs/release/play-listing/screenshots/it/2-write.jpg": "5d42dac23c432b9c",
+      "docs/release/play-listing/screenshots/it/3-tuner.jpg": "8e955dddd92549b0",
+      "docs/release/play-listing/screenshots/it/4-hold.jpg": "d86037e8abc06db8",
+      "docs/release/play-listing/screenshots/it/5-metronome.jpg": "59ccf415ae6b29b6",
+      "docs/release/play-listing/screenshots/it/6-find.jpg": "0e05498dcdb9cd28",
+      "docs/release/play-listing/screenshots/it/7-fingers.jpg": "d6fb7c51dc8e3017",
+      "docs/release/play-listing/screenshots/it/8-tunes.jpg": "50d37468b7689490",
       "docs/release/play-listing/feature-graphic/it.jpg": "539007c7dc6b920b"
     }
   },
@@ -1003,8 +1003,8 @@
           "capture": "2-metronome"
         },
         "lens": {
-          "x": 790,
-          "y": 850,
+          "x": 655,
+          "y": 765,
           "r": 130
         }
       },
@@ -1053,14 +1053,14 @@
       }
     ],
     "inputs": {
-      "site/src/assets/guide/fr/listen.jpg": "e849d609c6dc9d89",
-      "docs/release/play-listing/captures/fr/1-flute.jpg": "8932895538b7bf76",
-      "site/src/assets/guide/fr/which.jpg": "ff22aaf28554c2aa",
-      "site/src/assets/guide/fr/hold.jpg": "848a4c6b17b9d170",
-      "docs/release/play-listing/captures/fr/2-metronome.jpg": "38d6712eafed1b90",
-      "docs/release/play-listing/captures/fr/4-notes.jpg": "61f8b704b8b5f3d9",
-      "docs/release/play-listing/captures/fr/5-fingers.jpg": "52fd45a2383dcdd2",
-      "docs/release/play-listing/captures/fr/6-load.jpg": "6920a4b96cdd64b3",
+      "site/src/assets/guide/fr/listen.jpg": "fe81b5e220d03526",
+      "docs/release/play-listing/captures/fr/1-flute.jpg": "d051bbd6db1129c3",
+      "site/src/assets/guide/fr/which.jpg": "3de7383594f658e9",
+      "site/src/assets/guide/fr/hold.jpg": "d7dae28ae57dfe55",
+      "docs/release/play-listing/captures/fr/2-metronome.jpg": "9e488783d5c693f5",
+      "docs/release/play-listing/captures/fr/4-notes.jpg": "80377acee451ef06",
+      "docs/release/play-listing/captures/fr/5-fingers.jpg": "8fa101969d8ff983",
+      "docs/release/play-listing/captures/fr/6-load.jpg": "a78d6244a5934abd",
       "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
     },
     "script": {
@@ -1068,14 +1068,14 @@
       "site/scripts/chrome.ts": "a48a0ca215e4d2eb"
     },
     "outputs": {
-      "docs/release/play-listing/screenshots/fr/1-listen.jpg": "e7758c78c7e6cac6",
-      "docs/release/play-listing/screenshots/fr/2-write.jpg": "8d129bf9714e235d",
-      "docs/release/play-listing/screenshots/fr/3-tuner.jpg": "1fc507662f1d6c75",
-      "docs/release/play-listing/screenshots/fr/4-hold.jpg": "4e1113f139d14798",
-      "docs/release/play-listing/screenshots/fr/5-metronome.jpg": "f649f027078bd2bb",
-      "docs/release/play-listing/screenshots/fr/6-find.jpg": "ef3d8f396ad965ab",
-      "docs/release/play-listing/screenshots/fr/7-fingers.jpg": "e765adb454f02fc1",
-      "docs/release/play-listing/screenshots/fr/8-tunes.jpg": "8bd616c0c48b3a4b",
+      "docs/release/play-listing/screenshots/fr/1-listen.jpg": "f88c632b3cab1473",
+      "docs/release/play-listing/screenshots/fr/2-write.jpg": "9ef25453e3eab8c2",
+      "docs/release/play-listing/screenshots/fr/3-tuner.jpg": "0796a4d7b242c1e6",
+      "docs/release/play-listing/screenshots/fr/4-hold.jpg": "aa34df075f6ab034",
+      "docs/release/play-listing/screenshots/fr/5-metronome.jpg": "08ba84083798a99d",
+      "docs/release/play-listing/screenshots/fr/6-find.jpg": "25a70b131058841d",
+      "docs/release/play-listing/screenshots/fr/7-fingers.jpg": "3839b3482e86322c",
+      "docs/release/play-listing/screenshots/fr/8-tunes.jpg": "dd0fa4b81879cba6",
       "docs/release/play-listing/feature-graphic/fr.jpg": "32dcea8f08c5ce28"
     }
   }

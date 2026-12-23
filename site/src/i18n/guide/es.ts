@@ -16,7 +16,7 @@ export const guideEs: Guide = {
   },
   nav: 'Guía de práctica',
   title: 'Cómo ayuda Flute Assistant a practicar',
-  lead: 'Un recorrido por cada pantalla: para qué sirve, por qué funciona así y cómo sacarle el máximo partido en casa. Escrito para familias y docentes de flauta.',
+  lead: 'Un recorrido por cada pantalla: para qué sirve, por qué funciona así y cómo sacarle el máximo partido en casa. Escrito para familias y docentes de flauta. ¿No sabe qué hacer en la app? Pulse el robot de arriba y le enseñará la pantalla que está abierta.',
   routine: {
     title: 'Una práctica corta, de principio a fin',
     lead: 'Esta es una forma de usarla, desde el calentamiento hasta un último juego. La pantalla no se apaga mientras se toca. Pulse un paso para leer más.',
@@ -169,7 +169,7 @@ export const guideEs: Guide = {
       title: 'Escalas: de memoria, nota a nota',
       does: 'Se toca una escala o un arpegio con la flauta, y solo se da la primera nota. Cada nota correcta aparece en el pentagrama, y el juego espera la siguiente. Si la nota no es esa, la línea dice «Inténtalo otra vez». Tras el segundo fallo el juego muestra la nota y su posición, y la escala sigue desde ahí.',
       why: 'Se practica una sola cosa, la memoria: qué notas vienen y en qué orden, subiendo y bajando. Por eso no hay clic, y el ritmo, el volumen y el sonido no se juzgan. Para una escala al compás, con todas las notas a la vista, abra una de la biblioteca de canciones y pulse «Escúchame».',
-      how: 'Empezar por la escala que puso el docente, en una octava. Este juego tiene su propio «Elegir», con una página para escalas, otra para arpegios, otra para cromáticas y otra para séptimas. Un toque en el nombre de la escala la alarga. Una ronda sin ninguna nota mostrada llena una parte de la pegatina de esa escala.',
+      how: 'Empezar por la escala que puso el docente, en una octava. El juego se abre con cuatro dibujos: escalas, arpegios, cromáticas y séptimas. Se pulsa uno y luego la pegatina que se quiere tocar. Un toque en el nombre de la escala la alarga. Una ronda sin ninguna nota mostrada llena una parte de la pegatina de esa escala.',
       shotAlt:
         'El juego Escalas: Sol mayor en una octava, las primeras notas en el pentagrama, un hueco con un signo de interrogación para la siguiente y la línea «Toca la siguiente».',
     },
@@ -200,7 +200,7 @@ export const guideEs: Guide = {
       how: 'Cómo usarlo',
     },
     has: 'Mantenga pulsado el robot de la parte superior de la app y se abren los créditos, con la versión de la app, la dirección de esta web como enlace y los nombres que hay detrás de la app y de sus sonidos.',
-    why: 'Una pulsación larga es la puerta de los adultos: los créditos son para usted, y nada en ellos es un control para quien aprende.',
+    why: 'Una pulsación larga es la puerta de los adultos. Un toque corto en el robot es para quien aprende: empieza la visita de la pantalla abierta. Los créditos son para usted, y nada en ellos es un control para quien aprende.',
     how: 'Consulte aquí la versión cuando informe de un problema, y pulse la dirección para abrir esta web. Las piezas nuevas entran con 📂 en la pantalla Canciones.',
     shotAlt:
       'Los créditos sobre la pantalla Canciones: el nombre y la versión de la app, la dirección de la web, el copyright, las líneas sobre el robot y los sonidos de la flauta y del piano, y un botón OK.',

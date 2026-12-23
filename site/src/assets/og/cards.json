@@ -8,8 +8,8 @@
         "Works offline"
       ],
       "inputs": {
-        "site/src/assets/guide/en/listen.jpg": "ae1fd63ed3a8f2ae",
-        "docs/release/play-listing/captures/en/1-flute.jpg": "7dedce6baabc3721",
+        "site/src/assets/guide/en/listen.jpg": "7ac4504658353bd3",
+        "docs/release/play-listing/captures/en/1-flute.jpg": "2bdc2d69abdee884",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     },
@@ -21,8 +21,8 @@
         "Works offline"
       ],
       "inputs": {
-        "site/src/assets/guide/en/listen.jpg": "ae1fd63ed3a8f2ae",
-        "site/src/assets/guide/en/hold.jpg": "afc7c0c043fff623",
+        "site/src/assets/guide/en/listen.jpg": "7ac4504658353bd3",
+        "site/src/assets/guide/en/hold.jpg": "15974dad46675c1f",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     },
@@ -34,8 +34,8 @@
         "Works offline"
       ],
       "inputs": {
-        "site/src/assets/guide/en/books.jpg": "fa60b1f6dbb9c7b1",
-        "docs/release/play-listing/captures/en/1-flute.jpg": "7dedce6baabc3721",
+        "site/src/assets/guide/en/books.jpg": "5bdc468eb376ff20",
+        "docs/release/play-listing/captures/en/1-flute.jpg": "2bdc2d69abdee884",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     }
@@ -49,8 +49,8 @@
         "Radi bez interneta"
       ],
       "inputs": {
-        "site/src/assets/guide/hr/listen.jpg": "07794a5052761357",
-        "docs/release/play-listing/captures/hr/1-flute.jpg": "b4128c29aa05c364",
+        "site/src/assets/guide/hr/listen.jpg": "78fe7f5f2651c4c3",
+        "docs/release/play-listing/captures/hr/1-flute.jpg": "e822cb3fbaa37875",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     },
@@ -62,8 +62,8 @@
         "Radi bez interneta"
       ],
       "inputs": {
-        "site/src/assets/guide/hr/listen.jpg": "07794a5052761357",
-        "site/src/assets/guide/hr/hold.jpg": "2d5a1afec1c6771d",
+        "site/src/assets/guide/hr/listen.jpg": "78fe7f5f2651c4c3",
+        "site/src/assets/guide/hr/hold.jpg": "79a5d2d765fa9fca",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     },
@@ -75,8 +75,8 @@
         "Radi bez interneta"
       ],
       "inputs": {
-        "site/src/assets/guide/hr/books.jpg": "0e002767e106d251",
-        "docs/release/play-listing/captures/hr/1-flute.jpg": "b4128c29aa05c364",
+        "site/src/assets/guide/hr/books.jpg": "cda924964e9362e6",
+        "docs/release/play-listing/captures/hr/1-flute.jpg": "e822cb3fbaa37875",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     }
@@ -90,8 +90,8 @@
         "Funciona sin conexión"
       ],
       "inputs": {
-        "site/src/assets/guide/es/listen.jpg": "eb1b77de599b52c8",
-        "docs/release/play-listing/captures/es/1-flute.jpg": "72c65badd46bc3c7",
+        "site/src/assets/guide/es/listen.jpg": "1905b9e18620d40e",
+        "docs/release/play-listing/captures/es/1-flute.jpg": "9abad827e976095e",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     },
@@ -103,8 +103,8 @@
         "Funciona sin conexión"
       ],
       "inputs": {
-        "site/src/assets/guide/es/listen.jpg": "eb1b77de599b52c8",
-        "site/src/assets/guide/es/hold.jpg": "90240a2566c142b7",
+        "site/src/assets/guide/es/listen.jpg": "1905b9e18620d40e",
+        "site/src/assets/guide/es/hold.jpg": "f2ec60e94739e446",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     },
@@ -116,8 +116,8 @@
         "Funciona sin conexión"
       ],
       "inputs": {
-        "site/src/assets/guide/es/books.jpg": "68e99395243361cb",
-        "docs/release/play-listing/captures/es/1-flute.jpg": "72c65badd46bc3c7",
+        "site/src/assets/guide/es/books.jpg": "b2db200b6cab65f3",
+        "docs/release/play-listing/captures/es/1-flute.jpg": "9abad827e976095e",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     }
@@ -131,8 +131,8 @@
         "Funziona offline"
       ],
       "inputs": {
-        "site/src/assets/guide/it/listen.jpg": "bf4d247ac04e51bc",
-        "docs/release/play-listing/captures/it/1-flute.jpg": "5b1c08f06d834845",
+        "site/src/assets/guide/it/listen.jpg": "7296f4049541c81d",
+        "docs/release/play-listing/captures/it/1-flute.jpg": "8e94b407cfb87eb4",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     },
@@ -144,8 +144,8 @@
         "Funziona offline"
       ],
       "inputs": {
-        "site/src/assets/guide/it/listen.jpg": "bf4d247ac04e51bc",
-        "site/src/assets/guide/it/hold.jpg": "8f0448f4953d48fa",
+        "site/src/assets/guide/it/listen.jpg": "7296f4049541c81d",
+        "site/src/assets/guide/it/hold.jpg": "57a52c459cd8a3ac",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     },
@@ -157,8 +157,8 @@
         "Funziona offline"
       ],
       "inputs": {
-        "site/src/assets/guide/it/books.jpg": "a9fb4d70dacc831e",
-        "docs/release/play-listing/captures/it/1-flute.jpg": "5b1c08f06d834845",
+        "site/src/assets/guide/it/books.jpg": "a9c34dddf9bfccf4",
+        "docs/release/play-listing/captures/it/1-flute.jpg": "8e94b407cfb87eb4",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     }
@@ -172,8 +172,8 @@
         "Funktioniert offline"
       ],
       "inputs": {
-        "site/src/assets/guide/de/listen.jpg": "e1d0714034612a70",
-        "docs/release/play-listing/captures/de/1-flute.jpg": "ba6b6a5b320be337",
+        "site/src/assets/guide/de/listen.jpg": "7c7b00a9f4cf935e",
+        "docs/release/play-listing/captures/de/1-flute.jpg": "144da3557c3437d2",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     },
@@ -185,8 +185,8 @@
         "Funktioniert offline"
       ],
       "inputs": {
-        "site/src/assets/guide/de/listen.jpg": "e1d0714034612a70",
-        "site/src/assets/guide/de/hold.jpg": "77c4f5737e69e6c7",
+        "site/src/assets/guide/de/listen.jpg": "7c7b00a9f4cf935e",
+        "site/src/assets/guide/de/hold.jpg": "b80db47e4f004dfd",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     },
@@ -198,8 +198,8 @@
         "Funktioniert offline"
       ],
       "inputs": {
-        "site/src/assets/guide/de/books.jpg": "841703302d3313d5",
-        "docs/release/play-listing/captures/de/1-flute.jpg": "ba6b6a5b320be337",
+        "site/src/assets/guide/de/books.jpg": "52fba6fd746a879b",
+        "docs/release/play-listing/captures/de/1-flute.jpg": "144da3557c3437d2",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     }
@@ -213,8 +213,8 @@
         "Hors ligne"
       ],
       "inputs": {
-        "site/src/assets/guide/fr/listen.jpg": "e849d609c6dc9d89",
-        "docs/release/play-listing/captures/fr/1-flute.jpg": "8932895538b7bf76",
+        "site/src/assets/guide/fr/listen.jpg": "fe81b5e220d03526",
+        "docs/release/play-listing/captures/fr/1-flute.jpg": "d051bbd6db1129c3",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     },
@@ -226,8 +226,8 @@
         "Hors ligne"
       ],
       "inputs": {
-        "site/src/assets/guide/fr/listen.jpg": "e849d609c6dc9d89",
-        "site/src/assets/guide/fr/hold.jpg": "848a4c6b17b9d170",
+        "site/src/assets/guide/fr/listen.jpg": "fe81b5e220d03526",
+        "site/src/assets/guide/fr/hold.jpg": "d7dae28ae57dfe55",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     },
@@ -239,8 +239,8 @@
         "Hors ligne"
       ],
       "inputs": {
-        "site/src/assets/guide/fr/books.jpg": "17cde8cb036d8c4a",
-        "docs/release/play-listing/captures/fr/1-flute.jpg": "8932895538b7bf76",
+        "site/src/assets/guide/fr/books.jpg": "01ae0495cbf8db78",
+        "docs/release/play-listing/captures/fr/1-flute.jpg": "d051bbd6db1129c3",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     }
