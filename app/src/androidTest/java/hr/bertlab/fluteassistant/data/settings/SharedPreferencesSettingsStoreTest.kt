@@ -8,6 +8,7 @@ import android.content.ContextWrapper
 import android.content.SharedPreferences
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import hr.bertlab.fluteassistant.domain.flute.FirstTuneState
 import hr.bertlab.fluteassistant.domain.notes.ChromaticScale
 import hr.bertlab.fluteassistant.domain.notes.KeyArpeggio
 import hr.bertlab.fluteassistant.domain.notes.KeyScale
@@ -67,6 +68,25 @@ class SharedPreferencesSettingsStoreTest {
                 baseContext.getSharedPreferences(fileName, mode)
         },
     )
+
+    @Test
+    fun a_new_store_is_empty_and_any_setting_fills_it() {
+        assertTrue(store().isEmpty())
+        store().loadMetronomeConfig() // reading stores nothing
+        assertTrue(store().isEmpty())
+        store().saveTheme(ThemeChoice.DARK)
+        assertFalse(store().isEmpty())
+    }
+
+    @Test
+    fun the_first_tune_and_the_seen_tour_are_kept() {
+        assertEquals(FirstTuneState.UNKNOWN, store().loadFirstTune())
+        assertFalse(store().loadTourSeen())
+        store().saveFirstTune(FirstTuneState.DUE)
+        store().saveTourSeen()
+        assertEquals(FirstTuneState.DUE, store().loadFirstTune())
+        assertTrue(store().loadTourSeen())
+    }
 
     // Since 2026-11-26 the books are MusicXML files (FileBookStoreTest): the store keeps which book is open and gives the
     // tunes older builds stored to the one-time conversion, once.

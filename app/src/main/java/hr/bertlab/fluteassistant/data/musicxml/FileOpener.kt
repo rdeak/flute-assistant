@@ -55,7 +55,10 @@ class FileOpener @Inject constructor(
 
     /** [open], the label asked for ([label]) off the caller's thread, with the read; one that cannot be asked is none. */
     internal fun open(uri: Uri, label: () -> String?) {
-        val mine = synchronized(lock) { ++newest }
+        val mine = synchronized(lock) {
+            inbox.expect()
+            ++newest
+        }
         scope.launch(io) {
             val type = try {
                 label()

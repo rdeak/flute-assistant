@@ -6,6 +6,7 @@ package hr.bertlab.fluteassistant.data.settings
 import android.content.Context
 import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
+import hr.bertlab.fluteassistant.domain.flute.FirstTuneState
 import hr.bertlab.fluteassistant.domain.flute.Songbook
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
@@ -117,6 +118,16 @@ class SharedPreferencesSettingsStore @Inject constructor(
 
     override fun saveTheme(choice: ThemeChoice) = prefs.edit { putString(KEY_THEME, choice.name) }
 
+    override fun isEmpty(): Boolean = prefs.all.isEmpty()
+
+    override fun loadFirstTune(): FirstTuneState = enumOrDefault(prefs.getString(KEY_FIRST_TUNE, null), FirstTuneState.UNKNOWN)
+
+    override fun saveFirstTune(state: FirstTuneState) = prefs.edit { putString(KEY_FIRST_TUNE, state.name) }
+
+    override fun loadTourSeen(): Boolean = prefs.getBoolean(KEY_TOUR_SEEN, false)
+
+    override fun saveTourSeen() = prefs.edit { putBoolean(KEY_TOUR_SEEN, true) }
+
     private fun bookKey(index: Int) = "book_$index"
 
     private inline fun <reified T : Enum<T>> enumOrDefault(name: String?, default: T): T =
@@ -144,6 +155,8 @@ class SharedPreferencesSettingsStore @Inject constructor(
         const val KEY_SCALE_SEVENTH_PROGRESS = "scale_seventh_progress"
         const val KEY_OPEN_BOOK = "open_book"
         const val KEY_THEME = "theme"
+        const val KEY_FIRST_TUNE = "first_tune"
+        const val KEY_TOUR_SEEN = "tour_seen"
 
         // Keys no code reads or writes any more; a phone may still hold their values. Never reuse a name:
         //   "notes_game": the notes tab's game, remembered until 2026-12-03, when the tab began to open on its grid every time.

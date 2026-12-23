@@ -100,6 +100,15 @@ class FileBookStoreTest {
     }
 
     @Test
+    fun saveNow_says_whether_the_disk_holds_the_book() = runTest {
+        assertTrue(store().saveNow(0, a))
+        assertEquals(a, store().loadScores()[0])
+        dir.deleteRecursively()
+        dir.writeText("no folder") // nothing can be written under a file
+        assertFalse(store().saveNow(0, b))
+    }
+
+    @Test
     fun a_book_with_a_key_signature_and_a_pickup_loads_as_it_was_saved() = runTest {
         val tune = score(n(62, 4), n(67, 8), n(66, 4), n(65, 4), time = TimeSignature.THREE_FOUR, key = KeySignature(1), pickup = Duration.QUARTER)
         val store = store()

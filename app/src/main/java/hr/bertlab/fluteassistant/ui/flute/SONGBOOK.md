@@ -27,13 +27,24 @@ number, 1 to 6 (`slotNumber`, drawn by `SlotNumber` in `Shelf.kt`; the next para
 sweet, `Sweet` (`Shelf.kt`), 🍭 🍪 🧁 🍩 🍦 🍬 in that order, six that share no shape or color (the user asked for
 "dedicated number of slots, eg 6 with pictures", then "sweets and cookies"; the six were chosen in the 2026-11-04
 brainstorm and approved by the user), so a child who cannot read yet would learn "my school tune is the cookie". There are no names, no typing, no choice of
-mark, no built-in songs, no delete button, no more than six places and no save step: every change
+mark, no built-in songs but the first one ("The first tune" below, since 2026-12-22), no delete button, no more than six places and no save step: every change
 to the tune goes through `save()`, which writes the open book (`FluteUiState.openBook`; `books` is
 the shelf as last stored, `shelf` the same with the open book's tune as the child sees it), exactly
 as the single tune was kept before. A screen reader hears the slots as "Book 1" to "Book 6" and in Croatian "Pjesmica 1"
 to "Pjesmica 6" (`flute_slot_name`, as the Croatian tab and drawer call a slot a pjesmica since 2026-12-10); until
 2026-12-12 it heard the sweets, Lollipop, Cookie, Cupcake, Donut, Ice cream and Candy, in Croatian Lizalica, Keks, Muffin,
 Krafna, Sladoled and Bombon (`book_*`).
+
+**The first tune** (since 2026-12-22, spec `docs/superpowers/specs/2026-12-22-onboarding-tour-design.md`, "Stage 1"; the
+user: "I would like to have twinkle star at slot 1 as default when app is installed"). A new install finds Twinkle, Twinkle
+in slot 1 (`domain/flute/FirstTune`, a `Score` in code: 42 notes in G major, 4/4, 100 a minute), so its first tap on Play makes
+music. It is an ordinary tune from then on. `FirstTune.due` asks for all of: never asked before (`first_tune` in the
+settings), never updated on this phone (`InstallAge`), settings with nothing stored in them, read before anything else in
+`FluteViewModel.load`, and six empty slots; so an update and a backup brought onto a new phone get none, and an erased one
+does not come back. `DUE` is stored first and `SETTLED` only once `BookStore.saveNow` says the disk holds it: after a failed
+save the tune shows all the same and the next start asks again. When a file starts the app the slot waits for it
+(`TuneInbox.reading`): its tune takes the slot in Twinkle's stead, and a refusal, or a file let go, places Twinkle after all.
+`flute.first_tune` logs it.
 
 **The slots' numbers** (since 2026-12-12; the user: "I don't like sweets as marks of save slots, convert them to numbers
 #1, #2... #6, in one of itteration you draw it", the drawing being the redesign's `flute-a-again.html`, "Numbers", of

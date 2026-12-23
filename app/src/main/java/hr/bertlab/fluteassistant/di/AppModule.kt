@@ -25,8 +25,10 @@ import hr.bertlab.fluteassistant.audio.tuner.ReferenceTonePlayer
 import hr.bertlab.fluteassistant.audio.tuner.TunerEngine
 import hr.bertlab.fluteassistant.core.MonotonicClock
 import hr.bertlab.fluteassistant.data.books.FileBookStore
+import hr.bertlab.fluteassistant.data.install.PackageInstallAge
 import hr.bertlab.fluteassistant.data.settings.SharedPreferencesSettingsStore
 import hr.bertlab.fluteassistant.domain.flute.BookStore
+import hr.bertlab.fluteassistant.domain.flute.InstallAge
 import hr.bertlab.fluteassistant.domain.flute.TuneInbox
 import hr.bertlab.fluteassistant.domain.settings.MetronomeSettings
 import hr.bertlab.fluteassistant.domain.settings.SettingsStore
@@ -71,6 +73,9 @@ abstract class AppModule {
 
     @Binds
     abstract fun bindBookStore(impl: FileBookStore): BookStore
+
+    @Binds
+    abstract fun bindInstallAge(impl: PackageInstallAge): InstallAge
 
     @Binds
     abstract fun bindBackgroundPlayback(impl: ForegroundServiceBackgroundPlayback): BackgroundPlayback

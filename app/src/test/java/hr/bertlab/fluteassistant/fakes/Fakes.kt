@@ -12,6 +12,7 @@ import hr.bertlab.fluteassistant.audio.metronome.PlaybackState
 import hr.bertlab.fluteassistant.audio.tuner.ReferenceTonePlayer
 import hr.bertlab.fluteassistant.audio.tuner.TunerEngine
 import hr.bertlab.fluteassistant.core.MonotonicClock
+import hr.bertlab.fluteassistant.domain.flute.FirstTuneState
 import hr.bertlab.fluteassistant.domain.flute.BeatFrame
 import hr.bertlab.fluteassistant.domain.flute.BeatRun
 import hr.bertlab.fluteassistant.domain.flute.BookStore
@@ -266,7 +267,16 @@ class FakeSettingsStore(
     /** Hold's length and the notes that keep their balloon (since 2026-11-28). */
     var holdFlown: Set<Int> = emptySet(),
     var storedTunes: StoredTunes = StoredTunes(List(Songbook.SIZE) { null }, null),
+    /** A phone in use, whose first tune and tour are behind it; a test of a new install says so. */
+    var empty: Boolean = false,
+    var firstTune: FirstTuneState = FirstTuneState.SETTLED,
+    var tourSeen: Boolean = true,
 ) : SettingsStore {
+    override fun isEmpty() = empty
+    override fun loadFirstTune() = firstTune
+    override fun saveFirstTune(state: FirstTuneState) { firstTune = state }
+    override fun loadTourSeen() = tourSeen
+    override fun saveTourSeen() { tourSeen = true }
     override fun loadMetronomeConfig() = config
     override fun saveMetronomeConfig(config: MetronomeConfig) { this.config = config }
     override fun loadTargetNote() = targetNote
@@ -304,6 +314,10 @@ class FakeSettingsStore(
 class FakeBookStore(val scores: MutableList<Score> = MutableList(Songbook.SIZE) { Score() }) : BookStore {
     override suspend fun loadScores(): List<Score> = scores.toList()
     override fun save(index: Int, score: Score) { scores[index] = score }
+
+    /** The disk is full: [saveNow] writes nothing and says so. */
+    var failsNow = false
+    override suspend fun saveNow(index: Int, score: Score): Boolean = !failsNow.also { if (!it) scores[index] = score }
 }
 
 class FakeClock(var now: Long = 0L) : MonotonicClock {

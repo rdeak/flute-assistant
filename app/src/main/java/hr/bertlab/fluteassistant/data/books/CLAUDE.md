@@ -36,4 +36,6 @@ What must not be broken:
   when there is one, and reads it back the same (`PianoBookTest`, `FileBookStoreTest`); a book with no piano is the bytes
   of before. A piano that cannot be read costs the book only its piano, never the flute's tune. A book that holds only a
   piano is not empty (`Score.isEmpty`), so its file stays.
+- `saveNow` (since 2026-12-22) is `save` waited for: it says whether the disk holds the book, which the first tune's
+  question needs before it is settled (`../../ui/flute/SONGBOOK.md`, "The first tune"). It outlives the screen too.
 - Never commit a phone's books or settings: they are a child's tunes (root `CLAUDE.md`, "Git rules").

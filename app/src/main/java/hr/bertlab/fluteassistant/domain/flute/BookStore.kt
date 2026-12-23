@@ -16,4 +16,7 @@ interface BookStore {
 
     /** Writes [score] as book [index] (an empty score: no file), after every save asked before it. Returns at once. */
     fun save(index: Int, score: Score)
+
+    /** [save], waited for (since 2026-12-22, for the first tune): whether the disk holds the book now. */
+    suspend fun saveNow(index: Int, score: Score): Boolean
 }

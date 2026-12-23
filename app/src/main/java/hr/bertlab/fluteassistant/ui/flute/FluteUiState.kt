@@ -214,6 +214,11 @@ data class FluteUiState(
      * through Play, Listen to me, writing and the speed panel. Never stored. It matters only while the tune has a piano.
      */
     val pianoOpen: Boolean = false,
+    /**
+     * The first tour may start by itself (since 2026-12-22, spec `2026-12-22-onboarding-tour-design.md`): the books are read,
+     * this phone has not seen it, and no file started the app. Never stored; `SettingsStore.loadTourSeen` is.
+     */
+    val tourReady: Boolean = false,
 ) {
     /**
      * The score the flags here read and writing draws: Play's while it plays one ([playScore]), else the child's [score]. The

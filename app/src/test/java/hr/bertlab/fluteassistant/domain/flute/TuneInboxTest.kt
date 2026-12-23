@@ -6,7 +6,9 @@ package hr.bertlab.fluteassistant.domain.flute
 import hr.bertlab.fluteassistant.domain.score.n
 import hr.bertlab.fluteassistant.domain.score.score
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** What came in from outside, one at a time, until the shelf deals with it (stage 2, spec "The shelf"). */
@@ -20,5 +22,18 @@ class TuneInboxTest {
         assertEquals(Opened.Refused(Refusal.OFF_THE_FLUTE), inbox.opened.value)
         inbox.clear()
         assertNull(inbox.opened.value)
+    }
+
+    @Test
+    fun `a file is expected until it comes or is let go`() {
+        val inbox = TuneInbox()
+        assertFalse(inbox.reading.value)
+        inbox.expect()
+        assertTrue(inbox.reading.value)
+        inbox.offer(Opened.Refused(Refusal.NOT_A_TUNE))
+        assertFalse(inbox.reading.value)
+        inbox.expect()
+        inbox.clear()
+        assertFalse(inbox.reading.value)
     }
 }

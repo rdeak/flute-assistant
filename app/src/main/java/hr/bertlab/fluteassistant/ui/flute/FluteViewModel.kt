@@ -29,6 +29,9 @@ import hr.bertlab.fluteassistant.domain.flute.BeatRun
 import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.flute.BookStore
 import hr.bertlab.fluteassistant.domain.flute.ChosenPart
+import hr.bertlab.fluteassistant.domain.flute.FirstTune
+import hr.bertlab.fluteassistant.domain.flute.FirstTuneState
+import hr.bertlab.fluteassistant.domain.flute.InstallAge
 import hr.bertlab.fluteassistant.domain.flute.ListenRecorder
 import hr.bertlab.fluteassistant.domain.flute.Listening
 import hr.bertlab.fluteassistant.domain.flute.Often
@@ -70,6 +73,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -195,6 +199,7 @@ import kotlin.time.TimeSource
  * (message) and `flute.mic` (granted). Since stage 2 (a file opened with the app): `flute.file_placed` (book: the open slot it went into, since 2026-12-10, replaced:
  * the book held a tune, notes: its steps, key: its fifths, pickup: in sixteenths) and `flute.library_open` (the Load drawer's 🌍, the credits' button until 2026-12-11; opened: whether a browser took the page), and from the file opener `flute.file_open` (type, bytes)
  * and `flute.file_refused` (reason); never a word of the file. `flute.stop` and `flute.listen_stop` take the reason `file` too.
+ * Since 2026-12-22 `flute.first_tune` (saved: whether the disk holds it), Twinkle placed on a new install.
  * Since 2026-12-15 (the part of the tune Play plays): `flute.part_choose` (from, to: the chosen part's first and last step;
  * how: hold, a long press and its drag, handle, one of the band's two handles, or reader, a screen reader's choice; once the
  * choice settles, the finger lifted, a reader's at once) and `flute.part_clear` (reason: x, the band's ✕; slot, another slot
@@ -222,6 +227,8 @@ class FluteViewModel @Inject constructor(
     private val outputRoute: OutputRoute,
     /** Play's clock (since 2026-12-08): each moment waits for its own time from the tune's start, so a late one catches up. */
     private val playClock: TimeSource.WithComparableMarks,
+    /** Whether the app is new on this phone, which the first tune asks (since 2026-12-22). */
+    private val installAge: InstallAge,
 ) : ViewModel() {
 
     /** Empty in the metronome's beat until the shelf has loaded ([load]). */
@@ -233,6 +240,9 @@ class FluteViewModel @Inject constructor(
 
     /** False until the shelf has loaded ([load]): until then nothing writes the tune, saves or opens a book. */
     private var loaded = false
+
+    /** The first tune is due and a file that started the app is still being read: whichever way it ends decides (since 2026-12-22). */
+    private var firstTuneWaits = false
 
     /** Listen to me asked the phone for the microphone and no answer or file has come since ([askingMic], plan call 13). */
     private var micAsked = false
@@ -305,18 +315,70 @@ class FluteViewModel @Inject constructor(
     /**
      * Reads the shelf ([BookStore], off the main thread), opens the open book, and from then on follows the metronome's
      * beat for it ([onBeat]): the first beat heard is the metronome's now, so a book stored in another beat is written
-     * again in it.
+     * again in it. A new install finds [FirstTune] in slot 1 (since 2026-12-22): the settings are looked at before anything
+     * can store one, and the tune shows with the first loaded state, so no empty page flashes before it. Where a file
+     * started the app the slot waits for it ([firstTuneWaits]).
      */
     private suspend fun load() {
+        val untouched = settings.isEmpty()
+        val asked = settings.loadFirstTune()
         val scores = books.loadScores()
-        val open = (settings.loadOpenBook() ?: 0).coerceIn(0, Songbook.SIZE - 1)
+        val due = FirstTune.due(asked, installAge.neverUpdated(), untouched, slotsEmpty = scores.all { it.isEmpty })
+        when {
+            asked == FirstTuneState.SETTLED -> Unit
+            due -> settings.saveFirstTune(FirstTuneState.DUE)
+            else -> {
+                settings.saveFirstTune(FirstTuneState.SETTLED)
+                if (asked == FirstTuneState.UNKNOWN) settings.saveTourSeen() // no new install: no tour by itself
+            }
+        }
+        val fileFirst = inbox.reading.value || inbox.opened.value != null
+        val stored = settings.loadOpenBook()
+        val open = if (due) 0 else (stored ?: 0).coerceIn(0, Songbook.SIZE - 1)
+        if (due && stored != null && stored != 0) settings.saveOpenBook(0)
         writer.open(scores[open])
         loaded = true
         _state.update { it.copy(score = writer.score, openBook = open, books = scores.map(::Book)) }
+        if (due && !fileFirst) placeFirstTune()
+        firstTuneWaits = due && fileFirst
+        _state.update { it.copy(tourReady = !fileFirst && !settings.loadTourSeen()) }
         preparePiano()
         // What came in from a file waits for the books (a file can be what starts the app), then goes into the open slot.
         viewModelScope.launch { inbox.opened.collect(::onIncoming) }
+        if (firstTuneWaits) {
+            viewModelScope.launch {
+                inbox.reading.first { !it }
+                // Refused, or let go before it came: Twinkle after all, unless the child wrote something meanwhile.
+                val s = _state.value
+                if (firstTuneWaits && inbox.opened.value !is Opened.Tune && s.held == null && s.shelf.all { it.isEmpty }) placeFirstTune()
+                firstTuneWaits = false
+            }
+        }
         metronome.config.map { it.timeSignature }.distinctUntilChanged().collect(::onBeat)
+    }
+
+    /**
+     * [FirstTune] goes into slot 1, the open one, and the metronome takes its speed and beat. The question is settled only
+     * once the disk holds it, so after a save that failed the next start asks again.
+     */
+    private fun placeFirstTune() {
+        val tune = FirstTune.score
+        writer.open(tune)
+        takePulseOf(tune)
+        _state.update { s ->
+            s.copy(
+                score = writer.score,
+                caret = null,
+                pianoCaret = null,
+                books = s.books.toMutableList().also { it[s.openBook] = Book(tune) },
+            )
+        }
+        val index = _state.value.openBook
+        viewModelScope.launch {
+            val saved = books.saveNow(index, tune)
+            if (saved) settings.saveFirstTune(FirstTuneState.SETTLED)
+            logger.i(LogTags.FLUTE, "flute.first_tune", "saved" to saved)
+        }
     }
 
     /**
@@ -334,7 +396,10 @@ class FluteViewModel @Inject constructor(
         inbox.clear()
         micAsked = false
         when (opened) {
-            is Opened.Tune -> placeInOpenSlot(opened.score)
+            is Opened.Tune -> {
+                placeInOpenSlot(opened.score)
+                if (firstTuneWaits) fileInsteadOfFirstTune(opened.score)
+            }
             is Opened.Refused -> _state.update { it.copy(refused = opened.reason) }
         }
         _state.update { it.copy(view = FluteView.FIRST, drawer = null, micDenied = false, fileCame = true) }
@@ -371,6 +436,17 @@ class FluteViewModel @Inject constructor(
             "key" to tune.key.fifths,
             "pickup" to tune.pickup / Duration.SIXTEENTH,
         )
+    }
+
+    /** The app was first started by a file: once the disk holds its [tune] there is no Twinkle and no tour by itself. */
+    private fun fileInsteadOfFirstTune(tune: Score) {
+        firstTuneWaits = false
+        val index = _state.value.openBook
+        viewModelScope.launch {
+            if (!books.saveNow(index, tune)) return@launch
+            settings.saveFirstTune(FirstTuneState.SETTLED)
+            settings.saveTourSeen()
+        }
     }
 
     /** The frame has shown the flute tab for the file that came ([FluteUiState.fileCame]). */

@@ -18,6 +18,7 @@ import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.settings.SettingsStore
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -80,6 +81,8 @@ class FileBookStore @Inject constructor(
     override fun save(index: Int, score: Score) {
         scope.launch(disk) { write(index, score) }
     }
+
+    override suspend fun saveNow(index: Int, score: Score): Boolean = scope.async(disk) { write(index, score) }.await()
 
     private fun file(index: Int) = File(dir, "book_$index.musicxml")
 

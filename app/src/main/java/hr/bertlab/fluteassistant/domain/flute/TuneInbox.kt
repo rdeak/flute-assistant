@@ -19,13 +19,28 @@ class TuneInbox {
     /** What waits: null for nothing. */
     val opened: StateFlow<Opened?> = waiting.asStateFlow()
 
+    private val expected = MutableStateFlow(false)
+
+    /**
+     * A file was opened with the app and is still being read (since 2026-12-22): the first tune waits for how it ends
+     * (`FluteViewModel`). It turns false after the file's tune or refusal waits in [opened], or once it was let go.
+     */
+    val reading: StateFlow<Boolean> = expected.asStateFlow()
+
+    /** A file is being read: [offer] or [clear] ends it. */
+    fun expect() {
+        expected.value = true
+    }
+
     /** [opened] waits, taking the place of what waited before. */
     fun offer(opened: Opened) {
         waiting.value = opened
+        expected.value = false
     }
 
     /** Nothing waits. */
     fun clear() {
         waiting.value = null
+        expected.value = false
     }
 }

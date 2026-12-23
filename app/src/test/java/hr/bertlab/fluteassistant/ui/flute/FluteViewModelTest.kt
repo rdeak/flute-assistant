@@ -115,7 +115,7 @@ class FluteViewModelTest {
     /** The one owner of the metronome's tempo and beat, as the app has it: made over the store when first asked for. */
     private val metronome by lazy { MetronomeSettings(settings) }
 
-    private fun viewModel() = FluteViewModel(settings, store, metronome, tonePlayer, engine, clock, logger, recorder, inbox, player, route, dispatcher.scheduler.timeSource)
+    private fun viewModel() = FluteViewModel(settings, store, metronome, tonePlayer, engine, clock, logger, recorder, inbox, player, route, dispatcher.scheduler.timeSource, { true })
         .also { made += it }
 
     /** Every model this test made, for [runTest] to stop. */
@@ -3523,13 +3523,14 @@ class FluteViewModelTest {
         override fun save(index: Int, score: Score) {
             saved += index to score
         }
+        override suspend fun saveNow(index: Int, score: Score): Boolean = true.also { save(index, score) }
     }
 
     @Test
     fun `nothing is written or saved before the shelf has loaded`() = runTest(dispatcher) {
         val gate = CompletableDeferred<Unit>()
         val gated = GatedBooks(gate, List(Songbook.SIZE) { if (it == 0) score(n(67, 4)) else Score() })
-        val vm = FluteViewModel(settings, gated, metronome, tonePlayer, engine, clock, logger, recorder, inbox, player, route, dispatcher.scheduler.timeSource)
+        val vm = FluteViewModel(settings, gated, metronome, tonePlayer, engine, clock, logger, recorder, inbox, player, route, dispatcher.scheduler.timeSource, { true })
             .also { made += it }
         vm.onKeyPressed(0)
         vm.onKeyReleased(0)
@@ -3552,7 +3553,7 @@ class FluteViewModelTest {
     @Test
     fun `before the shelf has loaded the empty staff shows the metronome's beat`() = runTest(dispatcher) {
         settings.config = MetronomeConfig(timeSignature = TimeSignature.THREE_FOUR)
-        val vm = FluteViewModel(settings, GatedBooks(CompletableDeferred(), emptyList()), metronome, tonePlayer, engine, clock, logger, recorder, inbox, player, route, dispatcher.scheduler.timeSource)
+        val vm = FluteViewModel(settings, GatedBooks(CompletableDeferred(), emptyList()), metronome, tonePlayer, engine, clock, logger, recorder, inbox, player, route, dispatcher.scheduler.timeSource, { true })
             .also { made += it }
         assertEquals(TimeSignature.THREE_FOUR, vm.current.score.time)
     }

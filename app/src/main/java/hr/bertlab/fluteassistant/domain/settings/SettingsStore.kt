@@ -3,6 +3,7 @@
 
 package hr.bertlab.fluteassistant.domain.settings
 
+import hr.bertlab.fluteassistant.domain.flute.FirstTuneState
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.notes.NoteProgress
 import hr.bertlab.fluteassistant.domain.notes.ScaleChoice
@@ -16,6 +17,8 @@ import hr.bertlab.fluteassistant.domain.tuner.TunerMode
  * `BookStore`), the day or night choice. Synchronous by design (tiny values, read once at ViewModel creation).
  */
 interface SettingsStore {
+    /** Nothing was ever stored, not one setting: a new install's (since 2026-12-22, `FirstTune.due`). */
+    fun isEmpty(): Boolean
     fun loadMetronomeConfig(): MetronomeConfig
     fun saveMetronomeConfig(config: MetronomeConfig)
     /** The note the tuner measures against, as a MIDI number (see FluteRange); not clamped here. */
@@ -72,6 +75,12 @@ interface SettingsStore {
     /** The child's day or night choice; [ThemeChoice.SYSTEM] until one is made. */
     fun loadTheme(): ThemeChoice
     fun saveTheme(choice: ThemeChoice)
+    /** How far the question of the first tune has come (since 2026-12-22); [FirstTuneState.UNKNOWN] until it is asked. */
+    fun loadFirstTune(): FirstTuneState
+    fun saveFirstTune(state: FirstTuneState)
+    /** Whether the first tour is over for this phone (since 2026-12-22): seen to its end, closed, or never due. */
+    fun loadTourSeen(): Boolean
+    fun saveTourSeen()
 }
 
 /**

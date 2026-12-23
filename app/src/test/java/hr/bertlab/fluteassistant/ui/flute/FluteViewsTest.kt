@@ -138,10 +138,11 @@ class FluteViewsTest : FluteVmTestBase() {
                 return List(Songbook.SIZE) { Score() }
             }
             override fun save(index: Int, score: Score) = Unit
+            override suspend fun saveNow(index: Int, score: Score) = true
         }
         val vm = FluteViewModel(
             settings, waiting, metronome, tonePlayer, engine, clock, logger, FakeListenRecorder(), inbox,
-            FakeMetronomePlayer(), FakeOutputRoute(), dispatcher.scheduler.timeSource,
+            FakeMetronomePlayer(), FakeOutputRoute(), dispatcher.scheduler.timeSource, { true },
         ).also { made += it }
         vm.openWriting(Part.FLUTE)
         assertEquals(FluteView.FIRST, vm.state.value.view)
@@ -404,11 +405,12 @@ class FluteViewsTest : FluteVmTestBase() {
             override fun save(index: Int, score: Score) {
                 saved += index to score
             }
+            override suspend fun saveNow(index: Int, score: Score): Boolean = true.also { save(index, score) }
         }
         inbox.offer(Opened.Tune(fileTune))
         val vm = FluteViewModel(
             settings, books, metronome, tonePlayer, engine, clock, logger, FakeListenRecorder(), inbox,
-            FakeMetronomePlayer(), FakeOutputRoute(), dispatcher.scheduler.timeSource,
+            FakeMetronomePlayer(), FakeOutputRoute(), dispatcher.scheduler.timeSource, { true },
         ).also { made += it }
         runCurrent()
         assertTrue("nothing is placed before the books are read", saved.isEmpty())

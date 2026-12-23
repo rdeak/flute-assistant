@@ -83,7 +83,7 @@ class FlutePianoTest {
 
     private fun viewModel() = FluteViewModel(
         settings, store, metronome, tonePlayer, engine, FakeClock(10_000L), logger, FakeListenRecorder(), inbox,
-        FakeMetronomePlayer(), FakeOutputRoute(), playClock,
+        FakeMetronomePlayer(), FakeOutputRoute(), playClock, { true },
     ).also { made += it }
 
     /** Every model this test made, for [runTest] to stop. */
