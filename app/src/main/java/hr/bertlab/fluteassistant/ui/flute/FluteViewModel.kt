@@ -241,6 +241,22 @@ class FluteViewModel @Inject constructor(
     /** False until the shelf has loaded ([load]): until then nothing writes the tune, saves or opens a book. */
     private var loaded = false
 
+    /**
+     * What a tour of the tab puts aside (since 2026-12-23), null while none stands: the child's tune with the part they chose,
+     * the piano as it stood, the part the keys write and their octave. [inSlot]: the slot's own tune is the tour's, on a new
+     * install, so what the tour writes is the child's and is saved; otherwise nothing is saved while this stands ([store]).
+     */
+    private class Aside(
+        val inSlot: Boolean,
+        val score: Score,
+        val part: ChosenPart?,
+        val pianoOpen: Boolean,
+        val writing: Part,
+        val octave: Int,
+    )
+
+    private var aside: Aside? = null
+
     /** The first tune is due and a file that started the app is still being read: whichever way it ends decides (since 2026-12-22). */
     private var firstTuneWaits = false
 
@@ -392,6 +408,9 @@ class FluteViewModel @Inject constructor(
      */
     private fun onIncoming(opened: Opened?) {
         if (opened == null) return
+        // What a tour put aside comes back before the file goes over it (since 2026-12-23): the child's tune, the metronome's speed.
+        endTour()
+        metronome.putBack()
         clearStage(reason = "file")
         inbox.clear()
         micAsked = false
@@ -526,6 +545,75 @@ class FluteViewModel @Inject constructor(
         clearPart(reason = "tab")
         foldQuietly()
         _state.update { it.copy(view = FluteView.FIRST, drawer = null, refused = null, micDenied = false) }
+    }
+
+    /**
+     * The tour of the tab begins (since 2026-12-23, spec `2026-12-22-onboarding-tour-design.md`): what runs stops, a held key
+     * ends in the child's tune, the first screen shows, and [FirstTune] stands on it with the child's own tune put aside, unsaved
+     * and untouched, until [endTour]. The [first] tour of a new install is played in the slot itself where that still holds
+     * [FirstTune]: the note added there is the child's. False, with nothing changed, until the books are read: the tour would be
+     * played on the child's own tune.
+     */
+    fun beginTour(first: Boolean): Boolean {
+        if (!loaded || aside != null) return false
+        clearStage(reason = "tour")
+        micAsked = false
+        val s = _state.value
+        val tune = scoreNow()
+        val inSlot = first && tune == FirstTune.score
+        aside = Aside(inSlot, tune, s.chosenPart, s.pianoOpen, s.writing, s.octave)
+        showTune(FirstTune.score, part = null, pianoOpen = false, writing = Part.FLUTE)
+        _state.update { it.copy(tourReady = false) }
+        return true
+    }
+
+    /** The tour of the tab is over, by any way: the child's tune is back as it was. Nothing with no tour. */
+    fun endTour() {
+        val kept = aside ?: return
+        clearStage(reason = "tour")
+        clearTourPart()
+        if (kept.inSlot) {
+            _state.update { it.copy(view = FluteView.FIRST) }
+        } else {
+            writer.chooseOctave(kept.octave)
+            showTune(kept.score, kept.part, kept.pianoOpen, kept.writing)
+        }
+        aside = null // last: until here nothing is saved
+        preparePiano()
+    }
+
+    /** [tune] stands on the first screen as the open slot's does, with nothing saved: the tour's, or the child's coming back. */
+    private fun showTune(tune: Score, part: ChosenPart?, pianoOpen: Boolean, writing: Part) {
+        writer.open(tune)
+        _state.update {
+            it.withoutMarks().copy(
+                score = writer.score, chosenPart = part, pianoOpen = pianoOpen, writing = writing, octave = writer.octave,
+                caret = null, pianoCaret = null, view = FluteView.FIRST, drawer = null, micDenied = false,
+            )
+        }
+    }
+
+    /** The tour's first Play: the first line alone. A second tap while it plays changes nothing. */
+    fun playFirstLine() = play(ChosenPart(FirstTune.FIRST_LINE.first, FirstTune.FIRST_LINE.last))
+
+    /** The tour's second Play: the part the child chose. */
+    fun playPart() = play(_state.value.chosenPart)
+
+    /** The robot chooses the part itself, where the child's hold would not come. */
+    fun chooseTricky() {
+        if (canChoosePart) putPart(FirstTune.TRICKY.first, FirstTune.TRICKY.last)
+    }
+
+    fun clearTourPart() = clearPart(reason = "tour")
+
+    /** Writing opens for the tour with the flute's keys in their first octave, so its lit key is G4. */
+    fun openWritingOnG() {
+        openWriting(Part.FLUTE)
+        onOctave(1)
+    }
+
+    fun closeTourWriting() {
+        if (_state.value.view == FluteView.WRITING) closeWriting(WriteDone.OK)
     }
 
     /**
@@ -678,11 +766,12 @@ class FluteViewModel @Inject constructor(
     fun togglePlayback() {
         if (!loaded) return
         dismissRefused()
-        if (_state.value.isPlaying) {
-            stopPlayback(reason = "pill")
-            return
-        }
-        if (!_state.value.canPlay || _state.value.isListening) return
+        if (_state.value.isPlaying) stopPlayback(reason = "pill") else play(_state.value.chosenPart)
+    }
+
+    /** Play, over [part] alone when there is one: the child's chosen one, or the tour's first line, which stands on no band. */
+    private fun play(part: ChosenPart?) {
+        if (_state.value.isPlaying || !_state.value.canPlay || _state.value.isListening) return
         hushTap(silence = true)
         endHeld()
         dropWaiting(reason = "play")
@@ -692,7 +781,6 @@ class FluteViewModel @Inject constructor(
         val played = Performance.scoreToPlay(score)
         val items = played.line.items
         val pulse = pulse()
-        val part = _state.value.chosenPart
         val timetable = Timetable.of(items, part?.steps, pulse, played.startAt)
         // The step the count-in leads to: the first note or rest (the part's first step with a part). A tune with neither has nothing to count in.
         val first = timetable.slots.firstOrNull()?.index
@@ -2095,6 +2183,8 @@ class FluteViewModel @Inject constructor(
      * may lie outside), counted in its time signature's beats as the metronome clicks them.
      */
     private fun pulse(): Pulse {
+        // The tour's tune plays at its own speed whatever the metronome says, which is not told (since 2026-12-23).
+        if (aside != null) return Pulse(FirstTune.BPM, FirstTune.score.time)
         val config = metronome.config.value
         return Pulse(TempoBand.clamp(config.bpm), config.timeSignature)
     }
@@ -2115,7 +2205,9 @@ class FluteViewModel @Inject constructor(
     }
 
     /** Stores the open book as it stands ([scoreNow]); the marks are left as they are (none stand outside a run's screen, which [onBeat] ends). */
-    private fun store() = books.save(_state.value.openBook, scoreNow())
+    private fun store() {
+        if (aside?.inSlot != false) books.save(_state.value.openBook, scoreNow())
+    }
 
     /** The tune as it stands, with the speed the metronome has now (its beat is the score's, [onBeat]). */
     private fun scoreNow(): Score = writer.score.copy(tempo = metronome.config.value.bpm)

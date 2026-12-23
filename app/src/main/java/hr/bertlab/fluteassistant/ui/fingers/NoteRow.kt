@@ -39,9 +39,11 @@ import hr.bertlab.fluteassistant.ui.common.FingeringDiagram
 import hr.bertlab.fluteassistant.ui.common.FingeringGeometry
 import hr.bertlab.fluteassistant.ui.common.NamePill
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
+import hr.bertlab.fluteassistant.ui.common.TourTarget
 import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.noteText
+import hr.bertlab.fluteassistant.ui.common.tourTarget
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.InkOnFill
 import kotlin.math.roundToInt
@@ -60,7 +62,7 @@ import kotlin.math.roundToInt
  * and the chart stand in the middle of the card.
  */
 @Composable
-internal fun NoteRow(midi: Int, tallest: Dp, onTune: (Int) -> Unit, modifier: Modifier = Modifier) {
+internal fun NoteRow(midi: Int, tallest: Dp, onTune: (Int) -> Unit, modifier: Modifier = Modifier, first: Boolean = false) {
     val colors = FluteTheme.colors
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -74,7 +76,7 @@ internal fun NoteRow(midi: Int, tallest: Dp, onTune: (Int) -> Unit, modifier: Mo
             .padding(horizontal = 12.dp, vertical = RowPadding),
     ) {
         NoteOnStaff(midi, Modifier.width(StaffWidth).height(SymbolStaff.TALL.dp).testTag("fingers_staff"))
-        ChartWithHands(midi, Modifier.weight(1f, fill = false))
+        ChartWithHands(midi, Modifier.weight(1f, fill = false).tourTarget(TourTarget.FIRST_CHART.takeIf { first }))
     }
 }
 

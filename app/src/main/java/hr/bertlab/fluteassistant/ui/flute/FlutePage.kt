@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -63,9 +64,11 @@ import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.StageCorner
 import hr.bertlab.fluteassistant.ui.common.StagePadding
+import hr.bertlab.fluteassistant.ui.common.TourTarget
 import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.labelRes
 import hr.bertlab.fluteassistant.ui.common.noteInWords
+import hr.bertlab.fluteassistant.ui.common.tourTarget
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 
 /** The page on the first screen, the whole card, for the tests. */
@@ -73,6 +76,9 @@ internal const val FLUTE_PAGE_TAG = "flute_page"
 
 /** The flute's part on the first screen's page, for the tests. */
 internal const val FIRST_FLUTE_TAG = "flute_page_flute"
+
+/** Between the lines as the tour lights them and the strip, in dp: the light's own air and a little more. */
+private const val STRIP_CLEAR = 10f
 
 /** The 🎹 ＋ strip at the foot of a flute-only page, for the tests. */
 internal const val PIANO_STRIP_TAG = "flute_piano_strip"
@@ -408,6 +414,8 @@ internal fun FlutePage(
             val namesFoot = fluteTop + minOf(fluteHeight, (needed + StaffGeometry.litBottom(null, under, namesRow = true)) * scale)
             val bandBottom = PartGeometry.soloFoot(namesFoot, stripTop)
             partPlace?.let { PartBandLayer(it, top = fluteTop.dp, bottom = bandBottom.dp) }
+            // What the tour lights (since 2026-12-23): the staff with the room a part's band takes, clear of the strip under it.
+            Spacer(Modifier.padding(top = fluteTop.dp).fillMaxWidth().height((stripTop - fluteTop - STRIP_CLEAR).dp).tourTarget(TourTarget.LINES))
             // The page's top row (since 2026-12-17, [PageGeometry.wordsRow]): the words that say what a tap and a hold do, at
             // rest with a note and no part; blank otherwise, so nothing moves when they come or go.
             if (wordsRow && state.showsPartWords) {

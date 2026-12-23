@@ -59,7 +59,12 @@ class MetronomeViewModel @Inject constructor(
         // A player already running (the service kept it going after the screen closed) knows what
         // it plays, so the settings take that, which they hold anyway unless the app was restarted.
         // A run of the flute's Listen to me ticking is not the tab's: it is not adopted (since 2026-11-27).
-        val running = player.playback.value?.takeIf { it.owner == MetronomePlayer.Owner.METRONOME }
+        var running = player.playback.value?.takeIf { it.owner == MetronomePlayer.Owner.METRONOME }
+        // A tour whose Activity went leaves its speed in the one [MetronomeSettings] and maybe its bar ticking: neither is the child's.
+        if (metronome.putBack() && running != null) {
+            player.stop()
+            running = null
+        }
         if (running != null) {
             activeSession = running.sessionId
             metronome.update { running.config }
@@ -96,15 +101,17 @@ class MetronomeViewModel @Inject constructor(
         if (_state.value.isPlaying) stop() else start()
     }
 
-    private fun start() {
+    /** Starts the click; false when the phone refuses it. */
+    internal fun start(): Boolean {
         val session = player.start(_state.value.config)
         if (session == MetronomePlayer.NO_SESSION) {
             _state.update { it.copy(userMessage = MetronomeMessage.AUDIO_UNAVAILABLE) }
-            return
+            return false
         }
         activeSession = session
         backgroundPlayback.start()
         _state.update { it.copy(isPlaying = true, currentBeat = NO_BEAT) }
+        return true
     }
 
     private fun stop() {
@@ -116,6 +123,26 @@ class MetronomeViewModel @Inject constructor(
     private fun showStopped() {
         activeSession = MetronomePlayer.NO_SESSION
         _state.update { it.copy(isPlaying = false, currentBeat = NO_BEAT) }
+    }
+
+    // ---- The tour --------------------------------------------------------------------------
+
+    private var touring = false
+
+    /** The robot's tour of the tab begins: a click that runs stops, and the speed and beat are only put aside ([MetronomeSettings.putAside]). */
+    fun beginTour() {
+        if (_state.value.isPlaying) stop()
+        metronome.putAside()
+        touring = true
+    }
+
+    /** It is over, by any way: silent, at the child's own speed and beat. Nothing with no tour. */
+    fun endTour() {
+        if (!touring) return
+        touring = false
+        if (_state.value.isPlaying) stop()
+        metronome.putBack()
+        follow(metronome.config.value)
     }
 
     // ---- Settings --------------------------------------------------------------------------
@@ -138,6 +165,10 @@ class MetronomeViewModel @Inject constructor(
 
     fun dismissMessage() = _state.update { it.copy(userMessage = null) }
 
-    // No onCleared(): closing the screen must not stop the metronome. Playback ends from the
-    // Stop button, the notification, the task being swiped away, or the engine itself.
+    /**
+     * The tour goes with the screen (since 2026-12-23), or its speed would stay and nothing be stored again. Nothing else: closing
+     * the screen must not stop the metronome. Playback ends from the Stop button, the notification, the task being swiped away, or
+     * the engine itself.
+     */
+    override fun onCleared() = endTour()
 }

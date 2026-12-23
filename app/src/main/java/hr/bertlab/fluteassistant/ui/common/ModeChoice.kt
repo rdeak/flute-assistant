@@ -41,6 +41,7 @@ fun <T> ModeChoice(
     emojiOf: (T) -> String,
     labelResOf: (T) -> Int,
     modifier: Modifier = Modifier,
+    targetOf: (T) -> TourTarget? = { null },
 ) {
     Row(
         modifier = modifier
@@ -64,7 +65,8 @@ fun <T> ModeChoice(
                 depth = 5.dp,
                 modifier = Modifier
                     .weight(1f)
-                    .height(64.dp),
+                    .height(64.dp)
+                    .tourTarget(targetOf(entry)),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -106,6 +108,7 @@ fun <T> SidewaysModeChoice(
     gap: Dp,
     big: Boolean,
     modifier: Modifier = Modifier,
+    targetOf: (T) -> TourTarget? = { null },
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(gap),
@@ -118,6 +121,7 @@ fun <T> SidewaysModeChoice(
                 emoji = emojiOf(entry),
                 text = stringResource(labelResOf(entry)),
                 onClick = { onSelect(entry) },
+                modifier = Modifier.tourTarget(targetOf(entry)),
                 selected = entry == selected,
                 height = height,
                 big = big,

@@ -50,6 +50,7 @@ internal fun SideRail(
     beatPulse: Long,
     modifier: Modifier = Modifier,
     panels: BarPanels = rememberBarPanels(),
+    onHelp: () -> Unit = {},
 ) {
     val colors = FluteTheme.colors
     val drumFlash = rememberBeatFlash(beatPulse, drumBeating)
@@ -78,7 +79,7 @@ internal fun SideRail(
                 .width(railWidth)
                 .padding(start = RailPadding, end = RailPadding + OutlineWidth, top = 10.dp, bottom = 12.dp),
         ) {
-            CreditsLogo(isOpen = panels.creditsOpen, onOpenChange = { panels.creditsOpen = it }, modifier = Modifier.size(iconSize))
+            CreditsLogo(isOpen = panels.creditsOpen, onOpenChange = { panels.creditsOpen = it }, modifier = Modifier.size(iconSize), onHelp = onHelp)
             Column(
                 verticalArrangement = Arrangement.spacedBy(3.dp),
                 modifier = Modifier

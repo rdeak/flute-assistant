@@ -1,0 +1,29 @@
+# The tour
+
+Since 2026-12-23 (spec `docs/superpowers/specs/2026-12-22-onboarding-tour-design.md`). The rules (stops, order, how it ends) are
+`domain/tour`; this package shows them and knows no tab; `ui/AppTour.kt` joins the two; a tab's own part is beside the tab
+(`FluteTour.kt`, `MetronomeTour.kt`, `NotesTour.kt`; the tuner's and the Fingers tab's are a line or two in their screens).
+
+- **The lit control gets the child's own finger.** Four boxes round the opening take the other touches. One box with a hole would
+  not do: a touch that hits a box reaches nothing under it.
+- **A tab does one thing at a stop** (`tourActions`), and says it was done from its view model's state, never from the screen's
+  copy, which is a moment behind when the app comes back.
+- **The child's tune is only put aside** (`FluteViewModel.beginTour`/`endTour`): nothing is saved meanwhile. The first tour of a
+  new install writes into slot 1, where Twinkle is the child's.
+- **No place is held in numbers:** a lit part marks itself (`Modifier.tourTarget`, `ui/common/TourTargets.kt`).
+- **No stop may outlive its part:** what can go by itself (a round over, the microphone allowed in the phone's settings, a beat the
+  phone cuts) says `onTourDone`, or the light stands over nothing.
+- **A lit part a screen reader presses:** `tourTarget(target, press)`, when the layer cannot do it itself (Yes, Settings).
+- **The ✕ steps beside a lit part that has its corner** (`TourGeometry.closeKey`), and the hand never covers a word: `TAP_LOW`
+  touches a part from below. A new stop is looked at upright, on its side, on 360 x 640 dp and in French at twice the text.
+- **Back:** the frame's own handlers are off under a tour (`TourStage`), as writing opens under a standing one and would take it.
+- **The end bubble takes no tap for 600 ms:** a quick second tap on ✕ sent it away unread.
+- The robot beside the lit part, words in dp, no dots, no arrow, no tab opened, the end as dark as the rest: the user's picks.
+- Log (`FA.Tour`): `tour.start` (tab, how: first or robot), `tour.stop` (name), `tour.end` (how: done, x, back, file).
+- A reinstall over the app is an update, so no tour starts: uninstall first to see the first one.
+- **The part is cleared by `AppTour.done`, only when its stop is really done** (2026-12-23): the tune also stops when the app is put
+  away or the tour is left, and then the part is the next Play's, or the child's own come back.
+- **No tour of Tunes before the books are read** (`FluteViewModel.beginTour` says false): it would be played on the child's own tune.
+- **A line's words are never broken** (`shrinkToWholeWords`): in the narrow column beside a part, sideways, the words shrink instead.
+- **The lines name what is on the screen or the moment the child needs it** (the user, 2026-12-23: the first ones were "very
+  generic"): not every one opens with "Dodirneš i" or ends in "!". `tour_pick_one` stands in one short row: keep it near 20 letters.

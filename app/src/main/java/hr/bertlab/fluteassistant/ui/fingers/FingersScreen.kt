@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import hr.bertlab.fluteassistant.domain.fingers.FingerChart
 import hr.bertlab.fluteassistant.domain.fingers.FingerPick
+import hr.bertlab.fluteassistant.domain.tour.TourStop
 import hr.bertlab.fluteassistant.ui.common.KeyDepth
 import hr.bertlab.fluteassistant.ui.common.KeyGap
 import hr.bertlab.fluteassistant.ui.common.KeyHeight
@@ -31,8 +32,25 @@ import hr.bertlab.fluteassistant.ui.common.TabPadding
  * tuner (`MainScreen`), as this tab knows no other tab.
  */
 @Composable
-fun FingersScreen(state: FingerPick, viewModel: FingersViewModel, onTune: (Int) -> Unit, modifier: Modifier = Modifier) {
-    FingersContent(state, onLetter = viewModel::tapLetter, onSign = viewModel::tapSign, onTune = onTune, modifier = modifier)
+fun FingersScreen(
+    state: FingerPick,
+    viewModel: FingersViewModel,
+    onTune: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    tourStop: TourStop? = null,
+    onTourDone: (TourStop) -> Unit = {},
+) {
+    FingersContent(
+        state,
+        onLetter = {
+            viewModel.tapLetter(it)
+            if (tourStop == TourStop.LETTERS) onTourDone(tourStop)
+        },
+        // On its side ♯♭ stands in the tour's light beside B, and does nothing there.
+        onSign = { if (tourStop == null) viewModel.tapSign() },
+        onTune = onTune,
+        modifier = modifier,
+    )
 }
 
 /**
@@ -71,7 +89,9 @@ fun FingersContent(
                     .verticalScroll(rememberScrollState())
                     .heightIn(min = maxHeight),
             ) {
-                state.notes.forEach { midi -> NoteRow(midi, tallestRow, onTune, Modifier.fillMaxWidth().testTag("fingers_row")) }
+                state.notes.forEachIndexed { index, midi ->
+                    NoteRow(midi, tallestRow, onTune, Modifier.fillMaxWidth().testTag("fingers_row"), first = index == 0)
+                }
             }
         }
         Row(

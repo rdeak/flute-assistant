@@ -58,7 +58,9 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   button's word, the microphone card's three, the flute's name pill, mark bubble and empty-staff hint, the metronome's sideways figure,
   the notes tab's sideways picker title and summary headline) became sizes in dp at the user's word, looked at on the emulator at twice the
   text, where the title and the flute's signed names had been cut ("Metrono", "ci") and are whole now.
-- The credits stay behind a long press on the logo (a tap was weighed and turned down on 2026-11-28), and since
+- **A tap on the logo is the robot's tour** (since 2026-12-23, the user's pick; `tour/CLAUDE.md`): `AppTour` joins the layer and the
+  tabs, and a tab gets only `tourStop` and `onTourDone`. A new control the tour lights marks itself with `Modifier.tourTarget`.
+- The credits stay behind a long press on the logo (a tap for them was weighed and turned down on 2026-11-28), and since
   2026-11-11 hold no privacy or license lines (the user's call; Play asks for the policy
   in the app, so a review that flags it starts here, see `DESIGN.md`). Keep them: `NOTICE` section 7(b)
   needs the author credit and CC BY the robot's line; and keep the flute's line (`credits_flute_sound`, since

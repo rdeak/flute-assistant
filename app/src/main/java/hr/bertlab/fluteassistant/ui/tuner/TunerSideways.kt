@@ -103,6 +103,7 @@ internal fun TunerSideways(state: TunerUiState, actions: TunerActions, modifier:
                     height = if (short) ModeHeightShort else ModeHeight,
                     gap = if (short) ModeGapShort else ModeGap,
                     big = !short,
+                    targetOf = { it.tourTarget },
                 )
             },
         ) { card ->

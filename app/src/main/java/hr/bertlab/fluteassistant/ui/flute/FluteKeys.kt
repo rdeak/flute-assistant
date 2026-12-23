@@ -65,6 +65,7 @@ import hr.bertlab.fluteassistant.ui.common.KeyName
 import hr.bertlab.fluteassistant.ui.common.SharpFlatKey
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.TapKey
+import hr.bertlab.fluteassistant.ui.common.TourTarget
 import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.chunky
 import hr.bertlab.fluteassistant.ui.common.noteColor
@@ -72,6 +73,7 @@ import hr.bertlab.fluteassistant.ui.common.noteLabel
 import hr.bertlab.fluteassistant.ui.common.noteLabelParts
 import hr.bertlab.fluteassistant.ui.common.noteText
 import hr.bertlab.fluteassistant.ui.common.shrinkTo
+import hr.bertlab.fluteassistant.ui.common.tourTarget
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.InkOnFill
 import kotlinx.coroutines.delay
@@ -252,7 +254,7 @@ internal fun FluteKeys(
                         onPress = actions.onKeyPressed,
                         onRelease = actions.onKeyReleased,
                         onActivate = actions.onKeyActivated,
-                        modifier = key,
+                        modifier = key.tourTarget(TourTarget.KEY_G.takeIf { letter == TOUR_KEY }),
                     )
                 }
             }

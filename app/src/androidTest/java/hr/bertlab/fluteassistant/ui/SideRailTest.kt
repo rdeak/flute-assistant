@@ -106,7 +106,7 @@ class SideRailTest {
         }
     }
 
-    private fun logo() = compose.onNodeWithContentDescription("Flute Assistant")
+    private fun logo() = compose.onNodeWithContentDescription("Help")
 
     /** The bottom is a number, not `assertIsDisplayed`: an upright emulator has room past the forced height. */
     private fun assertTheFlagAndItsShadowEndInside(height: Int, button: String = "Language") {

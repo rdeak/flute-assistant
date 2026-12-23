@@ -1015,7 +1015,7 @@ Tag `LogTags.NOTES`, through `Logger` like the others (root CLAUDE.md, "Logging 
 - `notes.round` (`game`, `notes`: how many notes are chosen, `score`, `bestStreak`, `millis`) at `d`, when a round ends.
 - `notes.known` (`midi`) at `i`, the one time a note reaches 8.
 - `notes.game` (`game`: `find`, `hear`, `hold` or, since 2026-12-03, `scales`) at `i` when a tile opens a game; `notes.grid` (`via`: `back_key` for the
-  on-screen ⬅️, `back_button` for the phone's Back, `not_now` for Hold's microphone card; the scales game's goes to the stickers since 2026-12-22) at `i` when the grid comes back
+  on-screen ⬅️, `back_button` for the phone's Back, `not_now` for Hold's microphone card, `robot` for a tour asked for on a summary since 2026-12-23; the scales game's goes to the stickers since 2026-12-22) at `i` when the grid comes back
   (since 2026-12-03). Leaving the tab closes the game and logs no `notes.grid`: the child did not choose it. Both sit beside
   `notes.round`, which keeps the game's name in capitals (`game=HEAR`). `notes.game` comes before the `notes.phrase` a Hear
   round draws as it opens (`openGame` logs it first), so the log reads in the order it happened.

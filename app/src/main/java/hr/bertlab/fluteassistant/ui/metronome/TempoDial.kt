@@ -48,10 +48,12 @@ import hr.bertlab.fluteassistant.domain.metronome.bpmAtDialFraction
 import hr.bertlab.fluteassistant.domain.metronome.dialFraction
 import hr.bertlab.fluteassistant.domain.metronome.tempoBand
 import hr.bertlab.fluteassistant.ui.common.Emoji
+import hr.bertlab.fluteassistant.ui.common.TourTarget
 import hr.bertlab.fluteassistant.ui.common.chunky
 import hr.bertlab.fluteassistant.ui.common.facingRight
 import hr.bertlab.fluteassistant.ui.common.hopOnBeat
 import hr.bertlab.fluteassistant.ui.common.labelRes
+import hr.bertlab.fluteassistant.ui.common.tourTarget
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.Sun
 import kotlin.math.atan2
@@ -110,6 +112,7 @@ fun TempoDial(
     BoxWithConstraints(
         contentAlignment = Alignment.Center,
         modifier = modifier
+            .tourTarget(TourTarget.TEMPO_RING)
             .progressSemantics(bpm.toFloat(), minBpm.toFloat()..maxBpm.toFloat(), steps = maxBpm - minBpm - 1)
             .semantics {
                 contentDescription = dialDescription

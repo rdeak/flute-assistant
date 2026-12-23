@@ -26,10 +26,12 @@ import hr.bertlab.fluteassistant.ui.common.AnnouncedLine
 import hr.bertlab.fluteassistant.ui.common.FingeringDiagram
 import hr.bertlab.fluteassistant.ui.common.LineLook
 import hr.bertlab.fluteassistant.ui.common.TabLine
+import hr.bertlab.fluteassistant.ui.common.TourTarget
 import hr.bertlab.fluteassistant.ui.common.WordFloor
 import hr.bertlab.fluteassistant.ui.common.holdLineRes
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.quietKeys
+import hr.bertlab.fluteassistant.ui.common.tourTarget
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 
 /**
@@ -62,7 +64,7 @@ internal fun HoldLineText(
     val line = hold.round.line
     val words = stringResource(if (hold.micFailed) R.string.mic_failed else holdLineRes(line))
     TabLine(
-        AnnotatedString(words), words, bounces = line == HoldLine.DONE && !hold.micFailed, modifier = modifier,
+        AnnotatedString(words), words, bounces = line == HoldLine.DONE && !hold.micFailed, modifier = modifier.tourTarget(TourTarget.GAME_LINE),
         error = hold.micFailed, sayOnArrival = true, look = LineLook(maxFont, floor, maxLines, height, style),
     )
 }

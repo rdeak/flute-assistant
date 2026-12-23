@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -35,6 +36,7 @@ import hr.bertlab.fluteassistant.domain.edit.Part
 import hr.bertlab.fluteassistant.domain.edit.Sticker
 import hr.bertlab.fluteassistant.domain.edit.StickerGroup
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
+import hr.bertlab.fluteassistant.domain.tour.TourStop
 import hr.bertlab.fluteassistant.ui.common.AppIcons
 import hr.bertlab.fluteassistant.ui.common.BIG_ACTION_DEPTH
 import hr.bertlab.fluteassistant.ui.common.BigActionButton
@@ -64,7 +66,8 @@ import hr.bertlab.fluteassistant.ui.theme.ActionGo
  * microphone card, whose "Yes" asks again and which offers "Settings", the app's page, only once
  * the phone will not ask again). The tab never asks for the microphone on its own; only the button does. The Load drawer's
  * 🌍 opens the website's tunes page in the browser and its 📂 calls [onOpenFile], Android's own file picker
- * (`MainActivity`'s; since 2026-12-11, `rememberLoadWays`).
+ * (`MainActivity`'s; since 2026-12-11, `rememberLoadWays`). At a stop of the tour ([tourStop], since 2026-12-23) the tab does
+ * that stop's one thing alone ([tourActions]) and tells it is done ([onTourDone]).
  */
 @Composable
 fun FluteScreen(
@@ -73,6 +76,8 @@ fun FluteScreen(
     metronome: MetronomeUiState,
     onOpenFile: () -> Unit,
     modifier: Modifier = Modifier,
+    tourStop: TourStop? = null,
+    onTourDone: (TourStop) -> Unit = {},
 ) {
     val mic = rememberMicrophonePermission(viewModel::onMicResult)
     LifecycleStartEffect(Unit) {
@@ -150,7 +155,10 @@ fun FluteScreen(
             onMicDismiss = viewModel::dismissMic,
         )
     }
-    FluteContent(state = state, metronome = metronome, actions = actions, modifier = modifier)
+    val tourDone by rememberUpdatedState(onTourDone)
+    val now = if (tourStop == null) actions else remember(viewModel, tourStop) { viewModel.tourActions(tourStop) { tourDone(it) } }
+    if (tourStop != null) FluteTourSteps(tourStop, viewModel, onTourDone)
+    FluteContent(state = state, metronome = metronome, actions = now, modifier = modifier, tourStop = tourStop)
 }
 
 /**
@@ -337,11 +345,14 @@ fun FluteContent(
     metronome: MetronomeUiState,
     actions: FluteActions,
     modifier: Modifier = Modifier,
+    tourStop: TourStop? = null,
 ) {
     // The staff's places, the flute row's and the piano's writing row's, kept here above every screen and the turn (plan,
     // call 14): the staff keeps its place from the first screen into writing and back, through Play and Stop and a turn,
     // and never scrolls in again from its start.
     val staffPlace = rememberRowPlace()
+    // The tour asks for a part of the line just heard, so the page goes back to it (since 2026-12-23).
+    LaunchedEffect(tourStop) { if (tourStop == TourStop.HEAR || tourStop == TourStop.CHOOSE) staffPlace.toStart() }
     val pianoPlace = rememberLazyListState()
     // The next tap anywhere takes a refused file's line away (plan, call 12): seen before the screen under it and never
     // taken, so the tap still does what it does; gone at the lift.

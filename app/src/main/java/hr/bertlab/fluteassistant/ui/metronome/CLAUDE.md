@@ -20,6 +20,11 @@ the ring's state; tap the figure for the in-place `TempoWheel`, which a touch ou
 user turned them down again on 2026-10-24); then one Play / Stop pill (no volume control: the
 phone's buttons set loudness).
 
+**The robot's tour** (since 2026-12-23, `MetronomeTour.kt`, `../tour/CLAUDE.md`): the speed, then one bar of the beat. Its speed is
+only tried: `MetronomeSettings.putAside` / `putBack`, and nothing is stored between. A tour whose Activity goes puts it back
+(`onCleared`, and the next view model as it is made), or nothing would be stored again. In it Play starts and never stops, and the
+notification question waits for the child's own Play.
+
 ## Sideways
 
 Since 2026-11-05 (spec `docs/superpowers/specs/2026-11-05-landscape-design.md`, "Metronome"; what every

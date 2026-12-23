@@ -137,6 +137,18 @@ open_load() {
   $ADB shell sleep 1
 }
 
+# A new install opens with the robot's tour, and Twinkle stands in slot 1 (since 2026-12-23): the ✕, a tap on the robot's
+# last bubble (deaf for its first 600 ms), then the lines' 🗑️ and its yes, so a run writes its tune on an empty page.
+past_the_tour() { # reads the caller's L, the language
+  wait_any "$(in_every_language tour_close)" || return 1; $ADB shell sleep 1
+  tap "desc $(in_every_language tour_close)" || return 1
+  wait_node "$(res "$L" tour_help)" || return 1; $ADB shell sleep 1
+  tap "$(res "$L" tour_help)" || return 1; $ADB shell sleep 1
+  tap "desc $(in_every_language flute_clear_all)" || return 1
+  wait_any ".*$(in_every_language flute_clear_erase)" || return 1; $ADB shell sleep 0.5
+  tap "text $(in_every_language flute_clear_erase)" || return 1; $ADB shell sleep 1
+}
+
 run_language() { # lang, flute tab, metronome tab, tuner tab, notes tab, fingers tab, play, stop, target-mode pill, Fingers' G, tune notes...
   local L=$1 TAB_FLUTE=$2 TAB_METRONOME=$3 TAB_TUNER=$4 TAB_NOTES=$5 TAB_FINGERS=$6 PLAY=$7 STOP=$8 TARGET=$9 G=${10}; shift 10
   local TUNE=("$@") last i n r x y
@@ -150,11 +162,11 @@ run_language() { # lang, flute tab, metronome tab, tuner tab, notes tab, fingers
   # tab is tapped, never assumed open: in English the flute's Play and the metronome's share a label.
   # Flute: the first notes of a tune played, the last one held while the shot is taken. The keys
   # are held right after the start, so wait for the screen: a key held too early is lost.
-  wait_node "$TAB_FLUTE" || return 1; $ADB shell sleep 1
+  past_the_tour || return 1
   tap "$TAB_FLUTE" || return 1; $ADB shell sleep 1
   open_writing || return 1
-  # A note is as long as its key is held, in beats of the metronome's tempo (120 after pm clear,
-  # so 500 ms is a beat): each a quarter note, then the last held past two beats during the shot,
+  # A note is as long as its key is held, in beats of the metronome tempo (100, the speed Twinkle brought,
+  # so a beat is 600 ms): each 500 ms, a quarter note, then the last held past two beats during the shot,
   # so the held step's yellow band has grown to a half note, as on the canvas board.
   for n in "${TUNE[@]:0:$((${#TUNE[@]} - 1))}"; do hold "$n" 500 || return 1; done
   r=$(find_node exact "$last"); [ -n "$r" ] || { echo "no node: $last" >&2; return 1; }; read -r x y _ <<<"$r"
@@ -192,11 +204,11 @@ run_guide_language() { # lang, then guide_language_args's twelve words, then the
   $ADB shell pm grant $PKG android.permission.POST_NOTIFICATIONS
   $ADB shell cmd locale set-app-locales $PKG --user 0 --locales "$L"
   $ADB shell am start -n $PKG/.MainActivity >/dev/null
-  wait_node "$TAB_FLUTE" || return 1; $ADB shell sleep 1
+  past_the_tour || return 1
   tap "$TAB_FLUTE" || return 1; $ADB shell sleep 1
-  # The credits (the guide's grown-ups' corner): a long press on the robot, whose description is the app's name in every
-  # language. A run stops when they do not open: Back on the tunes' tab would send the app away and spoil every later shot.
-  hold "Flute Assistant" 1200 || return 1; $ADB shell sleep 1; shot "$L" credits; $ADB shell input keyevent 4; $ADB shell sleep 1
+  # The credits (the guide's grown-ups' corner): a long press on the robot ("Help" to a screen reader since 2026-12-23,
+  # the app's name before). A run stops when they do not open: Back on the tunes' tab would send the app away and spoil every later shot.
+  hold "$(res "$L" tour_open)" 1200 || return 1; $ADB shell sleep 1; shot "$L" credits; $ADB shell input keyevent 4; $ADB shell sleep 1
   [ "$GUIDE_ONLY" = credits ] && return 0
   open_writing || return 1
   for n in "${TUNE[@]}"; do hold "$n" 500 || return 1; done
@@ -240,7 +252,11 @@ guide_languages() { # every language in LANGS; one whose run stops is named at t
   [ -z "$failed" ] || { echo "FAILED:$failed (see the messages above)" >&2; return 1; }
 }
 
-$ADB install -r app/build/outputs/apk/debug/app-debug.apk >/dev/null || exit 1
+# A true new install: over an older copy the app takes it for an update, and shows no tour and no Twinkle (past_the_tour).
+$ADB uninstall $PKG >/dev/null 2>&1
+$ADB install app/build/outputs/apk/debug/app-debug.apk >/dev/null || exit 1
+# Opened once: a language set before the first start of a new install is lost in it (seen 2026-12-23), and that run is in English.
+$ADB shell am start -n $PKG/.MainActivity >/dev/null; $ADB shell sleep 5
 $ADB shell cmd uimode night no >/dev/null
 all_languages() {
   local L args failed=

@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hr.bertlab.fluteassistant.R
+import hr.bertlab.fluteassistant.domain.tour.TourStop
 import hr.bertlab.fluteassistant.domain.tuner.TunerMode
 import hr.bertlab.fluteassistant.ui.common.FINGERING_ASPECT_RATIO
 import hr.bertlab.fluteassistant.ui.common.FingeringDiagram
@@ -43,6 +45,7 @@ import hr.bertlab.fluteassistant.ui.common.TabGap
 import hr.bertlab.fluteassistant.ui.common.TabLine
 import hr.bertlab.fluteassistant.ui.common.TabPadding
 import hr.bertlab.fluteassistant.ui.common.TabSide
+import hr.bertlab.fluteassistant.ui.common.TourTarget
 import hr.bertlab.fluteassistant.ui.common.WordFloor
 import hr.bertlab.fluteassistant.ui.common.fitOrScroll
 import hr.bertlab.fluteassistant.ui.common.labelRes
@@ -51,6 +54,7 @@ import hr.bertlab.fluteassistant.ui.common.noteLabel
 import hr.bertlab.fluteassistant.ui.common.quietKeys
 import hr.bertlab.fluteassistant.ui.common.rememberMicrophonePermission
 import hr.bertlab.fluteassistant.ui.common.rememberSteady
+import hr.bertlab.fluteassistant.ui.common.tourTarget
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 
 /**
@@ -62,6 +66,7 @@ fun TunerScreen(
     state: TunerUiState,
     viewModel: TunerViewModel,
     modifier: Modifier = Modifier,
+    onTourDone: (TourStop) -> Unit = {},
 ) {
     val mic = rememberMicrophonePermission(viewModel::onPermissionAnswer)
 
@@ -87,13 +92,23 @@ fun TunerScreen(
         onStopOrDispose { }
     }
 
+    // The microphone card's tap is the tour's only one here that does its thing: the tour ends with it (since 2026-12-23).
+    val heard by rememberUpdatedState { onTourDone(TourStop.LET_ME_HEAR) }
+    // Allowed in the phone's settings meanwhile: the card is gone, and its stop with it.
+    LaunchedEffect(state.mic.granted) { if (state.mic.granted) heard() }
     val actions = remember(viewModel, mic) {
         TunerActions(
             onTargetNoteChange = viewModel::setTargetNote,
             onModeChange = viewModel::setMode,
             onPlayNote = viewModel::playTargetNote,
-            onRequestPermission = mic.request,
-            onOpenSettings = mic.openSettings,
+            onRequestPermission = {
+                heard()
+                mic.request()
+            },
+            onOpenSettings = {
+                heard()
+                mic.openSettings()
+            },
             onOpenGuide = viewModel::openGuide,
             onGuideCard = viewModel::showGuideCard,
             onCloseGuide = viewModel::closeGuide,
@@ -251,6 +266,9 @@ internal val TunerMode.emoji: String
         TunerMode.TARGET -> "🎯" // direct hit
     }
 
+/** The Tune pill is a stop of the tour. */
+internal val TunerMode.tourTarget: TourTarget? get() = TourTarget.TUNE_PILL.takeIf { this == TunerMode.TARGET }
+
 /**
  * Two chunky pills on top of the tuner, an emoji and a word each: "Which?" names whatever
  * is played, "Tune" measures against the note the child chose. The chosen one is in the chosen color (`FluteColors.chosen`).
@@ -264,6 +282,7 @@ private fun TunerModeChoice(mode: TunerMode, onSelect: (TunerMode) -> Unit) {
         groupLabel = stringResource(R.string.tuner_mode),
         emojiOf = { it.emoji },
         labelResOf = { it.labelRes() },
+        targetOf = { it.tourTarget },
     )
 }
 
@@ -345,7 +364,7 @@ internal fun TunerWindow(state: TunerUiState, onPlayNote: () -> Unit, modifier: 
         heardMidi = state.heardMidi,
         cents = state.gaugeCents,
         description = pitchWindowDescription(state),
-        modifier = modifier,
+        modifier = modifier.tourTarget(TourTarget.TUNER_WINDOW),
         maxScale = maxScale,
         onTap = onPlayNote.takeIf { state.tapPlaysNote },
         tapLabel = stringResource(R.string.hear_note),

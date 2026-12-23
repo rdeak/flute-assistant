@@ -54,7 +54,9 @@ import hr.bertlab.fluteassistant.domain.scales.Shape
 import hr.bertlab.fluteassistant.ui.common.ChunkyButton
 import hr.bertlab.fluteassistant.ui.common.LocalSideways
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
+import hr.bertlab.fluteassistant.ui.common.TourTarget
 import hr.bertlab.fluteassistant.ui.common.fitOrScroll
+import hr.bertlab.fluteassistant.ui.common.tourTarget
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import kotlin.math.ceil
 import kotlin.math.max
@@ -111,7 +113,7 @@ internal fun ScaleStickers(
 ) {
     val sideways = LocalSideways.current
     val groups = stickerGroups(kind)
-    BoxWithConstraints(modifier, contentAlignment = Alignment.TopCenter) {
+    BoxWithConstraints(modifier.tourTarget(TourTarget.SCALE_CHOICES), contentAlignment = Alignment.TopCenter) {
         val keys = ScaleStickersGeometry.keys(kind, DpSize(maxWidth, maxHeight), sideways)
         val minHeight = ScaleStickersGeometry.minHeight(kind, sideways)
         // One size for every label of the page, the chips' too.

@@ -42,6 +42,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -738,7 +739,7 @@ private fun TuneMarks(
         animal?.stone != null -> RunPlace(leadMark, if (leadMark > 0) startRoom else kept - origin)
         else -> RunPlace(target, into)
     }
-    if (!writing) LaunchedEffect(target, lineMarks, scroll, selectedIndex, leadEnd, animalX) {
+    if (!writing) LaunchedEffect(target, lineMarks, scroll, selectedIndex, leadEnd, animalX, place.starts) {
         letGo.writing = false
         val holds = letGo.holds(selectedIndex, following, owned, runPlace)
         val offset = with(density) { scroll.dp.roundToPx() }
@@ -1124,6 +1125,16 @@ class RowPlace(val list: LazyListState) {
 
     /** How many times the child has put the row somewhere: a drag begun or a step let go. */
     val moves: Int get() = letGo.moves
+
+    /** How often the page was sent back to its start ([toStart]): the scroll effect is asked again. */
+    internal var starts by mutableIntStateOf(0)
+        private set
+
+    /** The first screen's row follows its own start again, whoever put it where it is: the child, or a run that ended. */
+    fun toStart() {
+        letGo.release()
+        starts++
+    }
 }
 
 /** A [RowPlace] remembered where this is called; its [RowPlace.list] is saved as a list's place is. */

@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * a book is opened: all of them read [config] and change it through [update], so no screen holds a
  * copy of its own and nobody has to pass a change on to anybody else. One instance for the whole
  * app. It starts from what [store] has, with a tempo stored by an older, wider ring brought onto
- * this one (40 to 200), and every change is stored at once.
+ * this one (40 to 200), and every change is stored at once, but for the tour's ([putAside]).
  */
 class MetronomeSettings(private val store: SettingsStore) {
 
@@ -30,6 +30,24 @@ class MetronomeSettings(private val store: SettingsStore) {
         val after = transform(before)
         if (after == before) return
         _config.value = after
-        store.saveMetronomeConfig(after)
+        if (aside == null) store.saveMetronomeConfig(after)
+    }
+
+    /** The child's own tempo and beat while the tour has them put aside; null otherwise. */
+    private var aside: MetronomeConfig? = null
+
+    /**
+     * The tour of the metronome begins (since 2026-12-23): until [putBack] a change is seen by all as ever and stored nowhere, so
+     * an app killed in the middle has lost nothing.
+     */
+    fun putAside() {
+        if (aside == null) aside = _config.value
+    }
+
+    /** The tempo and the beat are as they were at [putAside]. Nothing, and false, with none put aside. */
+    fun putBack(): Boolean {
+        _config.value = aside ?: return false
+        aside = null
+        return true
     }
 }

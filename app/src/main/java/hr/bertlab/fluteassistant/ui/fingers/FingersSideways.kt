@@ -31,7 +31,9 @@ import hr.bertlab.fluteassistant.ui.common.KeyDepth
 import hr.bertlab.fluteassistant.ui.common.KeyRingReach
 import hr.bertlab.fluteassistant.ui.common.SidewaysPage
 import hr.bertlab.fluteassistant.ui.common.Stage
+import hr.bertlab.fluteassistant.ui.common.TourTarget
 import hr.bertlab.fluteassistant.ui.common.fitOrScroll
+import hr.bertlab.fluteassistant.ui.common.tourTarget
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 
 /**
@@ -58,7 +60,7 @@ internal fun FingersSideways(
                 Column(verticalArrangement = Arrangement.Center, modifier = Modifier.fillMaxSize()) {
                     state.notes.forEachIndexed { index, midi ->
                         if (index > 0) Divider()
-                        SideRow(midi, onTune, Modifier.fillMaxWidth().height(rowHeight).testTag("fingers_row"))
+                        SideRow(midi, onTune, Modifier.fillMaxWidth().height(rowHeight).testTag("fingers_row"), first = index == 0)
                     }
                 }
             }
@@ -72,7 +74,7 @@ internal fun FingersSideways(
  * phone that stops short of the card's end, and the three stand in the middle of the card (the final review).
  */
 @Composable
-private fun SideRow(midi: Int, onTune: (Int) -> Unit, modifier: Modifier = Modifier) {
+private fun SideRow(midi: Int, onTune: (Int) -> Unit, modifier: Modifier = Modifier, first: Boolean = false) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
@@ -80,7 +82,9 @@ private fun SideRow(midi: Int, onTune: (Int) -> Unit, modifier: Modifier = Modif
     ) {
         Box(Modifier.widthIn(min = PillSlot)) { NotePill(midi) }
         NoteOnStaff(midi, Modifier.width(SideStaffWidth).fillMaxHeight())
-        Box(Modifier.weight(1f, fill = false).fillMaxHeight(), contentAlignment = Alignment.Center) { FingeringDiagram(midi) }
+        Box(Modifier.weight(1f, fill = false).fillMaxHeight(), contentAlignment = Alignment.Center) {
+            FingeringDiagram(midi, Modifier.tourTarget(TourTarget.FIRST_CHART.takeIf { first }))
+        }
     }
 }
 

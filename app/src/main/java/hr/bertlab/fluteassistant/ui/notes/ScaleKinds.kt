@@ -33,6 +33,8 @@ import hr.bertlab.fluteassistant.domain.score.Letter
 import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.ui.common.Emoji
 import hr.bertlab.fluteassistant.ui.common.LocalSideways
+import hr.bertlab.fluteassistant.ui.common.TourTarget
+import hr.bertlab.fluteassistant.ui.common.tourTarget
 
 /**
  * The scales game's four pictures, the first thing its tile opens, every time (2026-12-22, spec `2026-12-22-scales-tap-to-play-design.md`,
@@ -47,7 +49,7 @@ import hr.bertlab.fluteassistant.ui.common.LocalSideways
  */
 @Composable
 internal fun ScaleKindTiles(onOpen: (ScaleKind) -> Unit, modifier: Modifier = Modifier) {
-    BoxWithConstraints(modifier) {
+    BoxWithConstraints(modifier.tourTarget(TourTarget.SCALE_CHOICES)) {
         if (LocalSideways.current) {
             val scale = ScalesSidewaysGeometry.tilePictureScale(ScalesSidewaysGeometry.tileWidth(maxWidth.value))
             Row(horizontalArrangement = Arrangement.spacedBy(ScalesSidewaysGeometry.PICTURES_GAP.dp), modifier = Modifier.fillMaxSize()) {

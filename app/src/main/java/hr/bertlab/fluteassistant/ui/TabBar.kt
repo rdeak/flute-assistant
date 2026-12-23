@@ -58,11 +58,13 @@ import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.ui.common.Emoji
 import hr.bertlab.fluteassistant.ui.common.HopDistance
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
+import hr.bertlab.fluteassistant.ui.common.TourTarget
 import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.drawnIn
 import hr.bertlab.fluteassistant.ui.common.hopOnBeat
 import hr.bertlab.fluteassistant.ui.common.rememberBeatFlash
 import hr.bertlab.fluteassistant.ui.common.shrinkTo
+import hr.bertlab.fluteassistant.ui.common.tourTarget
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import kotlin.math.roundToInt
 
@@ -239,6 +241,7 @@ internal fun TabItem(
             )
         },
         modifier = modifier
+            .tourTarget(TourTarget.OTHER_TABS.takeUnless { selected })
             .selectable(selected = selected, interactionSource = presses, indication = null, role = Role.Tab, onClick = { onSelect(tab) })
             .semantics {
                 if (tab == AppTab.METRONOME && drumBeating) stateDescription = drumPlaying

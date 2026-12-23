@@ -30,4 +30,5 @@ object LogTags {
     const val FLUTE = "FA.Flute"
     const val NOTES = "FA.Notes"
     const val FINGERS = "FA.Fingers"
+    const val TOUR = "FA.Tour"
 }

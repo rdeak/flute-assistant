@@ -174,7 +174,10 @@ tab's CLAUDE.md; these rules hold on all of them:
   (no pills in a game, no game remembered), Hold (a dropped balloon never pops, loudness is never judged) and the scales
   game (since 2026-12-22 a tap on a scale's sticker plays it: no list, no OK, no draw; judges only which note: no timing, tick, sound or
   number; a range is words; no "More" chip, no fifth tile); both
-  listen only while their balloon or staff is on screen.
+  listen only while their balloon or staff is on screen; and, since 2026-12-23, the robot's tour (`ui/tour/CLAUDE.md`, spec
+  `docs/superpowers/specs/2026-12-22-onboarding-tour-design.md`): a new install opens with it, on Twinkle in slot 1, and a tap on the
+  robot (the logo, with a small ?) plays the open tab's own again. The user: "user is overwhelmed with options and many tabs and
+  buttons"; it is for the child, one lit part and a few words at a time, and each stop is something the child does.
 - Turned down, do not add: tempo −/+ buttons (again on 2026-10-24), a volume control (the phone's
   buttons set loudness), a visible About or credits entry (2026-11-05: the credits stay behind a long
   press on the logo; they hold the address as a link, since 2026-11-28; the website's tunes page and the file picker are the
@@ -186,7 +189,8 @@ tab's CLAUDE.md; these rules hold on all of them:
   `ui/flute/CLAUDE.md`, "Clearing"). On 2026-11-17, after a parent
   found the tab packed and could not tell the two levels apart, the user took out Listen to me's levels
   (Practice and Exam: one set of rules, Practice's) and the black keys' scrolling piano rows, and turned down
-  any view, badge or switch that only explains a control: when a screen is too much, take things out.
+  any view, badge or switch that only explains a control: when a screen is too much, take things out. The tour (2026-12-23, above)
+  is the user's own exception and stays outside the screens: it leaves nothing on them but the robot's ?.
   One such view stands at the user's ask since 2026-12-15: the flute's "👆 Tap to change, hold to pick a part" (since
   2026-12-17; "👆 Hold a note to choose a part" before; at the page's top since the same day, in the knob's row on its side,
   none beside an open piano upright), the one view on a main screen that only explains gestures (spec `2026-12-15-flute-play-a-part-design.md`, "The words"; `ui/flute/CLAUDE.md`,
@@ -200,7 +204,7 @@ tab's CLAUDE.md; these rules hold on all of them:
 `core/log/Logger` (Hilt-provided, `AndroidLogger` in production, `FakeLogger` in tests) is the
 one way to log. Every line is a dotted event name plus `key=value` fields built by `LogLine`
 (two decimals for floating point, `none` for null, quoted text), under one tag per subsystem
-(`LogTags`: `FA.Tuner`, `FA.Metronome`, `FA.Playback`, `FA.Flute`, `FA.Notes`, `FA.Fingers`), so lines are greppable and a script
+(`LogTags`: `FA.Tuner`, `FA.Metronome`, `FA.Playback`, `FA.Flute`, `FA.Notes`, `FA.Fingers`, `FA.Tour`), so lines are greppable and a script
 can split them on spaces. Levels: `v` per-frame detail, off unless switched on per tag at
 runtime; `d` periodic summaries and state changes, on in debug builds; `i` lifecycle; `w`/`e`
 failures with the exception. Guard costly `v` calls with `logger.isVerbose(tag)`. Never log
@@ -209,13 +213,13 @@ stable: they are the interface a logcat session is read with.
 
 Each subsystem's events are listed beside its code: `ui/tuner/CLAUDE.md` (`FA.Tuner`),
 `audio/metronome/CLAUDE.md` (`FA.Metronome`, `FA.Playback`), `ui/flute/DESIGN.md` (`FA.Flute`),
-`ui/notes/DESIGN.md` (`FA.Notes`) and `ui/fingers/CLAUDE.md` (`FA.Fingers`). A debug build also
+`ui/notes/DESIGN.md` (`FA.Notes`), `ui/fingers/CLAUDE.md` (`FA.Fingers`) and `ui/tour/CLAUDE.md` (`FA.Tour`). A debug build also
 keeps every "Your turn" run on the phone (the audio, a per-frame table and the run's log lines
 aligned to it), and since 2026-11-28 every Hold round in a `-hold` folder of its own and since 2026-12-03 every scales
 round in a `-scale` one, twenty of each kind, for replay on the laptop: the `sessions` skill.
 
 ```sh
-adb logcat -s FA.Tuner FA.Metronome FA.Playback FA.Flute FA.Notes FA.Fingers   # everything structured, debug build
+adb logcat -s FA.Tuner FA.Metronome FA.Playback FA.Flute FA.Notes FA.Fingers FA.Tour   # everything structured, debug build
 adb shell setprop log.tag.FA.Tuner VERBOSE               # per-frame tuner lines (any build)
 adb logcat -v time -s FA.Tuner | grep tuner.summary     # one line a second: did frames pass the gate?
 ```

@@ -8,3 +8,11 @@ Work through it before a release (`README.md`), then empty it.
   a Pick: replace its `scales.how` in the six languages and draw its six pictures again (Task 8 of
   `docs/superpowers/plans/2026-12-22-scales-tap-to-play.md` has the English text and the steps).
 - [ ] "What's new" gets a line for it, in six languages: "Scales is simpler: tap a sticker and play it."
+- [ ] The robot's tour and Twinkle in slot 1 (since 2026-12-23; spec `docs/superpowers/specs/2026-12-22-onboarding-tour-design.md`):
+  - [ ] Before the release, note Play Console's first opens, 2-day and 7-day retention and user loss; compare four weeks after it.
+  - [ ] Watch two or three children open a fresh install, with no help, and note where they stall.
+  - [ ] Every store and website picture that shows the logo is retaken: it has a small ? now. `tools/play-screenshots.sh` closes the
+    tour and erases Twinkle first (`past_the_tour`); `tools/guide-shots/draw.sh` draws the app's own screens.
+  - [ ] The website guide gets a line on the robot, in six languages: "Not sure what to do? Tap the robot."
+  - [ ] "What's new", in six languages: "New: the robot shows you around. Tap it any time for help. Twinkle, Twinkle is waiting in slot 1."
+  - [ ] A native reader for the tour's German, Spanish, Italian and French words.

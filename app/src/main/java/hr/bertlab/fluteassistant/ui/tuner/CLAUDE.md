@@ -315,6 +315,9 @@ review of the same day (git has them). The rule holds if such words come back. T
 (`pitch_low` ...) already said both. The Play listing and its copy in `docs/release/play-console.md` still quote
 "Too high" and "Too low": the user changes the listing.
 
+- **The robot's tour** (since 2026-12-23, `../tour/CLAUDE.md`): the note window, then the Tune pill, which stays chosen; without the
+  microphone the card's Yes, or Settings once the phone will not ask. An open guide closes first.
+
 ## Asking for the microphone
 
 - **Asking for the microphone** (tuner and flute): `MicrophonePermissionCard` branches itself, so the flute

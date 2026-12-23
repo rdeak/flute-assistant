@@ -15,9 +15,11 @@ import hr.bertlab.fluteassistant.domain.tuner.NoteSpelling
 import hr.bertlab.fluteassistant.ui.common.KeyName
 import hr.bertlab.fluteassistant.ui.common.SharpFlatKey
 import hr.bertlab.fluteassistant.ui.common.TapKey
+import hr.bertlab.fluteassistant.ui.common.TourTarget
 import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.noteName
+import hr.bertlab.fluteassistant.ui.common.tourTarget
 
 /** The Fingers tab's keys: the seven letters, C to B, and ♯♭. */
 internal const val FINGER_KEYS = 8
@@ -30,7 +32,7 @@ internal const val FINGER_KEYS = 8
 internal fun RowScope.FingerKey(state: FingerPick, index: Int, onLetter: (Int) -> Unit, onSign: () -> Unit, height: Dp) {
     val modifier = Modifier.weight(1f).height(height)
     if (index < FINGER_KEYS - 1) {
-        LetterKey(state, index, onLetter, modifier)
+        LetterKey(state, index, onLetter, modifier.tourTarget(TourTarget.LETTER_KEYS))
     } else {
         // The flute tab's own ♯♭ key, its picture at the size these narrower keys have room for.
         SharpFlatKey(state.signWaiting, onSign, modifier, pictureScale = 1f)

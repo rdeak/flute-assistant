@@ -42,4 +42,30 @@ class MetronomeSettingsTest {
         settings.update { it.withBpm(TempoBand.MAX_BPM) }
         assertEquals("the store still holds what it had", 250, store.config.bpm)
     }
+
+    @Test
+    fun `what is changed while it is put aside is seen and never stored, and then is as it was`() {
+        val stored = MetronomeConfig(bpm = 96, timeSignature = TimeSignature.THREE_FOUR)
+        val store = FakeSettingsStore(config = stored)
+        val settings = MetronomeSettings(store)
+        settings.putAside()
+        settings.update { it.withBpm(150).copy(timeSignature = TimeSignature.TWO_FOUR) }
+        assertEquals(150, settings.config.value.bpm)
+        assertEquals(stored, store.config)
+        settings.putBack()
+        assertEquals(stored, settings.config.value)
+        assertEquals(stored, store.config)
+    }
+
+    @Test
+    fun `put back twice is once, and a change after it is stored`() {
+        val store = FakeSettingsStore(config = MetronomeConfig(bpm = 96))
+        val settings = MetronomeSettings(store)
+        settings.putAside()
+        settings.putBack()
+        settings.update { it.withBpm(60) }
+        settings.putBack()
+        assertEquals(60, settings.config.value.bpm)
+        assertEquals(60, store.config.bpm)
+    }
 }

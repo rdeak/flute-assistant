@@ -53,9 +53,11 @@ import hr.bertlab.fluteassistant.ui.common.StageCorner
 import hr.bertlab.fluteassistant.ui.common.StagePadding
 import hr.bertlab.fluteassistant.ui.common.TabLine
 import hr.bertlab.fluteassistant.ui.common.TabPadding
+import hr.bertlab.fluteassistant.ui.common.TourTarget
 import hr.bertlab.fluteassistant.ui.common.WordFloor
 import hr.bertlab.fluteassistant.ui.common.labelRes
 import hr.bertlab.fluteassistant.ui.common.rememberSharedWordSize
+import hr.bertlab.fluteassistant.ui.common.tourTarget
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import hr.bertlab.fluteassistant.ui.theme.ActionGo
 import hr.bertlab.fluteassistant.ui.theme.ActionListen
@@ -214,7 +216,10 @@ private fun SidePlayPair(state: FluteUiState, actions: FluteActions, card: Dp, c
     val size = rememberSharedWordSize(words, column, each, BigActionTallWord)
     Column(verticalArrangement = Arrangement.spacedBy(SideButtonGap + BIG_ACTION_DEPTH.dp)) {
         pair.forEachIndexed { index, button ->
-            SidewaysActionButton(button.icon, words[index], button.color, button.onClick, enabled = button.enabled, height = each, wordSize = size)
+            SidewaysActionButton(
+                button.icon, words[index], button.color, button.onClick, Modifier.tourTarget(button.target),
+                enabled = button.enabled, height = each, wordSize = size,
+            )
         }
     }
 }
@@ -239,12 +244,14 @@ private class FirstButton(
     val color: Color,
     val onClick: () -> Unit,
     val enabled: Boolean = true,
+    /** The part of the tour it is (since 2026-12-23). */
+    val target: TourTarget? = null,
 )
 
 /** Play (green, faded while there is nothing to play) and Listen to me (blue, faded while the tune holds no note). */
 private fun playPair(state: FluteUiState, actions: FluteActions) = listOf(
-    FirstButton(AppIcons.Play, R.string.flute_play, ActionGo, actions.onTogglePlayback, state.canPlay),
-    FirstButton(AppIcons.Microphone, R.string.flute_your_turn, ActionListen, actions.onYourTurn, state.canListen),
+    FirstButton(AppIcons.Play, R.string.flute_play, ActionGo, actions.onTogglePlayback, state.canPlay, TourTarget.PLAY),
+    FirstButton(AppIcons.Microphone, R.string.flute_your_turn, ActionListen, actions.onYourTurn, state.canListen, TourTarget.YOUR_TURN),
 )
 
 /** The red Stop that stands where they did while the tune runs. */
@@ -374,7 +381,7 @@ internal fun PlayRow(state: FluteUiState, actions: FluteActions, modifier: Modif
                 onClick = button.onClick,
                 enabled = button.enabled,
                 stacked = true,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).tourTarget(button.target),
             )
         }
     }

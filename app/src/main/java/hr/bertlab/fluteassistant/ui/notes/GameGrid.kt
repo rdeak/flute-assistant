@@ -61,6 +61,7 @@ import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.TabPadding
 import hr.bertlab.fluteassistant.ui.common.TabPaddingHeight
 import hr.bertlab.fluteassistant.ui.common.TabSide
+import hr.bertlab.fluteassistant.ui.common.TourTarget
 import hr.bertlab.fluteassistant.ui.common.WordFloor
 import hr.bertlab.fluteassistant.ui.common.drawMusicSymbol
 import hr.bertlab.fluteassistant.ui.common.drawStaffLines
@@ -71,6 +72,7 @@ import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.rememberMusicPaint
 import hr.bertlab.fluteassistant.ui.common.shrinkTo
 import hr.bertlab.fluteassistant.ui.common.staffY
+import hr.bertlab.fluteassistant.ui.common.tourTarget
 import hr.bertlab.fluteassistant.ui.common.zoomedBy
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.Sun
@@ -243,7 +245,8 @@ internal val UprightLook = TileLook(TileShape, TileGap, TileWordSize)
  */
 @Composable
 private fun GameTile(game: NotesGame, onClick: () -> Unit, modifier: Modifier = Modifier, look: TileLook = UprightLook) {
-    GridTile(stringResource(game.labelRes()), onClick, "tile_picture_${game.name.lowercase()}", modifier, look) { GamePicture(game, it) }
+    val marked = modifier.tourTarget(if (game.listens) TourTarget.GAMES_FLUTE else TourTarget.GAMES_FINGER)
+    GridTile(stringResource(game.labelRes()), onClick, "tile_picture_${game.name.lowercase()}", marked, look) { GamePicture(game, it) }
 }
 
 /**

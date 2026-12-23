@@ -390,4 +390,31 @@
         <item>As</item>
         <item>B</item>
     </string-array>
+
+    <!-- The tour (spec 2026-12-22-onboarding-tour-design.md, "The words"): the robot's lines, then what a screen reader
+         hears on the robot in its corner and on the ✕. The star is Twinkle as a child knows it. -->
+    <string name="tour_hear">Dodirneš i čuješ zvjezdicu!</string>
+    <string name="tour_listen">Slušaj…</string>
+    <string name="tour_choose">Teško? Držiš i povučeš!</string>
+    <string name="tour_hear_part">A sad samo taj dio. Dodirni!</string>
+    <string name="tour_part">Samo tvoj dio!</string>
+    <string name="tour_change">Dodirneš ovdje i mijenjaš!</string>
+    <string name="tour_add_note">Dodirneš i nota je tu!</string>
+    <string name="tour_your_turn">Imaš flautu? Slušam te!</string>
+    <string name="tour_more_tabs">Ovdje dolje ima još!</string>
+    <string name="tour_more_tabs_side">Ovdje ima još!</string>
+    <string name="tour_help">Trebaš pomoć? Dodirni me!</string>
+    <string name="tour_speed">Povučeš od puža do geparda!</string>
+    <string name="tour_beat">Pritisneš i kreće tik-tak!</string>
+    <string name="tour_name_note">Odsviraj nešto, pogodit ću notu!</string>
+    <string name="tour_in_tune">Zvuči krivo? Ovdje se naštimaš.</string>
+    <string name="tour_let_me_hear">Još te ne čujem. Dodirni ovdje!</string>
+    <string name="tour_by_finger">Za ove ti treba samo prst.</string>
+    <string name="tour_by_flute">A za ove uzmi flautu!</string>
+    <string name="tour_game_line">Zapneš? Pogledaj ovdje.</string>
+    <string name="tour_pick_one">Koju ćeš? Dodirni je!</string>
+    <string name="tour_letters">Zaboraviš grif? Dodirneš slovo.</string>
+    <string name="tour_chart">Obojeno pritisneš, prazno pustiš.</string>
+    <string name="tour_open">Pomoć</string>
+    <string name="tour_close">Zatvori obilazak</string>
 </resources>

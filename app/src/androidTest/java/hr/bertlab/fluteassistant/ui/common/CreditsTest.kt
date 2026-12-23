@@ -10,14 +10,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -45,6 +49,9 @@ class CreditsTest {
     /** The addresses a tap on the website's address asked to open. */
     private val websites = mutableListOf<String>()
 
+    /** How often the robot was asked for help. */
+    private var helps = 0
+
     private fun show(locale: Locale = Locale.ENGLISH) {
         compose.setContent {
             LocaleProvider(locale) {
@@ -52,29 +59,44 @@ class CreditsTest {
                 CreditsLogo(
                     isOpen = open,
                     onOpenChange = { open = it },
+                    onHelp = { helps++ },
                     onWebsite = { websites += it },
                 )
             }
         }
     }
 
-    private fun logo() = compose.onNodeWithContentDescription("Flute Assistant")
+    /** The robot, by its name in English or Croatian. */
+    private fun logo() = compose.onNode(hasContentDescription("Help") or hasContentDescription("Pomoć"))
 
     private fun holder() = compose.onNodeWithText("Bertlab d.o.o.", substring = true)
 
     private fun website() = compose.onNodeWithText("flute-assistant.bertlab.hr")
 
     @Test
-    fun a_tap_on_the_logo_opens_nothing() {
+    fun a_tap_on_the_logo_asks_for_help_and_opens_no_credits() {
         show()
         logo().performTouchInput { click() }
         holder().assertDoesNotExist()
+        assertEquals(1, helps)
     }
 
     @Test
     fun a_long_press_shows_who_holds_the_copyright() {
         show()
         logo().performTouchInput { longClick() }
+        holder().assertIsDisplayed()
+        assertEquals("a long press is not the tap", 0, helps)
+    }
+
+    @Test
+    fun a_screen_reader_hears_a_button_with_both_ways() {
+        show()
+        logo().assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        logo().performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(1, helps)
+        compose.onNodeWithText("?").assertDoesNotExist()
+        logo().performSemanticsAction(SemanticsActions.OnLongClick)
         holder().assertIsDisplayed()
     }
 

@@ -36,8 +36,10 @@ import hr.bertlab.fluteassistant.ui.common.SidewaysActionButton
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.SidewaysPage
 import hr.bertlab.fluteassistant.ui.common.Stage
+import hr.bertlab.fluteassistant.ui.common.TourTarget
 import hr.bertlab.fluteassistant.ui.common.rememberBeatFlash
 import hr.bertlab.fluteassistant.ui.common.shrinkTo
+import hr.bertlab.fluteassistant.ui.common.tourTarget
 import hr.bertlab.fluteassistant.ui.theme.ActionGo
 import hr.bertlab.fluteassistant.ui.theme.ActionStop
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
@@ -104,6 +106,7 @@ internal fun MetronomeSideways(
                 text = stringResource(if (state.isPlaying) R.string.stop else R.string.play),
                 color = if (state.isPlaying) ActionStop else ActionGo,
                 onClick = onTogglePlayback,
+                modifier = Modifier.tourTarget(TourTarget.METRONOME_PLAY),
             )
         },
     ) { card ->

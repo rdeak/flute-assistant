@@ -3,12 +3,15 @@
 
 package hr.bertlab.fluteassistant.ui.common
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -29,7 +32,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -42,11 +49,12 @@ import androidx.compose.ui.window.DialogProperties
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.ui.theme.ActionGo
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
+import hr.bertlab.fluteassistant.ui.theme.InkOnFill
 
 /**
- * The app icon of the top bar, which opens the credits on a long press. Nothing on screen says it
- * can: the credits are for grown-ups and for forks, which NOTICE asks to keep them, not a control
- * for a child, so a tap does nothing and the icon looks as it always did. A screen reader is
+ * The app icon of the top bar: a tap asks for help ([onHelp], the open tab's tour, since 2026-12-23, the user's pick; its "?"
+ * badge says so), and a long press opens the credits. Nothing on screen says the second: the credits are for grown-ups and
+ * for forks, which NOTICE asks to keep them, not a control for a child. A screen reader hears a button, "Help", and is
  * offered the long press as an action. The caller keeps whether they are open ([isOpen],
  * [onOpenChange]): the top bar and the side rail are different places on the screen, so a turn
  * between them would otherwise close the credits. On 2026-11-28 a tap was weighed and turned down by the user: it would
@@ -59,23 +67,57 @@ fun CreditsLogo(
     isOpen: Boolean,
     onOpenChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    onHelp: () -> Unit = {},
     onWebsite: ((url: String) -> Unit)? = null,
 ) {
     val setOpen by rememberUpdatedState(onOpenChange) // the gesture below is never restarted
+    val help by rememberUpdatedState(onHelp)
+    val name = stringResource(R.string.tour_open)
     val openLabel = stringResource(R.string.credits_open)
-    AppLogo(
-        contentDescription = stringResource(R.string.app_name),
-        modifier = modifier
-            .pointerInput(Unit) { detectTapGestures(onLongPress = { setOpen(true) }) }
-            .semantics {
+    Box(
+        modifier
+            .tourTarget(TourTarget.LOGO)
+            .pointerInput(Unit) { detectTapGestures(onLongPress = { setOpen(true) }, onTap = { help() }) }
+            .semantics(mergeDescendants = true) {
+                contentDescription = name
+                role = Role.Button
+                onClick {
+                    help()
+                    true
+                }
                 onLongClick(label = openLabel) {
                     setOpen(true)
                     true
                 }
             },
-    )
+    ) {
+        AppLogo(contentDescription = null, Modifier.matchParentSize())
+        HelpBadge(Modifier.align(Alignment.TopEnd).offset(x = BadgeOut, y = -BadgeOut))
+    }
     if (isOpen) Credits(onClose = { setOpen(false) }, onWebsite = onWebsite)
 }
+
+/** The "?" on the robot's corner, in dp at every text size and silent: the robot says "Help" itself. */
+@Composable
+private fun HelpBadge(modifier: Modifier) {
+    Box(
+        modifier.size(21.dp).background(HelpYellow, CircleShape).border(2.5.dp, InkOnFill, CircleShape).clearAndSetSemantics { },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            "?",
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontSize = 14.dp.asTextSize(), lineHeight = 14.dp.asTextSize(), fontWeight = FontWeight.Black, color = InkOnFill,
+            ),
+        )
+    }
+}
+
+/** How far the badge hangs over the robot's corner. */
+private val BadgeOut = 6.dp
+
+/** The yellow of the tour's ring and of the badge that begins it. */
+val HelpYellow = Color(0xFFFFD33D)
 
 /**
  * The credits as a dialog (version A of the user's three, 2026-11-28, spec `2026-11-28-credits-tidy-design.md`): a

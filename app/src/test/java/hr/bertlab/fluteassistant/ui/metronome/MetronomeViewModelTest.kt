@@ -325,4 +325,34 @@ class MetronomeViewModelTest {
         vm.togglePlayback()
         assertTrue(player.started.single().audible)
     }
+
+    @Test
+    fun `an Activity that goes in the middle of the tour puts the speed back`() = runTest(dispatcher) {
+        metronome.update { it.withBpm(90) }
+        val vm = createViewModel()
+        vm.beginTour()
+        vm.setBpm(150)
+        vm.togglePlayback()
+        ViewModelStore().apply { put("metronome", vm); clear() }
+        assertFalse("the tour's bar is not left ticking", player.playing)
+        assertEquals(90, metronome.config.value.bpm)
+        createViewModel().setBpm(72)
+        assertEquals("a change is stored again", 72, settings.config.bpm)
+    }
+
+    /** The app opened again before the old Activity has gone. */
+    @Test
+    fun `a view model made over a tour that was left behind takes the child's speed`() = runTest(dispatcher) {
+        metronome.update { it.withBpm(90) }
+        val old = createViewModel()
+        old.beginTour()
+        old.setBpm(150)
+        old.togglePlayback()
+        val vm = createViewModel()
+        assertEquals(90, vm.state.value.config.bpm)
+        assertFalse(vm.state.value.isPlaying)
+        assertFalse(player.playing)
+        vm.setBpm(72)
+        assertEquals(72, settings.config.bpm)
+    }
 }

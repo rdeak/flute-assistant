@@ -94,6 +94,7 @@ fun MicrophonePermissionCard(
             text = stringResource(R.string.allow_microphone),
             color = ActionGo,
             onClick = onRequestPermission,
+            modifier = Modifier.tourTarget(TourTarget.MIC_YES.takeIf { onOpenSettings == null }, onRequestPermission),
         )
         if (onOpenSettings != null || onDismiss != null) {
             Spacer(Modifier.height(20.dp))
@@ -105,7 +106,10 @@ fun MicrophonePermissionCard(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 if (onOpenSettings != null) {
-                    QuietPill(text = stringResource(R.string.open_settings), emoji = GEAR_EMOJI, onClick = onOpenSettings)
+                    QuietPill(
+                        text = stringResource(R.string.open_settings), emoji = GEAR_EMOJI, onClick = onOpenSettings,
+                        modifier = Modifier.tourTarget(TourTarget.MIC_YES, onOpenSettings),
+                    )
                 }
                 if (onDismiss != null) {
                     QuietPill(text = stringResource(R.string.mic_not_now), emoji = null, onClick = onDismiss)
@@ -173,7 +177,9 @@ private fun MicrophonePermissionSideways(
         column = {
             // One child, so that the column's two ends are the quiet buttons (none, one or both) and "Yes".
             Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
-                if (onOpenSettings != null) SidewaysPlainButton(GEAR_EMOJI, stringResource(R.string.open_settings), onOpenSettings)
+                if (onOpenSettings != null) {
+                    SidewaysPlainButton(GEAR_EMOJI, stringResource(R.string.open_settings), onOpenSettings, Modifier.tourTarget(TourTarget.MIC_YES, onOpenSettings))
+                }
                 if (onDismiss != null) SidewaysPlainButton(null, stringResource(R.string.mic_not_now), onDismiss)
             }
             SidewaysActionButton(
@@ -181,6 +187,7 @@ private fun MicrophonePermissionSideways(
                 text = stringResource(R.string.allow_microphone),
                 color = ActionGo,
                 onClick = onRequestPermission,
+                modifier = Modifier.tourTarget(TourTarget.MIC_YES.takeIf { onOpenSettings == null }, onRequestPermission),
             )
         },
     ) { card ->

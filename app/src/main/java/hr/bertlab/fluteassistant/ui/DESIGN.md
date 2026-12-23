@@ -186,6 +186,21 @@ letter, its top level with the letter's top, 1 sp after it (`noteText`, matched 
   tuner's two modes and the notes tab's games until 2026-12-03, when the notes tab's grid of tiles took its games' place:
   it is the tuner's alone now. Change it for the tuner.
 
+## The tour
+
+Since 2026-12-23; spec `docs/superpowers/specs/2026-12-22-onboarding-tour-design.md`, which holds the words in six languages and the user's picks; the
+rules that must not break are in `tour/CLAUDE.md`.
+
+- **Why.** The user: "today user is overwhelmed with options and many tabs and buttons, one will close app very soon if one don't
+  know what is looking for". A new install opens on Twinkle in slot 1 with the tour standing: the child plays before reading.
+- **First and again.** The first tour (Tunes) ends at the robot, "tap me for help", on ✕ and Back too; a tour played again just
+  ends. Each tab's own is short: the metronome's speed and beat; the tuner's window and Tune, or its microphone card; the notes
+  tab's two kinds of games, or the open game's one line, or the scales' pictures or stickers; the Fingers tab's letters and first
+  chart.
+- **What it does to a tab** it gives back: the child's tune, the metronome's speed (`MetronomeSettings.putAside`), its sound. The
+  tuner's guide and the notes' picker close first; a balloon's or a scale's round goes on under its line.
+- **Not measured in the app** (no analytics, the user's pick "a"): Play Console's figures only.
+
 ## The phone's Back
 
 Since 2026-11-10 (the review of that day: on the emulator, Back on the notes picker and on the shelf dropped to the

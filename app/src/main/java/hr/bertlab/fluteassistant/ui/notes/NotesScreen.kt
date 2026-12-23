@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -70,6 +71,8 @@ import hr.bertlab.fluteassistant.domain.notes.NotesRound
 import hr.bertlab.fluteassistant.domain.notes.ScaleItem
 import hr.bertlab.fluteassistant.domain.notes.ScaleKind
 import hr.bertlab.fluteassistant.domain.scales.Mode
+import hr.bertlab.fluteassistant.domain.tour.TourKind
+import hr.bertlab.fluteassistant.domain.tour.TourStop
 import hr.bertlab.fluteassistant.ui.common.ChunkyButton
 import hr.bertlab.fluteassistant.ui.common.Emoji
 import hr.bertlab.fluteassistant.ui.common.LineLook
@@ -84,12 +87,14 @@ import hr.bertlab.fluteassistant.ui.common.StagePadding
 import hr.bertlab.fluteassistant.ui.common.TabGap
 import hr.bertlab.fluteassistant.ui.common.TabLine
 import hr.bertlab.fluteassistant.ui.common.TabPadding
+import hr.bertlab.fluteassistant.ui.common.TourTarget
 import hr.bertlab.fluteassistant.ui.common.fitOrScroll
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.noteName
 import hr.bertlab.fluteassistant.ui.common.rememberMicrophonePermission
 import hr.bertlab.fluteassistant.ui.common.shrinkTo
 import hr.bertlab.fluteassistant.ui.common.tintOf
+import hr.bertlab.fluteassistant.ui.common.tourTarget
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.InkOnFill
 
@@ -115,6 +120,8 @@ fun NotesScreen(
     microphone: MicAccess,
     viewModel: NotesViewModel,
     modifier: Modifier = Modifier,
+    tourStop: TourStop? = null,
+    onTourDone: (TourStop) -> Unit = {},
 ) {
     // The screen went away: the tab was left, or the app put away (Home, another app over it; since 2026-12-22, when only
     // leaving the tab said so and Hear's phrase played on over the phone's home screen).
@@ -135,6 +142,15 @@ fun NotesScreen(
         viewModel.startListening()
         onStopOrDispose { viewModel.stopListening() }
     }
+    // The microphone card's tap ends the tour. What a stop lights can go by itself too, and the stop with it: a round goes on under
+    // its line's and may end there, and the microphone may be allowed in the phone's settings meanwhile.
+    val tourDone by rememberUpdatedState(onTourDone)
+    val gone = when (tourStop) {
+        TourStop.GAME_LINE -> notesTourKind(state, hold, scales, microphone) != TourKind.GAME
+        TourStop.LET_ME_HEAR -> microphone.granted
+        else -> false
+    }
+    LaunchedEffect(gone, tourStop) { if (gone && tourStop != null) tourDone(tourStop) }
     val actions = remember(viewModel, mic) {
         NotesActions(
             onNoteTapped = viewModel::onNoteTapped,
@@ -149,8 +165,14 @@ fun NotesScreen(
             onCloseGame = viewModel::closeGame,
             onHearAgain = viewModel::hearAgain,
             onPhraseShown = viewModel::onPhraseShown,
-            onRequestMicrophone = mic.request,
-            onOpenSettings = mic.openSettings,
+            onRequestMicrophone = {
+                tourDone(TourStop.LET_ME_HEAR)
+                mic.request()
+            },
+            onOpenSettings = {
+                tourDone(TourStop.LET_ME_HEAR)
+                mic.openSettings()
+            },
             onMicrophoneNotNow = viewModel::onHoldNotNow,
             onHoldOnScreen = viewModel::onHoldOnScreen,
             onScaleOnScreen = viewModel::onScaleOnScreen,
@@ -161,7 +183,7 @@ fun NotesScreen(
             onScaleFurther = viewModel::scaleFurther,
         )
     }
-    NotesContent(state = state, actions = actions, modifier = modifier, hold = hold, scales = scales, microphone = microphone)
+    NotesContent(state = state, actions = actions, modifier = modifier, hold = hold, scales = scales, microphone = microphone, tour = tourStop != null)
 }
 
 /**
@@ -227,12 +249,15 @@ fun NotesContent(
     hold: HoldUiState? = null,
     scales: ScaleUiState? = null,
     microphone: MicAccess = MicAccess(granted = true),
+    tour: Boolean = false,
 ) {
     // The open game's picker: whether it is open (`OpenGame`; the scales game has none, and its step is its state's). Saved, so a
     // screen built anew (the language switch) keeps the picker open; and kept here, above the grid's branch, where a saved
     // value is read as soon as the screen is back. Inside the game (until 2026-12-22) one waited unread while the app came
     // back on the grid, as it does in a new process, whose view model opens no game: the next tile opened its game on the picker.
     val choosingNotes = rememberSaveable { mutableStateOf(false) }
+    // The tour is of the game, so the picker closes as it begins, in the same frame.
+    if (tour) choosingNotes.value = false
     // The grid replaces the game, which then leaves the composition: its Hold balloon's `onHoldOnScreen(false)` goes with it
     // (`OpenGame`'s DisposableEffect), so the grid never opens the microphone, shows Hold's card or asks for a phrase, and
     // the picker's open state does not outlive the game: the grid closes it.
@@ -1080,7 +1105,7 @@ internal fun FeedbackLine(
     )
     // "Try again" again for a second miss: answered by a double-tap, with no finger sliding, the line keeps those words.
     TabLine(
-        AnnotatedString(feedback), feedback, bounces = state.solved, modifier = modifier, sayAgainFor = state.wrongTaps.size,
+        AnnotatedString(feedback), feedback, bounces = state.solved, modifier = modifier.tourTarget(TourTarget.GAME_LINE), sayAgainFor = state.wrongTaps.size,
         look = LineLook(maxFont, floor, maxLines, height, style),
     )
 }

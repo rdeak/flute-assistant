@@ -176,6 +176,9 @@ change that part).
   (each row's B had 0 dp on a 360 dp phone); the notes games' Pick's beads on the 100 dp column on its side shrink their labels to 5 dp
   (`SidewaysGeometry.pickLabelFloor`) so seven fit. The flown balloons' small fixed-do letters (4 to 5.6 dp, "Sol♯" the smallest, about German's size) were judged on the emulator
   and kept as they are (the user's yes, 2026-12-18).
+- **The robot's tour** (since 2026-12-23, `NotesTour.kt`, `../tour/CLAUDE.md`) is of what is open: the grid's two kinds of games, a
+  game's one line, the scales' pictures or stickers, or the microphone card. A summary goes to the grid first (`notes.grid`, `via`
+  `robot`), an open picker closes, a round goes on, and a round over under its lit line ends the tour.
 - "As built and not ruled" and "Known limitations" in `DESIGN.md` were seen and left: do not fix
   them without asking.
 - Log event names under `FA.Notes` are stable: `notes.phrase`, `notes.round`, `notes.known`, `notes.game` and `notes.grid`

@@ -72,6 +72,7 @@ import hr.bertlab.fluteassistant.ui.common.FINGERING_ASPECT_RATIO
 import hr.bertlab.fluteassistant.ui.common.FingeringDiagram
 import hr.bertlab.fluteassistant.ui.common.LineLook
 import hr.bertlab.fluteassistant.ui.common.TabLine
+import hr.bertlab.fluteassistant.ui.common.TourTarget
 import hr.bertlab.fluteassistant.ui.common.WordFloor
 import hr.bertlab.fluteassistant.ui.common.fitOrScroll
 import hr.bertlab.fluteassistant.ui.common.noteColor
@@ -79,6 +80,7 @@ import hr.bertlab.fluteassistant.ui.common.noteInWords
 import hr.bertlab.fluteassistant.ui.common.noteName
 import hr.bertlab.fluteassistant.ui.common.shrinkTo
 import hr.bertlab.fluteassistant.ui.common.tintOf
+import hr.bertlab.fluteassistant.ui.common.tourTarget
 import hr.bertlab.fluteassistant.ui.theme.ActionGo
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import java.util.Locale
@@ -140,7 +142,8 @@ internal fun ScalesLine(
 ) {
     val words = scaleLineWords(scales)
     TabLine(
-        words.shown, words.spoken, bounces = scales.round.line == ScaleLine.DONE && !scales.micFailed, modifier = modifier,
+        words.shown, words.spoken, bounces = scales.round.line == ScaleLine.DONE && !scales.micFailed,
+        modifier = modifier.tourTarget(TourTarget.GAME_LINE),
         error = scales.micFailed, sayOnArrival = true, sayAgainFor = scales.round.missCount,
         look = LineLook(maxFont, WordFloor, maxLines, height, style),
     )

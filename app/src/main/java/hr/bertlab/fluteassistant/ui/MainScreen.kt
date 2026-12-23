@@ -35,6 +35,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.ui.common.HideSystemBars
@@ -57,6 +59,8 @@ import hr.bertlab.fluteassistant.ui.notes.NotesViewModel
 import hr.bertlab.fluteassistant.ui.theme.FluteAssistantTheme
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.ThemeViewModel
+import hr.bertlab.fluteassistant.ui.tour.TourStage
+import hr.bertlab.fluteassistant.ui.tour.TourViewModel
 import hr.bertlab.fluteassistant.ui.tuner.TunerScreen
 import hr.bertlab.fluteassistant.ui.tuner.TunerViewModel
 
@@ -107,6 +111,7 @@ fun MainScreen(
     fluteViewModel: FluteViewModel = hiltViewModel(),
     themeViewModel: ThemeViewModel = hiltViewModel(),
     fingersViewModel: FingersViewModel = hiltViewModel(),
+    tourViewModel: TourViewModel = hiltViewModel(),
 ) {
     // The open tab and where the phone's Back goes from it. Saved, as the language switch re-creates the Activity.
     var route by rememberSaveable { mutableStateOf(TabRoute()) }
@@ -188,13 +193,39 @@ fun MainScreen(
         tunerViewModel.tune(midi)
         go(route.openFromHere(AppTab.TUNER))
     }
+    // The tour (since 2026-12-23): the first starts by itself once the flute says its slot is ready, and the robot begins the open
+    // tab's. What a bar has open closes under it.
+    val tour by tourViewModel.tour.collectAsStateWithLifecycle()
+    val appTour = remember(tourViewModel, fluteViewModel, metronomeViewModel, tunerViewModel, notesViewModel, fingersViewModel) {
+        AppTour(tourViewModel, fluteViewModel, metronomeViewModel, tunerViewModel, notesViewModel, fingersViewModel)
+    }
+    val closePanels = {
+        barPanels.creditsOpen = false
+        barPanels.languageOpen = false
+    }
+    val onHelp: () -> Unit = {
+        closePanels()
+        appTour.begin(selectedTab)
+    }
+    val tourReady by remember { derivedStateOf { fluteState.tourReady } }
+    LaunchedEffect(tourReady) {
+        if (tourReady) {
+            go(route.select(AppTab.FLUTE))
+            closePanels()
+            appTour.beginFirst()
+        }
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { appTour.interrupted() }
     // A file opened with the app was read (since stage 2): since 2026-12-10 its tune is in the flute's open slot at once, or
     // its refusal's words stand over the first screen's page, so the flute tab opens on its first screen the way a tab opens another.
     val fileCame by remember { derivedStateOf { fluteState.fileCame } }
     FileCameEffect(
         came = fileCame,
         panels = barPanels,
-        showFlute = { go(route.select(AppTab.FLUTE)) },
+        showFlute = {
+            appTour.fileCame()
+            go(route.select(AppTab.FLUTE))
+        },
         seen = fluteViewModel::fileSeen,
     )
     // Before the tab, so a panel the tab opens over itself (the tuner's guide) takes Back first.
@@ -206,50 +237,66 @@ fun MainScreen(
             val tablet = TabletGeometry.isTablet(maxWidth.value, maxHeight.value)
             HideSystemBars(TabletGeometry.hidesSystemBars(sideways, tablet))
             CompositionLocalProvider(LocalSideways provides sideways) {
-                MainFrame(
-                    sideways = sideways,
-                    snackbarHostState = snackbarHostState,
-                    titleBar = {
-                        TitleBar(
-                            tab = selectedTab,
-                            dark = dark,
-                            onDarkChange = themeViewModel::setDark,
-                            panels = barPanels,
-                        )
-                    },
-                    tabBar = {
-                        TabBar(
-                            selected = selectedTab,
-                            onSelect = onSelectTab,
-                            drumBeating = metronomeState.isPlaying,
-                            beatPulse = metronomeState.beatPulse,
-                        )
-                    },
-                    rail = {
-                        SideRail(
-                            selected = selectedTab,
-                            onSelect = onSelectTab,
-                            drumBeating = metronomeState.isPlaying,
-                            beatPulse = metronomeState.beatPulse,
-                            panels = barPanels,
-                        )
-                    },
-                    tablet = tablet,
+                // The tour over it all (since 2026-12-23): with none the frame stands in it as it did alone.
+                TourStage(
+                    tour = tour, sideways = sideways, onTap = appTour::act, onReader = appTour::act,
+                    onQuickTap = appTour::quickTap, onClose = appTour::close,
                 ) {
-                    // The one call site of the tab: `MainFrame` puts this in the same place upright and sideways.
-                    when (selectedTab) {
-                        AppTab.METRONOME -> MetronomeScreen(state = metronomeState, viewModel = metronomeViewModel)
-                        AppTab.TUNER -> TunerScreen(state = tunerState, viewModel = tunerViewModel)
-                        AppTab.NOTES -> NotesScreen(
-                            state = notesState, hold = holdState, scales = scalesState, microphone = gameMic, viewModel = notesViewModel,
-                        )
-                        AppTab.FLUTE -> FluteScreen(
-                            state = fluteState,
-                            viewModel = fluteViewModel,
-                            metronome = metronomeState,
-                            onOpenFile = onOpenFile,
-                        )
-                        AppTab.FINGERS -> FingersScreen(state = fingersState, viewModel = fingersViewModel, onTune = onTuneNote)
+                    MainFrame(
+                        sideways = sideways,
+                        snackbarHostState = snackbarHostState,
+                        titleBar = {
+                            TitleBar(
+                                tab = selectedTab,
+                                dark = dark,
+                                onDarkChange = themeViewModel::setDark,
+                                panels = barPanels,
+                                onHelp = onHelp,
+                            )
+                        },
+                        tabBar = {
+                            TabBar(
+                                selected = selectedTab,
+                                onSelect = onSelectTab,
+                                drumBeating = metronomeState.isPlaying,
+                                beatPulse = metronomeState.beatPulse,
+                            )
+                        },
+                        rail = {
+                            SideRail(
+                                selected = selectedTab,
+                                onSelect = onSelectTab,
+                                drumBeating = metronomeState.isPlaying,
+                                beatPulse = metronomeState.beatPulse,
+                                panels = barPanels,
+                                onHelp = onHelp,
+                            )
+                        },
+                        tablet = tablet,
+                    ) {
+                        // The one call site of the tab: `MainFrame` puts this in the same place upright and sideways.
+                        when (selectedTab) {
+                            AppTab.METRONOME -> MetronomeScreen(
+                                state = metronomeState, viewModel = metronomeViewModel, tourStop = tour?.stop, onTourDone = appTour::done,
+                            )
+                            AppTab.TUNER -> TunerScreen(state = tunerState, viewModel = tunerViewModel, onTourDone = appTour::done)
+                            AppTab.NOTES -> NotesScreen(
+                                state = notesState, hold = holdState, scales = scalesState, microphone = gameMic, viewModel = notesViewModel,
+                                tourStop = tour?.stop, onTourDone = appTour::done,
+                            )
+                            AppTab.FLUTE -> FluteScreen(
+                                state = fluteState,
+                                viewModel = fluteViewModel,
+                                metronome = metronomeState,
+                                onOpenFile = onOpenFile,
+                                tourStop = tour?.stop,
+                                onTourDone = appTour::done,
+                            )
+                            AppTab.FINGERS -> FingersScreen(
+                                state = fingersState, viewModel = fingersViewModel, onTune = onTuneNote,
+                                tourStop = tour?.stop, onTourDone = appTour::done,
+                            )
+                        }
                     }
                 }
             }

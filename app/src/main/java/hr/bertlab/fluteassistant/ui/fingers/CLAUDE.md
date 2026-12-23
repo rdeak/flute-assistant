@@ -71,6 +71,8 @@ committed).
   (this tab's ♯♭ waited for the finger to lift; the review of 2026-11-17). Both layouts lay the same eight out
   through `FingerKey`; which key is in the ring is `FingerPick.isChosen`, and a row's size comes from
   `FingerChart.MOST_NOTES`.
+- The robot's tour (since 2026-12-23, `../tour/CLAUDE.md`): the seven letters, then the first row's chart. ♯♭ does nothing in it, and a
+  waiting one is dropped first; the letter tapped stays.
 - This tab imports no other tab's `ui` package.
 
 ## Log
