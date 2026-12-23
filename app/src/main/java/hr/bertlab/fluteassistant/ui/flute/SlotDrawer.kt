@@ -25,6 +25,8 @@ import hr.bertlab.fluteassistant.ui.common.ScrimRoom
 import hr.bertlab.fluteassistant.ui.common.DrawerSide
 import hr.bertlab.fluteassistant.ui.common.LocalSideways
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
+import hr.bertlab.fluteassistant.ui.common.TourTarget
+import hr.bertlab.fluteassistant.ui.common.tourTarget
 
 /** Between two tiles upright, across and down (the mockup's 12). */
 private val TileGap = 12.dp
@@ -63,6 +65,7 @@ internal fun SlotDrawer(books: List<Book>, openBook: Int, onSlot: (Int) -> Unit,
                 verticalArrangement = Arrangement.spacedBy(gap),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .tourTarget(TourTarget.SLOT_COVERS)
                     .selectableGroup(),
             ) {
                 (0 until Songbook.SIZE).chunked(columns).forEach { row ->

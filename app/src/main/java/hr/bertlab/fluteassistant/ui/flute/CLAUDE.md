@@ -554,6 +554,11 @@ change that part). The songbook is in `SONGBOOK.md`.
   and the frame shows the flute tab (`fileCame`, `MainScreen`). Nothing from a file is ever shown as words or logged.
   The phone's yes to the microphone can come after a slow file was read: only a yes to an ask no file has come after
   starts Listen to me (`askingMic`, plan call 13; until 2026-12-10 `startListening` did nothing while a tune waited).
+- **The robot tapped in an open view** (since 2026-12-23; spec `2026-12-23-robot-help-per-view-design.md`, `ui/tour/CLAUDE.md`)
+  leaves the child's tune on the stage (`beginHelp`, `endHelp`). In writing it ends a held key with its length and nothing else: a
+  chosen step, a waiting ♯♭ or ⌒ and the sticker face stay. Listen to me stops, its screen and marks standing with the microphone
+  closed, and starts again from its count-in over the same part, but not after a file, the app put away or the tab left
+  (`runWaits`); a run that had ended by itself stays ended. Play goes on, and starts again at the tune's end.
 - **Load** (since 2026-12-11, the redesign's stage 6; the user: "build stage 6 load by spec description and with web,
   review is less important than this feature"; spec "Load: the drawer, the website, the file", `DESIGN.md`, "Load"). The
   tune's tab is two halves, each a button with its own words: the slot's number with ▾ (the slot drawer) and 📂, "Bring in a tune"

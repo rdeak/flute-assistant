@@ -279,6 +279,9 @@ class FluteViewModel @Inject constructor(
     /** The open view the robot helps with now ([beginHelp]); null for none. */
     private var helping: TourKind? = null
 
+    /** A run of Listen to me stopped for the robot's help: its screen stands, and it starts again when the help is over. */
+    private var runWaits = false
+
     /** A tapped note sounding until its length is over ([soundStep]); null when none. */
     private var tapSoundJob: Job? = null
     /** A tapped piano step's notes sounding until each one's length is over ([soundPianoStep]); null when none. */
@@ -393,6 +396,7 @@ class FluteViewModel @Inject constructor(
                 books = s.books.toMutableList().also { it[s.openBook] = Book(tune) },
             )
         }
+        preparePiano()
         val index = _state.value.openBook
         viewModelScope.launch {
             val saved = books.saveNow(index, tune)
@@ -568,6 +572,7 @@ class FluteViewModel @Inject constructor(
         aside = Aside(inSlot, tune, s.chosenPart, s.pianoOpen, s.writing, s.octave)
         showTune(FirstTune.score, part = null, pianoOpen = false, writing = Part.FLUTE)
         _state.update { it.copy(tourReady = false) }
+        preparePiano()
         return true
     }
 
@@ -600,16 +605,34 @@ class FluteViewModel @Inject constructor(
     /**
      * The robot helps with the open view (since 2026-12-23, spec `2026-12-23-robot-help-per-view-design.md`): the child's tune
      * stays and nothing is put aside. In Play both parts are woken and the tune starts again at its end while the help stands,
-     * so there is a piano to put to sleep.
+     * so there is a piano to put to sleep. In writing a held key ends with the length it had, and what waits or is chosen stays. A
+     * run of Listen to me stops, as nobody reads and plays at once, and its screen stands with its marks ([runWaits]).
      */
     fun beginHelp(kind: TourKind) {
         helping = kind
-        if (kind == TourKind.PLAY) _state.update { it.copy(asleep = emptySet()) }
+        when (kind) {
+            TourKind.PLAY -> _state.update { it.copy(asleep = emptySet()) }
+            TourKind.WRITING -> endHeld()
+            TourKind.LISTEN -> if (beatRun != null || listenJob != null) { // else it had ended by itself, and stays so
+                logger.d(LogTags.FLUTE, "flute.listen_stop", "reason" to "help", "over" to false)
+                endListening(keepScreen = true)
+                // Nothing is heard any more: no bubble for it, nor the screen awake.
+                _state.update { it.copy(listening = it.listening?.copy(heardNow = null, pitch = null)) }
+                runWaits = true
+            }
+            else -> Unit
+        }
     }
 
-    /** That help is over. [again]: what it made wait goes on. Nothing with none. */
+    /**
+     * That help is over. [again]: a run that waits starts again from its count-in, over the same part; else (a file came, the app
+     * was put away) its screen closes. Nothing with no help.
+     */
     fun endHelp(again: Boolean) {
         helping = null
+        if (!runWaits) return
+        endListening()
+        if (again) startListening()
     }
 
     /** The tour's first Play: the first line alone. A second tap while it plays changes nothing. */
@@ -826,7 +849,7 @@ class FluteViewModel @Inject constructor(
         // sounds as in the whole. The child's line says whether it goes on to the piano's end, never Play's, which has a rest there.
         val performance = part?.let { whole.window(it.steps, throughEnd = it.throughEnd(score.line.items)) } ?: whole
         val volume = playVolume
-        _state.update { it.copy(playScore = played.takeIf { p -> p !== score }) }
+        _state.update { it.copy(playScore = played.takeIf { p -> p !== score }, pianoStep = null) } // a round before this one left its last step lit
         // Undispatched, so the animal stands on the count-in's first stone before this call returns.
         playbackJob = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
             // A part's count-in is its own lead-in (`Timetable.ofPart`): its stones stand before the part's first step (since 2026-12-16).
@@ -1463,7 +1486,9 @@ class FluteViewModel @Inject constructor(
             running.run.heardLagMs?.let(settings::saveTickLag)
             stopTick(running.session)
         }
-        if (!keepScreen) _state.update { it.copy(listening = null, marks = emptyMap(), heardInstead = emptyMap()) }
+        if (keepScreen) return
+        runWaits = false
+        _state.update { it.copy(listening = null, marks = emptyMap(), heardInstead = emptyMap()) }
     }
 
     /**

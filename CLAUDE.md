@@ -176,7 +176,8 @@ tab's CLAUDE.md; these rules hold on all of them:
   number; a range is words; no "More" chip, no fifth tile); both
   listen only while their balloon or staff is on screen; and, since 2026-12-23, the robot's tour (`ui/tour/CLAUDE.md`, spec
   `docs/superpowers/specs/2026-12-22-onboarding-tour-design.md`): a new install opens with it, on Twinkle in slot 1, and a tap on the
-  robot (the logo, with a small ?) plays the open tab's own again. The user: "user is overwhelmed with options and many tabs and
+  robot (the logo, with a small ?) plays the open tab's own again, or, with a view of Tunes open (writing, Play, Listen to me, the
+  slots, Load, the speed panel), that view's own help (spec `docs/superpowers/specs/2026-12-23-robot-help-per-view-design.md`). The user: "user is overwhelmed with options and many tabs and
   buttons"; it is for the child, one lit part and a few words at a time, and each stop is something the child does.
 - Turned down, do not add: tempo −/+ buttons (again on 2026-10-24), a volume control (the phone's
   buttons set loudness), a visible About or credits entry (2026-11-05: the credits stay behind a long

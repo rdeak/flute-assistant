@@ -16,6 +16,7 @@ internal fun TourStop.wordRes(sideways: Boolean): Int = when (this) {
     TourStop.CHOOSE -> R.string.tour_choose
     TourStop.HEAR_PART -> R.string.tour_hear_part
     TourStop.PART -> R.string.tour_part
+    TourStop.SLOWER -> R.string.tour_slower
     TourStop.CHANGE -> R.string.tour_change
     TourStop.ADD_NOTE -> R.string.tour_add_note
     TourStop.YOUR_TURN -> R.string.tour_your_turn
@@ -51,6 +52,7 @@ internal val TourStop.target: TourTarget
     get() = when (this) {
         TourStop.HEAR, TourStop.HEAR_PART -> TourTarget.PLAY
         TourStop.LISTEN, TourStop.CHOOSE, TourStop.PART, TourStop.CHANGE, TourStop.FOLLOW, TourStop.FIX_NOTE, TourStop.LAND -> TourTarget.LINES
+        TourStop.SLOWER -> TourTarget.SPEED_KNOB
         TourStop.ADD_NOTE -> TourTarget.KEY_G
         TourStop.YOUR_TURN -> TourTarget.YOUR_TURN
         TourStop.MORE_TABS -> TourTarget.OTHER_TABS
@@ -85,9 +87,10 @@ internal val TourStop.hand: TourHand
     get() = when (this) {
         TourStop.LISTEN, TourStop.PART, TourStop.HELP -> TourHand.NONE
         TourStop.CHOOSE, TourStop.SPEED -> TourHand.SLIDE
-        TourStop.HEAR, TourStop.HEAR_PART, TourStop.YOUR_TURN, TourStop.BEAT -> TourHand.TAP_END
+        TourStop.HEAR, TourStop.HEAR_PART, TourStop.YOUR_TURN, TourStop.BEAT, TourStop.SIX_TUNES -> TourHand.TAP_END
         TourStop.NAME_NOTE, TourStop.IN_TUNE, TourStop.LET_ME_HEAR, TourStop.GAME_LINE, TourStop.LETTERS, TourStop.CHART,
         TourStop.PIANO_NAP, TourStop.PIANO_WAKE, TourStop.FLUTE_NAP, TourStop.WRITE_OK, TourStop.MARKS, TourStop.RING,
+        TourStop.HOLD_KEY, TourStop.SLOWER,
         -> TourHand.TAP_LOW
         else -> TourHand.TAP
     }

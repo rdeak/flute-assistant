@@ -1625,7 +1625,7 @@ long and tongued, since 2026-11-16), and
 bpm, pairs, knob and speed: the child's speed, the note pairs it rests on, the knob's, and whether the line about it
 shows; since 2026-11-27, on the beat, when the run ends by itself after its last note, also early, late, other and
 nothing, and often: missed, late or early, the ended screen's line, none for none, while bpm, pairs, knob and speed
-went with the old run), `flute.listen_stop` (reason: pill, key, erase, leave, speed, book or file, and since 2026-11-27
+went with the old run), `flute.listen_stop` (reason: pill, key, erase, leave, speed, book, file or help (the robot, 2026-12-23), and since 2026-11-27
 tick, the run's tick ended by itself, or silent, the run ended by itself after two bars of nothing, with no
 `flute.listen_done` then; so every `flute.listen` has a closing line;
 over: the run had ended and only its screen stood, since 2026-11-14, with its one line until 2026-12-11; since then every

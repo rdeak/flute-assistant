@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
@@ -139,10 +140,21 @@ internal fun TourStage(
             Box(if (stop != null) Modifier.fillMaxSize().clearAndSetSemantics { } else Modifier.fillMaxSize()) {
                 CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides frameBack, content = frame)
             }
+            // A tour just over takes the touches a moment longer: a child's quick second tap opened what the light had been on.
+            var guarded by remember { mutableStateOf(false) }
+            LaunchedEffect(stop == null) {
+                if (stop == null && guarded) delay(OVER_MS)
+                guarded = stop != null
+            }
+            if (stop == null && guarded) Box(Modifier.fillMaxSize().pointerInput(Unit) { takeAll() })
             if (stop != null) TourLayer(stop, targets, sideways, onTap, { if (!targets.press(it.target)) onReader(it) }, onClose)
         }
     }
 }
+
+/** Takes every touch and does nothing with it. */
+private suspend fun PointerInputScope.takeAll() =
+    awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } }
 
 /** Tells a quick tap in the light, seen before the screen sees it and never taken from it. */
 private fun Modifier.quickTaps(targets: TourTargets, onQuickTap: () -> Unit): Modifier = pointerInput(targets) {
@@ -204,9 +216,7 @@ private fun TourLayer(
         // In this layer's pixels, its ring inside the window.
         val lit = targets.boundsOf(stop.target)?.translate(-origin.x, -origin.y)?.inflate(air)?.intersect(Rect(0f, 0f, width, height).deflate(ringRoom))
             ?.takeUnless { it.isEmpty }
-        val blocks = Modifier.pointerInput(Unit) {
-            awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } }
-        }
+        val blocks = Modifier.pointerInput(Unit) { takeAll() }
         val takes = Modifier.pointerInput(Unit) { detectTapGestures { tap() } }
         when {
             help -> Box(Modifier.fillMaxSize().then(takes))
@@ -428,6 +438,9 @@ private fun Rect.toDp(density: Float): Rect = Rect(left / density, top / density
 private val Dark = Color(0xFF0B1030)
 private const val DARK_ALPHA = 0.72f
 private const val HELP_LEAST_MS = 600L
+
+/** How long the touches are taken after a tour is over: past a quick second tap, short of the child's next one. */
+internal const val OVER_MS = 400L
 
 private val BubbleDepth = 5.dp
 private val LineSize = 22.dp

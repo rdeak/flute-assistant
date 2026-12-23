@@ -377,6 +377,7 @@
     <string name="tour_choose">¿Se resiste? ¡Mantén y desliza!</string>
     <string name="tour_hear_part">Ahora solo esa parte. ¡Pulsa!</string>
     <string name="tour_part">Las otras notas duermen.</string>
+    <string name="tour_slower">¿Muy rápido? Aquí vas más lento.</string>
     <string name="tour_change">¡Pulsa aquí y cámbiala a tu gusto!</string>
     <string name="tour_add_note">¡Pulsa y, zas, nota nueva!</string>
     <string name="tour_your_turn">¿Tienes tu flauta? ¡Soy todo oídos!</string>

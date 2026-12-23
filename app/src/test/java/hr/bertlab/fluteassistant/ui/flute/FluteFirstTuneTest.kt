@@ -122,9 +122,11 @@ class FluteFirstTuneTest : FluteVmTestBase() {
     fun `a refused file leaves Twinkle under its words, the tour for next time`() = runTest(dispatcher) {
         inbox.expect()
         val vm = viewModel()
+        vm.enterTab()
         runCurrent()
         fileComes(Opened.Refused(Refusal.NOT_A_TUNE))
         assertEquals(Refusal.NOT_A_TUNE, vm.state.value.refused)
+        assertEquals("its piano is read ahead", 1, tonePlayer.preparePianoCount)
         assertEquals(FirstTune.score, vm.state.value.score)
         assertEquals(FirstTune.score, store.scores[0])
         assertFalse(vm.state.value.tourReady)

@@ -237,7 +237,10 @@ internal fun FluteKeys(
             } else {
                 OctavePills(octave, actions.onOctave, range, pill, pillsWidth)
             }
-            Row(row(sizes.letter), horizontalArrangement = Arrangement.spacedBy(keyGap, Alignment.CenterHorizontally)) {
+            Row(
+                Modifier.tourTarget(TourTarget.FLUTE_KEYS.takeUnless { stickersOpen }).then(row(sizes.letter)),
+                horizontalArrangement = Arrangement.spacedBy(keyGap, Alignment.CenterHorizontally),
+            ) {
                 // The face's stickers stand in the letters' places, the group's in order from C; the rest are spaces.
                 val stickers = Sticker.entries.filter { it.group == stickerGroup }
                 for (letter in 0 until KeysPerRow) {

@@ -12,6 +12,7 @@ import hr.bertlab.fluteassistant.domain.tour.TourStop.HELP
 import hr.bertlab.fluteassistant.domain.tour.TourStop.LISTEN
 import hr.bertlab.fluteassistant.domain.tour.TourStop.MORE_TABS
 import hr.bertlab.fluteassistant.domain.tour.TourStop.PART
+import hr.bertlab.fluteassistant.domain.tour.TourStop.SLOWER
 import hr.bertlab.fluteassistant.domain.tour.TourStop.YOUR_TURN
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -22,7 +23,7 @@ import org.junit.Test
 /** The order of the tours' stops (spec `2026-12-22-onboarding-tour-design.md`). */
 class TourTest {
 
-    private val tunes = listOf(HEAR, LISTEN, CHOOSE, HEAR_PART, PART, CHANGE, ADD_NOTE, YOUR_TURN, MORE_TABS)
+    private val tunes = listOf(HEAR, LISTEN, CHOOSE, HEAR_PART, PART, SLOWER, CHANGE, ADD_NOTE, YOUR_TURN, MORE_TABS)
 
     private fun walk(from: Tour): List<TourStop> = generateSequence(from) { it.done(it.stop) }.map { it.stop }.toList()
 

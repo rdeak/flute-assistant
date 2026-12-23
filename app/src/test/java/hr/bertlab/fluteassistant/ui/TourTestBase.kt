@@ -52,6 +52,7 @@ import hr.bertlab.fluteassistant.ui.flute.FluteViewModel
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeViewModel
 import hr.bertlab.fluteassistant.ui.notes.NotesViewModel
 import hr.bertlab.fluteassistant.ui.theme.ThemeViewModel
+import hr.bertlab.fluteassistant.ui.tour.OVER_MS
 import hr.bertlab.fluteassistant.ui.tour.TOUR_LIT_TAG
 import hr.bertlab.fluteassistant.ui.tour.TOUR_TAG
 import hr.bertlab.fluteassistant.ui.tour.TourViewModel
@@ -87,6 +88,10 @@ abstract class TourTestBase {
     protected val inbox = TuneInbox()
     protected val player = FakeMetronomePlayer()
     protected val reference = FakeReferenceTonePlayer()
+
+    /** The flute's own microphone and tick. */
+    protected val ear = FakeTunerEngine()
+    protected val tick = FakeMetronomePlayer()
 
     protected lateinit var metronome: MetronomeViewModel
     protected lateinit var tuner: TunerViewModel
@@ -142,8 +147,8 @@ abstract class TourTestBase {
             FakeScaleRecorder(), Random(1),
         )
         flute = FluteViewModel(
-            settings, books, pulse, FakeFluteTonePlayer(), FakeTunerEngine(), FakeClock(10_000L), FakeLogger(), FakeListenRecorder(), inbox,
-            FakeMetronomePlayer(), FakeOutputRoute(), PlayClock(), { true },
+            settings, books, pulse, FakeFluteTonePlayer(), ear, FakeClock(10_000L), FakeLogger(), FakeListenRecorder(), inbox,
+            tick, FakeOutputRoute(), PlayClock(), { true },
         )
         fingers = FingersViewModel(FakeLogger())
         tour = TourViewModel(settings, FakeLogger())
@@ -171,7 +176,11 @@ abstract class TourTestBase {
         after(100)
     }
 
+    private var toured = false
+
     protected fun tapRobot() {
+        if (toured) after(OVER_MS + 50) // the tour before has let the screen go
+        toured = true
         compose.onNodeWithContentDescription(word(R.string.tour_open)).performTouchInput { click() }
         after(100)
     }

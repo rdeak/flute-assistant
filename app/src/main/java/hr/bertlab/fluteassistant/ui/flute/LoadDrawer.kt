@@ -35,9 +35,11 @@ import hr.bertlab.fluteassistant.ui.common.ChunkyButton
 import hr.bertlab.fluteassistant.ui.common.Emoji
 import hr.bertlab.fluteassistant.ui.common.LocalSideways
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
+import hr.bertlab.fluteassistant.ui.common.TourTarget
 import hr.bertlab.fluteassistant.ui.common.WordFloor
 import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.shrinkTo
+import hr.bertlab.fluteassistant.ui.common.tourTarget
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 
 /** The line's words (the mockup's `.line`: 19 px, semibold) and the slot's number after them ([SlotNumber]'s size: the sweet's, which it replaced), in dp: large text grows neither. */
@@ -78,6 +80,7 @@ internal fun LoadDrawer(slot: Int, onWeb: () -> Unit, onFile: () -> Unit, onDism
     TwoTileDrawer(
         title = stringResource(R.string.flute_load_button),
         onDismiss = onDismiss,
+        target = TourTarget.LOAD_TILES,
         line = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -106,6 +109,7 @@ internal fun LoadDrawer(slot: Int, onWeb: () -> Unit, onFile: () -> Unit, onDism
  * over the [tiles], and a [note] under them where it has one. The lines take what they measure and the tiles what is left
  * under the scrim's room ([ScrimRoom]), [LoadTileHeight] at the most; the tiles stand [LoadGap] apart upright and
  * [SidewaysGeometry.MARGIN] on a phone on its side, each given its share of the row by its caller's `weight`.
+ * [target] is what the robot's help lights the tiles as, the Load drawer's alone.
  */
 @Composable
 internal fun TwoTileDrawer(
@@ -113,6 +117,7 @@ internal fun TwoTileDrawer(
     onDismiss: () -> Unit,
     line: @Composable () -> Unit,
     note: (@Composable () -> Unit)? = null,
+    target: TourTarget? = null,
     tiles: @Composable RowScope.() -> Unit,
 ) {
     val sideways = LocalSideways.current
@@ -129,6 +134,7 @@ internal fun TwoTileDrawer(
                         .weight(1f, fill = false)
                         .padding(top = LoadGap)
                         .fillMaxWidth()
+                        .tourTarget(target)
                         .heightIn(max = LoadTileHeight),
                     content = tiles,
                 )

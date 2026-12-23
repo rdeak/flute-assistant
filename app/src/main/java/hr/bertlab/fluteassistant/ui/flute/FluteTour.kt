@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import hr.bertlab.fluteassistant.domain.edit.Part
 import hr.bertlab.fluteassistant.domain.flute.FirstTune
+import hr.bertlab.fluteassistant.domain.flute.StepMark
 import hr.bertlab.fluteassistant.domain.tour.TourKind
 import hr.bertlab.fluteassistant.domain.tour.TourStop
 import kotlinx.coroutines.delay
@@ -22,16 +23,36 @@ private const val NOTE_SEEN_MS = 1000L
 
 /** What the robot helps with now: the view that is open (since 2026-12-23), or with none the tab's own tour. */
 internal fun FluteUiState.helpKind(): TourKind = when {
+    drawer == FluteDrawer.SLOTS -> TourKind.SLOTS
+    drawer == FluteDrawer.LOAD -> TourKind.LOAD
+    drawer != null -> TourKind.TUNES // a clear drawer has no help of its own
     isPlaying -> TourKind.PLAY
+    isListening -> TourKind.LISTEN
+    view == FluteView.WRITING -> TourKind.WRITING
+    view == FluteView.SPEED -> TourKind.SPEED
     else -> TourKind.TUNES
 }
 
-/** The stops of [kind] with nothing to point at now: a part's switch in a tune where it plays nothing. */
-internal fun FluteUiState.helpWithout(kind: TourKind): Set<TourStop> = when {
-    kind != TourKind.PLAY -> emptySet()
-    !hasPiano -> setOf(TourStop.PIANO_NAP, TourStop.PIANO_WAKE, TourStop.FLUTE_NAP)
-    !hasNote -> setOf(TourStop.FLUTE_NAP)
-    else -> emptySet()
+/**
+ * The stops of [kind] with nothing to point at now: in Play a part's switch where it plays nothing; in writing the letter keys under
+ * the sticker face, and the note to mend where the chosen part has none; in Listen to me the stars and arrows before one stands.
+ */
+internal fun FluteUiState.helpWithout(kind: TourKind): Set<TourStop> = buildSet {
+    when (kind) {
+        TourKind.PLAY -> {
+            if (!hasPiano) {
+                add(TourStop.PIANO_NAP)
+                add(TourStop.PIANO_WAKE)
+            }
+            if (!hasPiano || !hasNote) add(TourStop.FLUTE_NAP)
+        }
+        TourKind.WRITING -> {
+            if (stickersOpen) add(TourStop.HOLD_KEY)
+            if (chosenSteps == 0) add(TourStop.FIX_NOTE)
+        }
+        TourKind.LISTEN -> if (marks.values.all { it == StepMark.OTHER || it == StepMark.NOTHING }) add(TourStop.MARKS)
+        else -> Unit
+    }
 }
 
 /**

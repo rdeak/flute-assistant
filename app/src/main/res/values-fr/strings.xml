@@ -382,6 +382,7 @@
     <string name="tour_choose">Ça coince ? Maintiens et glisse !</string>
     <string name="tour_hear_part">Et là, juste ce passage. Touche !</string>
     <string name="tour_part">Les autres notes dorment.</string>
+    <string name="tour_slower">Trop rapide ? Ici, tu ralentis.</string>
     <string name="tour_change">Touche ici, change-la à ton goût !</string>
     <string name="tour_add_note">Touche, et hop, une nouvelle note !</string>
     <string name="tour_your_turn">Tu as ta flûte ? Je suis tout ouïe !</string>

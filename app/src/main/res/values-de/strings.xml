@@ -366,6 +366,7 @@
     <string name="tour_choose">Knifflig? Halten und ziehen!</string>
     <string name="tour_hear_part">Jetzt nur der Teil. Tipp drauf!</string>
     <string name="tour_part">Die anderen Noten schlafen.</string>
+    <string name="tour_slower">Zu schnell? Hier bremst du.</string>
     <string name="tour_change">Tipp hier und ändere, was du willst!</string>
     <string name="tour_add_note">Tipp, und schwupp, eine neue Note!</string>
     <string name="tour_your_turn">Hast du deine Flöte? Ich bin ganz Ohr!</string>

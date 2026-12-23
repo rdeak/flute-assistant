@@ -484,6 +484,7 @@
     <string name="tour_choose">Tricky bit? Hold and slide!</string>
     <string name="tour_hear_part">Now just that bit. Tap!</string>
     <string name="tour_part">The other notes are napping.</string>
+    <string name="tour_slower">Too fast? Slow it down here.</string>
     <string name="tour_change">Tap here, change it your way!</string>
     <string name="tour_add_note">Tap, and plop! A new note!</string>
     <string name="tour_your_turn">Got your flute? I\'m all ears!</string>

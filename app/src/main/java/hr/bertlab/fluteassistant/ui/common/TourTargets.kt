@@ -25,8 +25,11 @@ import androidx.compose.ui.layout.onGloballyPositioned
 enum class TourTarget {
     PLAY,
 
-    /** The flute's staff on the first screen, with the room a chosen part's band takes. */
+    /** The flute's staff on the first screen and in Play and Listen to me, with the room a chosen part's band takes; in writing the page, either part's. */
     LINES,
+
+    /** The first screen's speed knob with its animal. */
+    SPEED_KNOB,
     KEY_G,
     YOUR_TURN,
 

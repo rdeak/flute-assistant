@@ -56,6 +56,7 @@ import hr.bertlab.fluteassistant.domain.score.s
 import hr.bertlab.fluteassistant.domain.score.score
 import hr.bertlab.fluteassistant.domain.score.sixteenths
 import hr.bertlab.fluteassistant.domain.settings.MetronomeSettings
+import hr.bertlab.fluteassistant.domain.tour.TourKind
 import hr.bertlab.fluteassistant.domain.tuner.NoteMath
 import hr.bertlab.fluteassistant.domain.tuner.NoteSpelling
 import hr.bertlab.fluteassistant.fakes.FakeBookStore
@@ -79,6 +80,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
@@ -3629,5 +3631,100 @@ class FluteViewModelTest {
         vm.logLibraryOpen(opened = true)
         vm.logLibraryOpen(opened = false)
         assertEquals(listOf(true, false), logger.events("flute.library_open").map { it["opened"] })
+    }
+
+    // ---- The robot's help over Listen to me (since 2026-12-23, spec `2026-12-23-robot-help-per-view-design.md`) ----
+
+    /** A run with its first note marked, stopped for the robot. */
+    private fun TestScope.waitingRun(): FluteViewModel = listeningViewModel().also {
+        onBeat(60, after = 2.0)
+        it.beginHelp(TourKind.LISTEN)
+        runCurrent()
+    }
+
+    @Test
+    fun `the robot's help stops the run and its screen stands`() = runTest(dispatcher) {
+        val vm = waitingRun()
+        assertTrue(vm.current.isListening)
+        assertEquals(mapOf(0 to StepMark.FIRST_TRY), vm.current.marks)
+        assertEquals(1, player.stopCount)
+        assertEquals("the recording is closed", 1, recorder.ended.size)
+        val stop = logger.events("flute.listen_stop").single()
+        assertEquals("help" to false, stop["reason"] to stop["over"])
+        val then = vm.current
+        until(at(20.0), 62)
+        assertEquals("nothing is heard any more", then, vm.current)
+    }
+
+    @Test
+    fun `the help over, one run starts from its count-in with no marks, and once`() = runTest(dispatcher) {
+        val vm = listeningViewModel()
+        onBeat(60, after = 2.0)
+        vm.stopRun()
+        vm.onPartMove(1, 2)
+        vm.startListening()
+        runCurrent()
+        vm.beginHelp(TourKind.LISTEN)
+        val seen = mutableListOf<FluteUiState>()
+        val watch = launch { vm.state.collect { seen += it } }
+        runCurrent()
+        vm.endHelp(again = true)
+        runCurrent()
+        watch.cancel()
+        assertTrue("the first screen never shows between", seen.all { it.isListening })
+        assertTrue(vm.current.isListening && vm.current.marks.isEmpty())
+        assertEquals(3, recorder.beatStarted.size)
+        assertEquals(1..2, recorder.beatStarted.last().part)
+        vm.endHelp(again = true)
+        runCurrent()
+        assertEquals(3, recorder.beatStarted.size)
+    }
+
+    @Test
+    fun `a waiting run is let go by a file, the app put away or the tab left`() = runTest(dispatcher) {
+        for (ends in listOf<FluteViewModel.() -> Unit>({ endHelp(again = false) }, { leaveTab(); endHelp(again = true); enterTab() }, { endHelp(again = false); leaveTab(); enterTab() })) {
+            val before = recorder.beatStarted.size
+            val vm = waitingRun()
+            vm.ends()
+            runCurrent()
+            assertNull(vm.current.listening)
+            assertTrue(vm.current.marks.isEmpty())
+            assertEquals(before + 1, recorder.beatStarted.size)
+        }
+    }
+
+    @Test
+    fun `a run that had ended by itself keeps its screen and is not started again`() = runTest(dispatcher) {
+        val vm = listeningViewModel(q(60))
+        onBeat(60)
+        assertTrue(vm.current.listening?.ended == true)
+        val then = vm.current
+        vm.beginHelp(TourKind.LISTEN)
+        vm.endHelp(again = true)
+        runCurrent()
+        assertEquals(then, vm.current)
+        assertEquals(1, recorder.beatStarted.size)
+    }
+
+    @Test
+    fun `the new run's tick refused, the first screen says the sound is busy`() = runTest(dispatcher) {
+        val vm = waitingRun()
+        player.refuseStart = true
+        vm.endHelp(again = true)
+        runCurrent()
+        assertNull(vm.current.listening)
+        assertTrue(vm.current.soundBusy)
+        assertTrue(vm.current.marks.isEmpty())
+    }
+
+    @Test
+    fun `a note heard as the robot comes is heard no more, and the phone may sleep`() = runTest(dispatcher) {
+        val vm = listeningViewModel()
+        until(at(0.6), 60)
+        assertEquals(60, vm.current.listening?.heardNow)
+        vm.beginHelp(TourKind.LISTEN)
+        assertNull(vm.current.listening?.heardNow)
+        assertNull(vm.current.listening?.pitch)
+        assertFalse(vm.current.isBusy)
     }
 }

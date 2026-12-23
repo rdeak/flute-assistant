@@ -27,6 +27,9 @@ enum class TourStop(
     /** They play. */
     PART,
 
+    /** Where the tune is made slower: the speed knob, which opens nothing here (since 2026-12-23, the user's yes). */
+    SLOWER(shownOnly = true),
+
     /** A tap on the lines opens writing. */
     CHANGE,
 
@@ -89,8 +92,8 @@ enum class TourStop(
 /** A tour, by the screen it is for, and its stops in order. */
 enum class TourKind(vararg stops: TourStop) {
     TUNES(
-        TourStop.HEAR, TourStop.LISTEN, TourStop.CHOOSE, TourStop.HEAR_PART, TourStop.PART, TourStop.CHANGE, TourStop.ADD_NOTE,
-        TourStop.YOUR_TURN, TourStop.MORE_TABS,
+        TourStop.HEAR, TourStop.LISTEN, TourStop.CHOOSE, TourStop.HEAR_PART, TourStop.PART, TourStop.SLOWER, TourStop.CHANGE,
+        TourStop.ADD_NOTE, TourStop.YOUR_TURN, TourStop.MORE_TABS,
     ),
     METRONOME(TourStop.SPEED, TourStop.BEAT),
     TUNER(TourStop.NAME_NOTE, TourStop.IN_TUNE),

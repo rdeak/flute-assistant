@@ -56,9 +56,11 @@ import hr.bertlab.fluteassistant.ui.common.StagePadding
 import hr.bertlab.fluteassistant.ui.common.TabGap
 import hr.bertlab.fluteassistant.ui.common.TabPadding
 import hr.bertlab.fluteassistant.ui.common.TabletGeometry
+import hr.bertlab.fluteassistant.ui.common.TourTarget
 import hr.bertlab.fluteassistant.ui.common.WordFloor
 import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.shrinkTo
+import hr.bertlab.fluteassistant.ui.common.tourTarget
 import hr.bertlab.fluteassistant.ui.theme.ActionGo
 import hr.bertlab.fluteassistant.ui.theme.OnAction
 
@@ -207,6 +209,7 @@ internal fun WritingScreen(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
+                            .tourTarget(TourTarget.LINES)
                             .testTag(FLUTE_STAGE_TAG)
                             .then(stageTap),
                     ) {
@@ -243,6 +246,7 @@ internal fun WritingScreen(
         Stage(
             modifier = Modifier
                 .fillMaxWidth()
+                .tourTarget(TourTarget.LINES)
                 .testTag(FLUTE_STAGE_TAG)
                 .then(stageTap),
         ) {
@@ -290,7 +294,7 @@ private fun WritingTopRow(chosen: Part, onPart: (Part) -> Unit, onOk: () -> Unit
         )
         // OK is measured first, with what the tabs leave less the air, and its word shrinks in that; the rest is air.
         Spacer(Modifier.weight(1f))
-        OkPill(onClick = onOk, modifier = Modifier.align(Alignment.Top).padding(start = TopRowAir))
+        OkPill(onClick = onOk, modifier = Modifier.align(Alignment.Top).padding(start = TopRowAir).tourTarget(TourTarget.WRITE_OK))
     }
 }
 

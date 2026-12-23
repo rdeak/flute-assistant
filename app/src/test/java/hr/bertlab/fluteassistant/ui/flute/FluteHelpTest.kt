@@ -4,20 +4,25 @@
 package hr.bertlab.fluteassistant.ui.flute
 
 import hr.bertlab.fluteassistant.domain.edit.Part
+import hr.bertlab.fluteassistant.domain.flute.Listening
+import hr.bertlab.fluteassistant.domain.flute.StepMark
 import hr.bertlab.fluteassistant.domain.score.Hand
 import hr.bertlab.fluteassistant.domain.score.PianoNote
 import hr.bertlab.fluteassistant.domain.score.PianoPart
 import hr.bertlab.fluteassistant.domain.score.PianoTime
 import hr.bertlab.fluteassistant.domain.score.Pitch
+import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.n
 import hr.bertlab.fluteassistant.domain.score.score
 import hr.bertlab.fluteassistant.domain.tour.TourKind
+import hr.bertlab.fluteassistant.domain.tour.TourStop
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -140,5 +145,89 @@ class FluteHelpTest : FluteVmTestBase() {
         vm.endHelp(again = true)
         assertEquals(before, vm.state.value)
         assertEquals(stored, store.scores.toList())
+    }
+
+    @Test
+    fun `the view that is open says which help it is`() {
+        val rest = FluteUiState(score = duet)
+        val listening = rest.copy(listening = Listening(index = 0))
+        val writing = rest.copy(view = FluteView.WRITING)
+        val asked = listOf(
+            rest to TourKind.TUNES,
+            rest.copy(playing = Playing(0)) to TourKind.PLAY,
+            listening to TourKind.LISTEN,
+            writing to TourKind.WRITING,
+            rest.copy(view = FluteView.SPEED) to TourKind.SPEED,
+            writing.copy(drawer = FluteDrawer.SLOTS) to TourKind.SLOTS,
+            rest.copy(drawer = FluteDrawer.LOAD) to TourKind.LOAD,
+            rest.copy(drawer = FluteDrawer.CLEAR_ALL) to TourKind.TUNES,
+            rest.copy(drawer = FluteDrawer.CLEAR_PIANO) to TourKind.TUNES,
+        )
+        for ((state, kind) in asked) assertEquals("$kind", kind, state.helpKind())
+    }
+
+    @Test
+    fun `stars and arrows are told of only where one stands`() {
+        val marks = setOf(TourStop.MARKS)
+        for (mark in StepMark.entries) {
+            val left = FluteUiState(score = duet, listening = Listening(index = 0), marks = mapOf(0 to mark)).helpWithout(TourKind.LISTEN)
+            assertEquals("$mark", if (mark == StepMark.OTHER || mark == StepMark.NOTHING) marks else emptySet<TourStop>(), left)
+        }
+        assertEquals(marks, FluteUiState(score = duet, listening = Listening(index = 0)).helpWithout(TourKind.LISTEN))
+    }
+
+    @Test
+    fun `writing leaves out what has nothing to point at`() {
+        val writing = FluteUiState(score = duet, view = FluteView.WRITING)
+        assertEquals(emptySet<TourStop>(), writing.helpWithout(TourKind.WRITING))
+        assertEquals(setOf(TourStop.HOLD_KEY), writing.copy(stickersOpen = true).helpWithout(TourKind.WRITING))
+        assertEquals(setOf(TourStop.FIX_NOTE), writing.copy(score = Score()).helpWithout(TourKind.WRITING))
+        val solo = score(n(72, 4))
+        assertEquals("the piano's own steps count", setOf(TourStop.FIX_NOTE), writing.copy(score = solo, writing = Part.PIANO).helpWithout(TourKind.WRITING))
+    }
+
+    @Test
+    fun `a held key ends as the robot comes, saved with its length, and grows no more`() = runTest(dispatcher) {
+        val vm = loaded(duet)
+        vm.openWriting(Part.FLUTE)
+        vm.onKeyPressed(0)
+        after(600)
+        vm.beginHelp(TourKind.WRITING)
+        assertNull(vm.state.value.held)
+        val then = vm.state.value
+        after(60_000)
+        assertEquals(then, vm.state.value)
+        assertEquals(5, store.scores[0].line.items.size)
+        assertEquals(then.score.line.items.last(), store.scores[0].line.items.last())
+    }
+
+    @Test
+    fun `what waits in writing still waits after the help`() = runTest(dispatcher) {
+        val ways = listOf<FluteViewModel.() -> Unit>(
+            { onStepTapped(1); onStepTapped(1) }, { onStepTapped(1) }, { onJoin() }, { onSign() }, { onStickers() }, { onOctave(2) },
+            { onPart(Part.PIANO); onPianoStepTapped(1); onPianoStepTapped(1) },
+        )
+        for ((i, way) in ways.withIndex()) {
+            val vm = loaded(duet)
+            vm.openWriting(Part.FLUTE)
+            vm.way()
+            after(2000)
+            val before = vm.state.value
+            vm.beginHelp(TourKind.WRITING)
+            vm.endHelp(again = true)
+            after(1000)
+            assertEquals("way $i", before, vm.state.value)
+        }
+    }
+
+    @Test
+    fun `the next round counts in with no piano step lit`() = runTest(dispatcher) {
+        val vm = loaded(duet)
+        play(vm)
+        vm.beginHelp(TourKind.PLAY)
+        assertTrue(vm.state.value.pianoStep != null)
+        nextRound(vm)
+        assertTrue(vm.state.value.playing?.stone != null)
+        assertNull(vm.state.value.pianoStep)
     }
 }

@@ -250,7 +250,7 @@ data class FluteUiState(
     val pianoCaretAt: Int get() = pianoCaret?.coerceIn(0, score.piano.steps.size) ?: score.piano.steps.size
 
     /** How many steps the chosen part has: the sponge's reach. */
-    private val chosenSteps: Int get() = if (writing == Part.PIANO) score.piano.steps.size else score.line.items.size
+    internal val chosenSteps: Int get() = if (writing == Part.PIANO) score.piano.steps.size else score.line.items.size
 
     /** Where the chosen part's keys write: its caret, a place between its steps. */
     private val chosenCaret: Int get() = if (writing == Part.PIANO) pianoCaretAt else caretAt

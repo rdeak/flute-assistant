@@ -378,6 +378,7 @@
     <string name="tour_choose">Fa i capricci? Tieni e trascina!</string>
     <string name="tour_hear_part">Ora solo quella parte. Tocca!</string>
     <string name="tour_part">Le altre note dormono.</string>
+    <string name="tour_slower">Troppo veloce? Qui rallenti.</string>
     <string name="tour_change">Tocca qui e cambiala come vuoi!</string>
     <string name="tour_add_note">Tocca e, op là, nota nuova!</string>
     <string name="tour_your_turn">Hai il flauto? Sono tutto orecchi!</string>

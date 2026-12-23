@@ -14,7 +14,7 @@ import hr.bertlab.fluteassistant.domain.perform.PlayAsk
  * player opens it first, so a late [open] is never fatal. Every call returns at once.
  *
  * Since 2026-12-08 a piano beside it, for Play: [play] sends a moment's flute and piano notes together, [pianoOff] lets
- * every piano key go, and [preparePiano] reads the piano's files ahead, as a tune with a piano comes on the stage.
+ * every piano key go, and [preparePiano] reads the piano's files ahead, as a tune with a piano comes on the stage, the tour's too.
  */
 interface FluteTonePlayer {
     /** Starts the output, silent; idempotent. */

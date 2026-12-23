@@ -223,4 +223,13 @@ class FluteTourTest : FluteVmTestBase() {
         assertTrue(vm.state.value.score.isEmpty)
         assertEquals(Score(), store.scores[0])
     }
+
+    @Test
+    fun `Twinkle's piano is read ahead over a tune with none`() = runTest(dispatcher) {
+        val vm = loaded(score(n(72, 4)))
+        vm.enterTab()
+        assertEquals(0, tonePlayer.preparePianoCount)
+        vm.beginTour(first = false)
+        assertEquals(1, tonePlayer.preparePianoCount)
+    }
 }

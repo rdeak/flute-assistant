@@ -280,6 +280,16 @@ internal fun FlutePage(
                 placeLine = line,
                 modifier = Modifier.padding(start = partStart).testTag(FIRST_FLUTE_TAG).onPlaced { touch.flute = it },
             )
+            // The row of stars and arrows, for the robot's help (since 2026-12-23): Listen to me's page is always the flute's alone.
+            if (state.isListening) {
+                Spacer(
+                    Modifier
+                        .padding(top = ((StaffGeometry.marksTop(namesRow) + needed + under) * scale).dp)
+                        .fillMaxWidth()
+                        .height((StaffGeometry.MARKS_HEIGHT * scale).dp)
+                        .tourTarget(TourTarget.MARKS_ROW),
+                )
+            }
             // Play of a tune with a piano: the flute's nap key, the piano folded too (since 2026-12-17, the spec's call 5).
             // At rest the flat 🪈 stands beside an open piano only: a folded page is the flute's alone.
             if (playing && state.pageHasPiano) {

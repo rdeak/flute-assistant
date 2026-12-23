@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -291,6 +292,8 @@ internal fun SpeedRow(
                 padding = 0.dp,
             )
         }
+        // The robot's light, round the drum and the animal that reaches past it.
+        Spacer(Modifier.align(Alignment.TopStart).size((StaffGeometry.CORNER_BUTTON + StaffGeometry.KNOB_BADGE_OVERHANG).dp).tourTarget(TourTarget.SPEED_KNOB))
         SpeedKnob(bpm = bpm, onClick = onSpeed, modifier = Modifier.align(Alignment.TopStart))
         TuneTab(
             slot = slot,
