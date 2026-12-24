@@ -87,17 +87,7 @@ rules moved out of the ViewModels):
   2026-11-26), and `settings/MetronomeSettings` the one
   owner of the metronome's tempo and beat, which the metronome tab and the flute both read and change
   there and nowhere else. A rule goes here and is tested here, on the JVM, with no dispatcher.
-  Since 2026-11-26 the flute's tune is a score, MusicXML's structure, with packages by ability: `domain/score` (the
-  score, its line of what sounds and `Duration`), `domain/engrave` (the book's rules), `domain/perform` (Play's
-  timing) and `domain/edit` (the keys); `domain/flute` keeps the flute's own rules (Your turn, the songbook). Since
-  2026-12-02 `domain/scales` spells a scale or arpeggio by letters (the website's scale files are written from it, and since
-  2026-12-03 the notes tab's scales game plays from it, every shape it writes since 2026-12-04: the chromatic scales and the
-  sevenths too, which `domain/notes/ScaleItem` lists beside the keys). Since 2026-12-08 a score can carry a piano part,
-  heard in Play only (spec `docs/superpowers/specs/2026-12-08-flute-piano-design.md`): `domain/score/PianoPart` (its own
-  time, 48 ticks a quarter), `domain/perform/Performance` (one timetable for both parts) and `domain/engrave/PianoPage`
-  (what its card draws); its sound is `audio/flute/PianoSynth`, in the flute's stream. Since 2026-12-09 (stage 2) the child
-  writes it with the flute's keys under two instrument tabs, 🪈 and 🎹 (a 🪈 | 🎹 toggle until 2026-12-11): `domain/edit/PianoWriter` (beside `ScoreWriter`, which stays the
-  tune's one owner) and the writing stage `ui/flute/PianoWriting`.
+  What each package holds is in `domain/CLAUDE.md`.
 - `audio/`, `data/` and `playback/` implement the interfaces the rules and the screens use (`data/musicxml` the file,
   a book's and, since stage 2 of 2026-11-26, one opened with the app from elsewhere, checked by
   `domain/flute/OpenedFile` and handed by the `TuneInbox` to the flute, which puts it into the open slot (since 2026-12-10); spec
@@ -118,19 +108,9 @@ read the part the CLAUDE.md names before you change that part.
 
 ### Strings
 
-Every user-visible string is a resource in `values/strings.xml` and in each of the five other languages' files
-(`values-hr`, `-de`, `-es`, `-it`, `-fr`; since 2026-12-17 the four new ones, spec
-`docs/superpowers/specs/2026-12-17-four-more-languages-design.md`, their okayed words in the `-glossaries.md` beside it). A
-new string goes into all six. Domain enums stay language-free; `ui/common/Labels.kt` maps them to
-string resources and builds note names from the `note_names_natural`/`_sharp`/`_flat` arrays, a name per letter, as long as
-the language makes it: Croatian and German the letters with the H / B convention (cis, es), Spanish, Italian and French fixed
-do (Do Re Mi Fa Sol La Si, French Ré). The octave figure follows one of three systems (`note_octave_system`): scientific in
-English (middle C is C4), Helmholtz in Croatian and German (c¹), Franco-Belgian in the fixed-do three (Do³). A step, bubble or
-bead too narrow for a long name widens for it (the user's pick B, 2026-12-17; `ui/flute/CLAUDE.md`). One spelling for what the app makes since 2026-11-16 (`domain/tuner/NoteSpelling`: its keys, the
-tuner, the games, the Fingers tab): C♯ E♭ F♯ G♯ B♭ (cis es fis gis b), a sharp on the letter below and a flat on the
-letter above, in that letter's color. A written note from a file keeps its own spelling (since 2026-12-02, the user's
-yes to rewording this rule; spec `docs/superpowers/specs/2026-12-02-file-spelling-reading-design.md`): D♯ is "D♯" /
-"dis" in D's color, named from the same arrays (`Labels.kt`'s `Pitch` functions; a sound is named through them too, as its one spelling writes it). Every language addresses the child in the informal singular (ti, du, tú, tu).
+Every user-visible string is a resource, and a new one goes into all six languages' files. Domain enums stay
+language-free. The child is addressed in the informal singular in every language. Note names, octave figures and the one
+spelling (C♯ E♭ F♯ G♯ B♭): `.claude/rules/strings.md`, which loads with the string files; read it before writing one.
 
 ### Kid-friendly UI constraint
 
@@ -202,41 +182,12 @@ tab's CLAUDE.md; these rules hold on all of them:
 
 ## Logging and observability
 
-`core/log/Logger` (Hilt-provided, `AndroidLogger` in production, `FakeLogger` in tests) is the
-one way to log. Every line is a dotted event name plus `key=value` fields built by `LogLine`
-(two decimals for floating point, `none` for null, quoted text), under one tag per subsystem
-(`LogTags`: `FA.Tuner`, `FA.Metronome`, `FA.Playback`, `FA.Flute`, `FA.Notes`, `FA.Fingers`, `FA.Tour`), so lines are greppable and a script
-can split them on spaces. Levels: `v` per-frame detail, off unless switched on per tag at
-runtime; `d` periodic summaries and state changes, on in debug builds; `i` lifecycle; `w`/`e`
-failures with the exception. Guard costly `v` calls with `logger.isVerbose(tag)`. Never log
-through `android.util.Log` directly, never log user-identifying data, and keep event names
-stable: they are the interface a logcat session is read with.
-
-Each subsystem's events are listed beside its code: `ui/tuner/CLAUDE.md` (`FA.Tuner`),
-`audio/metronome/CLAUDE.md` (`FA.Metronome`, `FA.Playback`), `ui/flute/DESIGN.md` (`FA.Flute`),
-`ui/notes/DESIGN.md` (`FA.Notes`), `ui/fingers/CLAUDE.md` (`FA.Fingers`) and `ui/tour/CLAUDE.md` (`FA.Tour`). A debug build also
-keeps every "Your turn" run on the phone (the audio, a per-frame table and the run's log lines
-aligned to it), and since 2026-11-28 every Hold round in a `-hold` folder of its own and since 2026-12-03 every scales
-round in a `-scale` one, twenty of each kind, for replay on the laptop: the `sessions` skill.
-
-```sh
-adb logcat -s FA.Tuner FA.Metronome FA.Playback FA.Flute FA.Notes FA.Fingers FA.Tour   # everything structured, debug build
-adb shell setprop log.tag.FA.Tuner VERBOSE               # per-frame tuner lines (any build)
-adb logcat -v time -s FA.Tuner | grep tuner.summary     # one line a second: did frames pass the gate?
-```
+`core/log/Logger` is the one way to log. Never log through `android.util.Log` directly, never log user-identifying data,
+and keep event names stable. The line format, levels, tags, where each event is listed and the `adb logcat` commands:
+`.claude/rules/logging.md`, which loads with the view models, `audio/`, `data/` and `playback/`; read it before reading a logcat.
 
 ## Testing conventions
 
-A rule is tested where it lives, in `domain`, as a plain JVM test with no dispatcher and no fake
-(`ScoreWriterTest`, `EngraverTest`, `BeatRunTest`, `NotesRoundTest`). Other unit tests use hand-written fakes from
-`app/src/test/.../fakes/Fakes.kt` (`FakeLogger` from `app/src/androidTest/.../fakes`, where the emulator's tests see it
-too); there is no mocking library. ViewModel tests cover the wiring (the
-sound, the waits, the saving, the log lines): they run under `StandardTestDispatcher` with
-`Dispatchers.setMain` and drive time with `advanceTimeBy` / `advanceUntilIdle`. The screen tests (`app/src/androidTest`,
-run on the JVM and on the emulator, "Commands") cover the `*Content` composables, the
-settings store (over a throwaway preferences file so the app's own settings are never touched), the
-microphone engine's tap and locale-dependent resources; one that only a device can judge starts
-with `needsDevice()` (`ui/common/NeedsDevice.kt`). Unit tests that touch the debug-only session
-recorder live in `app/src/testDebug` (shared `app/src/test` is also compiled for the release
-variant's unit tests). The `config_summary` string is on no screen: the playback notification shows
-it and `LabelsTest` checks it.
+A rule is tested where it lives, in `domain`, as a plain JVM test; there is no mocking library. The rest (the fakes, the
+dispatchers, the screen tests, `needsDevice()`): `.claude/rules/testing.md`, which loads with the test files; read it before
+writing the first test of a new file.
