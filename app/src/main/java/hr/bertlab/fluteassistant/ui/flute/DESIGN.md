@@ -2643,8 +2643,10 @@ it"). Picture chords, a picture a bar, were turned down; a piano the app makes b
 the player to enter the notes, and some chords would be wrong). Solution 1's friends, a robot and a bear, were drawn four
 ways and went ("on play I don't like how is communicated what is flute and piano"): each part is its instrument's
 picture, two drawn for this in one style (the user: "and use concert flute for flute icon", "change piano icon to match
-style of flute"), a silver concert flute and a short keyboard (`ic_part_flute`, `ic_part_piano`). The 🪈 emoji stays
-where the app showed it (the tab, the lines). Of a file's piano the user said "yes" to hearing all of it, showing what
+style of flute"), a silver concert flute and a short keyboard (`ic_part_flute`, `ic_part_piano`). The 🪈 emoji stayed
+where the app showed it (the tab, the lines) until 2026-12-24, when the user saw it in the videos ("everytime use just concert flute
+everywhere"): the strings keep 🪈 as the sign, and the drawn concert flute stands in its place (`ui/common/FlutePicture`), at night
+in light lines on the page and the card (`ic_part_flute_night`, the user's pick of two; the ink outline could not be seen there). Of a file's piano the user said "yes" to hearing all of it, showing what
 fits and writing simple notes. The drawing, a true-size phone that works:
 `.superpowers/brainstorm/90046-1796743228/content/piano-matching-icons.html`.
 

@@ -25,6 +25,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.ui.APP_LOCALES
 import hr.bertlab.fluteassistant.ui.common.BackKey
+import hr.bertlab.fluteassistant.ui.common.FLUTE_PICTURE_TAG
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.Phone
 import hr.bertlab.fluteassistant.ui.common.SidewaysHost
@@ -98,6 +99,8 @@ class ClearDrawerTest {
         drawer("Erase the whole tune").assertExists()
         compose.onNodeWithText("🗑️ Erase the whole tune?").assertExists()
         compose.onNodeWithText("🪈 and 🎹").assertExists()
+        // The concert flute drawn, not the emoji (2026-12-24).
+        compose.onNodeWithTag(FLUTE_PICTURE_TAG, useUnmergedTree = true).assertExists()
         // To a screen reader the lines' own words (the final review of stage 2: "🪈" has no name on an older phone).
         compose.onNodeWithContentDescription("Erase the whole tune?").assertExists()
         compose.onNodeWithContentDescription("The flute and the piano").assertExists()

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The concert flute on the night's dark page and card (since 2026-12-24), where ic_part_flute's ink outline cannot be seen: the
+     same drawing in light lines, its keys dark. FluteColors.flute picks between the two. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="50dp"
+    android:height="31dp"
+    android:viewportWidth="120"
+    android:viewportHeight="74">
+    <group android:translateX="60" android:translateY="37">
+        <group android:rotation="-28">
+            <path
+                android:fillColor="#6F80A8"
+                android:strokeColor="#EDF2FF"
+                android:strokeWidth="4"
+                android:strokeLineJoin="round"
+                android:pathData="M-53,-8.5 H53 A5,5 0 0 1 58,-3.5 V3.5 A5,5 0 0 1 53,8.5 H-53 A5,5 0 0 1 -58,3.5 V-3.5 A5,5 0 0 1 -53,-8.5 Z" />
+            <path
+                android:strokeColor="#A9B8DA"
+                android:strokeWidth="3"
+                android:strokeLineCap="round"
+                android:pathData="M-53,-4 H-14" />
+            <path
+                android:strokeColor="#EDF2FF"
+                android:strokeWidth="5"
+                android:pathData="M-17,-10.5 V10.5" />
+            <path
+                android:fillColor="#23284A"
+                android:strokeColor="#EDF2FF"
+                android:strokeWidth="4"
+                android:pathData="M-50,-2 A13,11 0 1 0 -24,-2 A13,11 0 1 0 -50,-2 Z" />
+            <path
+                android:fillColor="#EDF2FF"
+                android:pathData="M-42,-3 A5,3.4 0 1 0 -32,-3 A5,3.4 0 1 0 -42,-3 Z" />
+            <path
+                android:fillColor="#23284A"
+                android:strokeColor="#EDF2FF"
+                android:strokeWidth="4"
+                android:pathData="M-6,-4 A8,8 0 1 0 10,-4 A8,8 0 1 0 -6,-4 Z M12,-4 A8,8 0 1 0 28,-4 A8,8 0 1 0 12,-4 Z M30,-4 A8,8 0 1 0 46,-4 A8,8 0 1 0 30,-4 Z" />
+        </group>
+    </group>
+</vector>

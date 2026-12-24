@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -56,6 +57,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.ui.common.Emoji
+import hr.bertlab.fluteassistant.ui.common.FLUTE_PICTURE_ASPECT
+import hr.bertlab.fluteassistant.ui.common.FlutePicture
 import hr.bertlab.fluteassistant.ui.common.HopDistance
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.TourTarget
@@ -159,6 +162,12 @@ private val TabPillGap = 3.dp
 /** What a tab's emoji keeps clear of its pill's edges, above and below, where the pill is short for it. */
 private val TabPillMargin = 1.dp
 
+/**
+ * The drawn flute's width on its tab, as a share of the other tabs' emoji size (since 2026-12-24): 46 dp of the bar's 60 dp pill, as
+ * drawn for the user. It is wide and low where an emoji is square.
+ */
+private const val FLUTE_TO_EMOJI = 1.77f
+
 /** The test tag of [tab]'s pill, which the tests measure the emoji and the word against. */
 internal fun tabPillTag(tab: AppTab): String = "tabPill:${tab.name}"
 
@@ -181,7 +190,8 @@ internal fun tabPillTag(tab: AppTab): String = "tabPill:${tab.name}"
  * stays [OutlineWidth] (a layer that scaled it thinned the outline on a short window), and no wider than its cell. The
  * emoji, at [TabLook.emoji], is drawn to fit its pill ([drawnToFit]): smaller with it, and smaller still on a phone
  * whose emoji stand taller than the pill (the JVM's do; a pill that sized its emoji squeezed and cut it). So the word
- * stands clear of the pill at any height, text size and number of tabs, with no number to search again.
+ * stands clear of the pill at any height, text size and number of tabs, with no number to search again. The flute's picture is
+ * the drawn concert flute and no emoji (since 2026-12-24, [FlutePicture]), fitted the same way.
  */
 @Composable
 internal fun TabItem(
@@ -221,15 +231,24 @@ internal fun TabItem(
                         .border(OutlineWidth, if (selected) colors.outline else Color.Transparent, shape)
                         .indication(pillPresses, LocalIndication.current),
                 )
-                Emoji(
-                    tab.emoji,
-                    size = look.emoji,
-                    modifier = Modifier
-                        .drawnToFit(TabPillMargin)
-                        // A black emoji off the pill, white at night (on the pill, light then too, it keeps its black).
-                        .then(if (tab.drawnBlack && !selected && colors.blackEmoji.isSpecified) Modifier.drawnIn(colors.blackEmoji) else Modifier)
-                        .then(if (tab == AppTab.METRONOME) Modifier.hopOnBeat(drumFlash, look.hop) else Modifier),
-                )
+                if (tab == AppTab.FLUTE) {
+                    val width = look.emoji * FLUTE_TO_EMOJI
+                    FlutePicture(
+                        Modifier.drawnToFit(TabPillMargin).size(width, width / FLUTE_PICTURE_ASPECT),
+                        // The open tab's pill is light at night too, so the flute on it is the day's.
+                        drawing = if (selected) R.drawable.ic_part_flute else colors.flute,
+                    )
+                } else {
+                    Emoji(
+                        tab.emoji,
+                        size = look.emoji,
+                        modifier = Modifier
+                            .drawnToFit(TabPillMargin)
+                            // A black emoji off the pill, white at night (on the pill, light then too, it keeps its black).
+                            .then(if (tab.drawnBlack && !selected && colors.blackEmoji.isSpecified) Modifier.drawnIn(colors.blackEmoji) else Modifier)
+                            .then(if (tab == AppTab.METRONOME) Modifier.hopOnBeat(drumFlash, look.hop) else Modifier),
+                    )
+                }
             }
             Text(
                 text = stringResource(tab.labelRes),

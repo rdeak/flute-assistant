@@ -67,7 +67,8 @@ private val SleepUp = 8.dp
  */
 @Composable
 internal fun PartCorner(part: Part, modifier: Modifier = Modifier, awake: Boolean = true, onNap: ((Part) -> Unit)? = null) {
-    val picture = painterResource(part.picture)
+    // Only the awake key is white at night too; at rest the picture is on the card, and an asleep key is dark.
+    val picture = painterResource(if (onNap != null && awake) part.picture else part.pictureOnPage)
     val tag = if (part == Part.FLUTE) FLUTE_CORNER_TAG else PIANO_CORNER_TAG
     if (onNap == null) {
         Box(contentAlignment = Alignment.Center, modifier = modifier.size(PageGeometry.CORNER_PICTURE.dp).testTag(tag)) {

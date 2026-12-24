@@ -3,8 +3,10 @@
 
 package hr.bertlab.fluteassistant.ui.theme
 
+import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import hr.bertlab.fluteassistant.R
 
 /*
  * A fixed, playful palette for a children's app, taken from the Claude Design canvas: white
@@ -150,6 +152,12 @@ data class FluteColors(
      * the open tab's pill, [chosen] and light at night too, it stays black.
      */
     val blackEmoji: Color,
+    /**
+     * The concert flute's drawing where it stands on the page, the card or the bar (since 2026-12-24, `FlutePicture`): with an ink
+     * outline by day, in light lines at night, where the ink cannot be seen (the user's pick of two). On a fill that is
+     * light at night too, the open tab's pill, it is the day's.
+     */
+    @param:DrawableRes val flute: Int,
 )
 
 val LightFluteColors = FluteColors(
@@ -185,6 +193,7 @@ val LightFluteColors = FluteColors(
     partBand = Color(0xFFC1D8FF),
     goArrow = InTuneGreen,
     blackEmoji = Color.Unspecified,
+    flute = R.drawable.ic_part_flute,
 )
 
 val DarkFluteColors = FluteColors(
@@ -220,4 +229,5 @@ val DarkFluteColors = FluteColors(
     partBand = Color(0xFF344E86),
     goArrow = Go,
     blackEmoji = Color(0xFFF4F6FF),
+    flute = R.drawable.ic_part_flute_night,
 )

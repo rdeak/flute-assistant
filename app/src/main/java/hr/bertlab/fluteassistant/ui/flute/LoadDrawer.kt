@@ -24,22 +24,25 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.ui.common.BottomDrawer
-import hr.bertlab.fluteassistant.ui.common.ScrimRoom
-import hr.bertlab.fluteassistant.ui.common.DrawerChrome
 import hr.bertlab.fluteassistant.ui.common.ChunkyButton
+import hr.bertlab.fluteassistant.ui.common.DrawerChrome
 import hr.bertlab.fluteassistant.ui.common.Emoji
+import hr.bertlab.fluteassistant.ui.common.FluteInWords
 import hr.bertlab.fluteassistant.ui.common.LocalSideways
+import hr.bertlab.fluteassistant.ui.common.ScrimRoom
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.TourTarget
 import hr.bertlab.fluteassistant.ui.common.WordFloor
 import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.shrinkTo
 import hr.bertlab.fluteassistant.ui.common.tourTarget
+import hr.bertlab.fluteassistant.ui.common.withDrawnFlute
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 
 /** The line's words (the mockup's `.line`: 19 px, semibold) and the slot's number after them ([SlotNumber]'s size: the sweet's, which it replaced), in dp: large text grows neither. */
@@ -146,13 +149,14 @@ internal fun TwoTileDrawer(
 
 /**
  * A line of a flute drawer's words: muted, [LoadLineSize] in dp, shrinking to [WordFloor] before a word is cut. [bold] where
- * it says or asks, plain where it notes.
+ * it says or asks, plain where it notes. A flute in the words is the drawn one ([withDrawnFlute]).
  */
 @Composable
 internal fun DrawerLine(text: String, modifier: Modifier = Modifier, maxLines: Int = 1, bold: Boolean = true) {
     val words = LoadLineSize.asTextSize()
     Text(
-        text = text,
+        text = AnnotatedString(text).withDrawnFlute(),
+        inlineContent = FluteInWords,
         style = MaterialTheme.typography.bodyLarge,
         fontSize = words,
         lineHeight = words * 1.2f,

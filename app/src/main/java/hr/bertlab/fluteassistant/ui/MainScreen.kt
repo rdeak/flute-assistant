@@ -39,6 +39,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hr.bertlab.fluteassistant.R
+import hr.bertlab.fluteassistant.ui.common.FLUTE_EMOJI
 import hr.bertlab.fluteassistant.ui.common.HideSystemBars
 import hr.bertlab.fluteassistant.ui.common.KeepScreenAwake
 import hr.bertlab.fluteassistant.ui.common.LocalSideways
@@ -70,10 +71,11 @@ import hr.bertlab.fluteassistant.ui.tuner.TunerViewModel
  * Your turn, the metronome behind the speed knob). The drum sits beside it, the tab its knob opens.
  * The fingering chart comes last (since 2026-11-17, a teacher's ask), so the four a child knew stay put.
  * [drawnBlack]: the phone draws the emoji black, so at night a tab that is not open draws it white
- * (`FluteColors.blackEmoji`, since 2026-12-04); the other four are in color.
+ * (`FluteColors.blackEmoji`, since 2026-12-04); the others are in color.
+ * The flute's is the drawn concert flute since 2026-12-24 ([TabItem]).
  */
 enum class AppTab(@StringRes val labelRes: Int, val emoji: String, val drawnBlack: Boolean = false) {
-    FLUTE(R.string.tab_flute, "\uD83E\uDE88"), // flute
+    FLUTE(R.string.tab_flute, FLUTE_EMOJI), // drawn, never the emoji (FlutePicture)
     METRONOME(R.string.tab_metronome, "\uD83E\uDD41"), // drum
     TUNER(R.string.tab_tuner, "\uD83D\uDC42"), // ear
     NOTES(R.string.tab_notes, "\uD83C\uDFBC", drawnBlack = true), // musical score

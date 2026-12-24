@@ -78,7 +78,7 @@ fun TabLine(
  * The words of a tab's one line as they are drawn, for a caller that keeps its own [AnnouncedLine] round them (the flute's
  * advice line, which is one line through a turn of the phone; the refused file's): centered across the line's width, in the box
  * [look] gives them, shrinking to their floor before a word is cut. [modifier] is [AnnouncedLine]'s, the last modifier on the
- * text; [tap] is the line's own pointer input, inside its box; [scale] draws it larger for a moment ([rememberBounce]).
+ * text; a flute in the words is the drawn one ([withDrawnFlute]); [tap] is the line's own pointer input, inside its box; [scale] draws it larger for a moment ([rememberBounce]).
  */
 @Composable
 fun LineText(
@@ -90,7 +90,8 @@ fun LineText(
     scale: (() -> Float)? = null,
 ) {
     Text(
-        text = shown,
+        text = shown.withDrawnFlute(),
+        inlineContent = FluteInWords,
         color = color,
         style = look.style,
         textAlign = TextAlign.Center,

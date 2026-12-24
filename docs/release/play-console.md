@@ -36,7 +36,7 @@ an app: playful, short sentences, one emoji per section, the app's own words ("L
 the animals and the numbered books). Keep it true to the build (every feature named must be in it), keep the
 Android robot attribution near the end, close with the line inviting parents to write or leave a review (the user,
 2026-12-23; it offers nothing in return), and avoid emoji newer than 2021
-(🪈 shows as an empty box on older phones).
+(🪈 shows as an empty box on older phones, and the app itself draws a concert flute instead since 2026-12-24).
 
 ### Six listings
 

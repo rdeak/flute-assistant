@@ -97,6 +97,11 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   chosen on the bar or the rail. With
   nothing open it is the phone's and leaves the app. A new panel gets a `BackHandler` and a test
   with `BackKey` (androidTest): `DESIGN.md`, "The phone's Back".
+- **The flute is the drawn concert flute, never the 🪈 emoji** (since 2026-12-24, the user: "everytime use just concert flute
+  everywhere"; phones draw a wooden flute that reads as a recorder). A string may hold 🪈, as the sign: `LineText` and the
+  drawers' `DrawerLine` draw the flute there (`common/FlutePicture`), a plain `Text` would show the emoji, and
+  `FlutePictureTest` lists the strings that may have it. On the page, the card and the bar the drawing is `FluteColors.flute`
+  (light lines at night); on a fill that is light at night too, `ic_part_flute`.
 - `ValueWheel`'s content description stays on the `LazyColumn` node: the tests scroll it by it.
 - `ModeChoice` is the tuner's alone since 2026-12-03: the notes tab's games shared it (two pills, three from 2026-11-28)
   until its grid of tiles took their place (`notes/CLAUDE.md`), and the flute's level used it from 2026-11-16 until the

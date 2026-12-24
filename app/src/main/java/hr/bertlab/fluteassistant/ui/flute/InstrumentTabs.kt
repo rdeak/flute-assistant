@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.edit.Part
+import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 
 /** The instrument tabs' row, for the tests. */
 internal const val INSTRUMENT_TABS_TAG = "flute_instrument_tabs"
@@ -61,13 +62,22 @@ internal fun InstrumentTabs(chosen: Part, onPart: (Part) -> Unit, modifier: Modi
                     }
                     .semantics { contentDescription = name },
             ) {
-                Image(painter = painterResource(part.picture), contentDescription = null, modifier = Modifier.size(PictureWidth, PictureHeight))
+                Image(painter = painterResource(part.pictureOnPage), contentDescription = null, modifier = Modifier.size(PictureWidth, PictureHeight))
             }
         }
     }
 }
 
-/** A part's picture: on its instrument tab and in its corner of the page ([PartCorner]). */
+/**
+ * A part's picture on the page or the card, its instrument tab's and its corner's at rest: the flute's in light lines at night
+ * (since 2026-12-24, `FluteColors.flute`), where its ink outline could not be seen.
+ */
+@get:Composable
+@get:DrawableRes
+internal val Part.pictureOnPage: Int
+    get() = if (this == Part.FLUTE) FluteTheme.colors.flute else picture
+
+/** A part's picture on white, by day and at night: its nap key's while it is awake ([PartCorner]). */
 @get:DrawableRes
 internal val Part.picture: Int
     get() = when (this) {
