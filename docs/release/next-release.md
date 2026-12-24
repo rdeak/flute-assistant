@@ -18,7 +18,8 @@ Work through it before a release (`README.md`), then empty it.
   - [x] Done 2026-12-23, all good (the Play texts of 2.3.0 too). A native reader for the tour's German, Spanish, Italian and French words, the help in the views of Tunes too (eleven lines more), and "Too fast? Slow it down here.".
   - [x] "What's new" and the descriptions say so (sent 2026-12-23). Twinkle has a piano, and the robot helps in the view that is open (2026-12-23).
   - [x] Done 2026-12-23: the website guide says so too, in the Tunes chapter's opening, in six languages.
-- [ ] The flute in the app is the drawn concert flute since 2026-12-24 (the Tunes tab, "Get ready", "Start on", the clear drawer), the
+- [x] Pictures retaken for 2.3.1 on 2026-12-24 (the site's go live with the push; the store's are uploaded by hand when 2.3.1 goes to
+  production), and "What's new" written (`whats-new-2.3.1.txt`). The flute in the app is the drawn concert flute since 2026-12-24 (the Tunes tab, "Get ready", "Start on", the clear drawer), the
   wooden flute emoji before. Every store and website picture shows the tab: retake them all (`tools/play-screenshots.sh`,
   `tools/guide-shots/draw.sh`), in six languages.
 - [ ] After the release, record the 14 YouTube videos again, as every one shows the Tunes tab. None is uploaded before that.
